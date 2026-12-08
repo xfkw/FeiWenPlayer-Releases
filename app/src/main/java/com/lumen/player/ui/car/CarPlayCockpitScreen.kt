@@ -1,10 +1,30 @@
 package com.lumen.player.ui.car
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.media.AudioManager
+import android.media.audiofx.Visualizer
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,6 +44,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -32,11 +53,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.CreateNewFolder
-import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
@@ -49,25 +70,44 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import com.lumen.player.domain.model.MediaItemModel
+import com.lumen.player.player.PlaybackSessionBridge
 import com.lumen.player.player.PlaybackUiState
 import com.lumen.player.ui.components.LumenArtwork
 import com.lumen.player.ui.components.RefreshScanButton
@@ -81,17 +121,29 @@ import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.ln
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 private enum class CarPlayView {
-    DASHBOARD,
-    MUSIC,
-    VIDEO,
-    LYRICS
+    STAGE_LYRICS,
+    STAGE_QUEUE,
+    VIDEO
 }
 
 private enum class CarMusicSegment {
     SONGS,
     FOLDERS
+}
+
+private enum class CarSwipeHudKind {
+    VOLUME,
+    PREV_TRACK,
+    NEXT_TRACK
 }
 
 private fun Modifier.carFocusable(
@@ -103,13 +155,43 @@ private fun Modifier.carFocusable(
         .onFocusChanged { focused = it.isFocused }
         .focusable()
         .then(
-            if (focused) {
-                Modifier.border(2.2.dp, focusColor, shape)
-            } else {
-                Modifier
-            }
+            if (focused) Modifier.border(2.dp, focusColor, shape) else Modifier
         )
 }
+
+private fun Modifier.liquidGlassSurface(
+    shape: androidx.compose.ui.graphics.Shape,
+    elevated: Boolean = false
+): Modifier = this
+    .clip(shape)
+    .background(
+        Brush.linearGradient(
+            if (elevated) {
+                listOf(
+                    Color.White.copy(alpha = 0.22f),
+                    Color.White.copy(alpha = 0.08f),
+                    Color.White.copy(alpha = 0.14f)
+                )
+            } else {
+                listOf(
+                    Color.White.copy(alpha = 0.12f),
+                    Color.White.copy(alpha = 0.04f),
+                    Color.White.copy(alpha = 0.09f)
+                )
+            }
+        )
+    )
+    .border(
+        width = 0.85.dp,
+        brush = Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = 0.42f),
+                Color.White.copy(alpha = 0.08f),
+                Color.White.copy(alpha = 0.20f)
+            )
+        ),
+        shape = shape
+    )
 
 @Composable
 fun CarPlayCockpitScreen(
@@ -128,12 +210,15 @@ fun CarPlayCockpitScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val tokens = LocalLumenTokens.current
     val strings = LocalAppStrings.current
+    val haptic = LocalHapticFeedback.current
 
-    var currentView by remember { mutableStateOf(CarPlayView.DASHBOARD) }
+    var currentView by remember { mutableStateOf(CarPlayView.STAGE_LYRICS) }
     var musicSegment by remember { mutableStateOf(CarMusicSegment.SONGS) }
     var selectedFolderPath by remember { mutableStateOf<String?>(null) }
+    var vinylMode by remember { mutableStateOf(false) }
 
     // Live dock clock
     var clockText by remember { mutableStateOf(formatCarClock()) }
@@ -144,35 +229,73 @@ fun CarPlayCockpitScreen(
         }
     }
 
-    val palette = playbackState.fluidPalette
-    val ambientBrush = Brush.radialGradient(
-        colors = listOf(
-            palette.primary.copy(alpha = 0.28f),
-            palette.secondary.copy(alpha = 0.16f),
-            tokens.background
-        )
-    )
+    // Gesture HUD state (vertical swipe = media volume, horizontal swipe = prev/next track)
+    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
+    val maxVolume = remember { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
+    var hudKind by remember { mutableStateOf<CarSwipeHudKind?>(null) }
+    var hudVolumePct by remember { mutableIntStateOf((audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / maxVolume)) }
+    var hudTriggerNonce by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(hudTriggerNonce) {
+        if (hudTriggerNonce > 0L) {
+            delay(1500L)
+            hudKind = null
+        }
+    }
+
+    val latestOnNext by rememberUpdatedState(onNext)
+    val latestOnPrev by rememberUpdatedState(onPrev)
 
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(tokens.background)
-            .background(ambientBrush)
-            .statusBarsPadding()
-            .navigationBarsPadding()
+            .background(Color(0xFF06080E))
     ) {
-        val isWidescreen = maxWidth >= 580.dp
+        val isWidescreen = maxWidth >= 560.dp
         val isShortScreen = maxHeight < 460.dp
 
-        Row(modifier = Modifier.fillMaxSize()) {
-            // 1. Apple CarPlay Left Translucent Vertical Dock
+        // 1. Clean Deep Ambient Background (motion concentrated in the bottom visualizer)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.radialGradient(
+                        colors = listOf(
+                            playbackState.fluidPalette.primary.copy(alpha = 0.24f),
+                            playbackState.fluidPalette.secondary.copy(alpha = 0.14f),
+                            Color(0xFF06080E)
+                        )
+                    )
+                )
+        )
+
+        // 2. Full-Width Bottom Ambient Music Visualizer Melted into Background
+        BottomMeltedVisualizer(
+            isPlaying = playbackState.isPlaying,
+            primaryColor = playbackState.fluidPalette.accent,
+            secondaryColor = playbackState.fluidPalette.primary,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .fillMaxHeight(0.36f)
+        )
+
+        // 3. Foreground Apple Liquid Glass Layout
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            // Left Floating Monochrome Liquid Glass Sidebar
             Column(
                 modifier = Modifier
-                    .width(74.dp)
+                    .width(68.dp)
                     .fillMaxHeight()
-                    .background(Color(0xB810131C))
-                    .border(0.6.dp, Color.White.copy(alpha = 0.10f))
-                    .padding(vertical = 12.dp),
+                    .liquidGlassSurface(RoundedCornerShape(22.dp))
+                    .padding(vertical = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -181,153 +304,240 @@ fun CarPlayCockpitScreen(
                         text = clockText,
                         color = Color.White,
                         fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         text = "飞文",
-                        color = tokens.accent,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold
+                        color = Color.White.copy(alpha = 0.56f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
 
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    CarDockIcon(
-                        icon = Icons.Rounded.Dashboard,
-                        label = strings.carTabSongs,
-                        gradient = listOf(Color(0xFFFA243C), Color(0xFFFF6B81)),
-                        selected = currentView == CarPlayView.DASHBOARD,
-                        onClick = { currentView = CarPlayView.DASHBOARD }
-                    )
-                    CarDockIcon(
+                    AppleDockButton(
                         icon = Icons.Rounded.MusicNote,
-                        label = strings.carTabSongs,
-                        gradient = listOf(Color(0xFF2563EB), Color(0xFF38BDF8)),
-                        selected = currentView == CarPlayView.MUSIC,
-                        onClick = { currentView = CarPlayView.MUSIC }
+                        label = strings.carTabLyrics,
+                        selected = currentView == CarPlayView.STAGE_LYRICS,
+                        onClick = { currentView = CarPlayView.STAGE_LYRICS }
                     )
-                    CarDockIcon(
+                    AppleDockButton(
+                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                        label = strings.carTabSongs,
+                        selected = currentView == CarPlayView.STAGE_QUEUE,
+                        onClick = { currentView = CarPlayView.STAGE_QUEUE }
+                    )
+                    AppleDockButton(
                         icon = Icons.Rounded.Movie,
                         label = strings.carTabVideo,
-                        gradient = listOf(Color(0xFF7C3AED), Color(0xFFC084FC)),
                         selected = currentView == CarPlayView.VIDEO,
                         onClick = { currentView = CarPlayView.VIDEO }
                     )
-                    CarDockIcon(
-                        icon = Icons.Rounded.Lyrics,
-                        label = strings.carTabLyrics,
-                        gradient = listOf(Color(0xFF059669), Color(0xFF34D399)),
-                        selected = currentView == CarPlayView.LYRICS,
-                        onClick = { currentView = CarPlayView.LYRICS }
-                    )
                 }
 
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .carFocusable(CircleShape, Color.White)
+                        .bouncyClickable(onClick = onOpenSettings),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.09f))
-                            .carFocusable(CircleShape, Color.White)
-                            .bouncyClickable(onClick = onOpenSettings),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Settings,
-                            contentDescription = strings.settings,
-                            tint = Color.White,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.14f))
-                            .carFocusable(CircleShape, Color.White)
-                            .bouncyClickable { currentView = CarPlayView.DASHBOARD },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Apps,
-                            contentDescription = strings.carDashTitle,
-                            tint = Color.White,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.Settings,
+                        contentDescription = strings.settings,
+                        tint = Color.White.copy(alpha = 0.72f),
+                        modifier = Modifier.size(21.dp)
+                    )
                 }
             }
 
-            // 2. Main CarPlay Content Viewport
+            // Main Open Canvas (Gesture Stage + Video Grid)
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .padding(14.dp)
+                    // Horizontal swipe = Next / Prev song; Vertical swipe (on non-list stage) = Media Volume
+                    .pointerInput(currentView, maxVolume) {
+                        val touchSlop = viewConfiguration.touchSlop
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            var totalDx = 0f
+                            var totalDy = 0f
+                            var lockMode = 0 // 0=none, 1=horizontal(track), 2=vertical(volume)
+                            var accumVolSteps = 0f
+                            val stepPx = (size.height.coerceAtLeast(360) * 0.65f) / maxVolume.coerceAtLeast(10)
+
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.first()
+                                if (!change.pressed) {
+                                    if (lockMode == 1) {
+                                        if (totalDx < -70f) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            latestOnNext()
+                                            hudKind = CarSwipeHudKind.NEXT_TRACK
+                                            hudTriggerNonce++
+                                        } else if (totalDx > 70f) {
+                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                            latestOnPrev()
+                                            hudKind = CarSwipeHudKind.PREV_TRACK
+                                            hudTriggerNonce++
+                                        }
+                                    }
+                                    break
+                                }
+
+                                val delta = change.position - change.previousPosition
+                                totalDx += delta.x
+                                totalDy += delta.y
+
+                                if (lockMode == 0) {
+                                    if (abs(totalDx) > touchSlop * 1.5f && abs(totalDx) > abs(totalDy) * 1.3f) {
+                                        lockMode = 1
+                                    } else if (
+                                        currentView == CarPlayView.STAGE_LYRICS &&
+                                        abs(totalDy) > touchSlop * 1.5f &&
+                                        abs(totalDy) > abs(totalDx) * 1.3f
+                                    ) {
+                                        lockMode = 2
+                                    }
+                                }
+
+                                if (lockMode == 1) {
+                                    change.consume()
+                                } else if (lockMode == 2) {
+                                    change.consume()
+                                    accumVolSteps += -delta.y
+                                    val deltaVol = (accumVolSteps / stepPx).toInt()
+                                    if (deltaVol != 0) {
+                                        accumVolSteps -= deltaVol * stepPx
+                                        val curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                        val nextVol = (curVol + deltaVol).coerceIn(0, maxVolume)
+                                        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, nextVol, 0)
+                                        hudVolumePct = (nextVol * 100f / maxVolume).roundToInt()
+                                        hudKind = CarSwipeHudKind.VOLUME
+                                        hudTriggerNonce++
+                                    } else {
+                                        val curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
+                                        hudVolumePct = (curVol * 100f / maxVolume).roundToInt()
+                                        hudKind = CarSwipeHudKind.VOLUME
+                                        hudTriggerNonce++
+                                    }
+                                }
+                            }
+                        }
+                    }
             ) {
                 when (currentView) {
-                    CarPlayView.DASHBOARD -> CarDashboardView(
-                        isWidescreen = isWidescreen,
-                        isShortScreen = isShortScreen,
-                        audioItems = audioItems,
-                        videoCount = videoItems.size,
-                        playbackState = playbackState,
-                        isScanning = isScanning,
-                        onPlaySong = onPlaySong,
-                        onTogglePlayPause = onTogglePlayPause,
-                        onNext = onNext,
-                        onPrev = onPrev,
-                        onSeekTo = onSeekTo,
-                        onRefresh = onRefresh,
-                        onPickScanFolder = onPickScanFolder,
-                        onOpenMusic = { currentView = CarPlayView.MUSIC },
-                        onOpenVideo = { currentView = CarPlayView.VIDEO },
-                        onOpenLyrics = { currentView = CarPlayView.LYRICS }
-                    )
-
-                    CarPlayView.MUSIC -> CarMusicLibraryView(
-                        audioItems = audioItems,
-                        segment = musicSegment,
-                        selectedFolderPath = selectedFolderPath,
-                        currentMediaId = playbackState.currentItem?.id,
-                        isPlaying = playbackState.isPlaying,
-                        isScanning = isScanning,
-                        onSelectSegment = {
-                            musicSegment = it
-                            selectedFolderPath = null
-                        },
-                        onSelectFolder = { selectedFolderPath = it },
-                        onPlaySong = onPlaySong,
-                        onRefresh = onRefresh,
-                        onPickScanFolder = onPickScanFolder,
-                        onOpenNowPlaying = { currentView = CarPlayView.LYRICS }
-                    )
-
-                    CarPlayView.VIDEO -> CarVideoLibraryView(
+                    CarPlayView.VIDEO -> CarVideoGridView(
                         videoItems = videoItems,
                         currentMediaId = playbackState.currentItem?.id,
                         isPlaying = playbackState.isPlaying,
                         isScanning = isScanning,
                         onPlayVideo = onPlayVideo,
                         onRefresh = onRefresh,
-                        onPickScanFolder = onPickScanFolder,
-                        onOpenNowPlaying = { currentView = CarPlayView.LYRICS }
+                        onPickScanFolder = onPickScanFolder
                     )
 
-                    CarPlayView.LYRICS -> CarLyricsStageView(
-                        isWidescreen = isWidescreen,
-                        isShortScreen = isShortScreen,
-                        playbackState = playbackState,
-                        onTogglePlayPause = onTogglePlayPause,
-                        onNext = onNext,
-                        onPrev = onPrev,
-                        onSeekTo = onSeekTo
+                    CarPlayView.STAGE_LYRICS, CarPlayView.STAGE_QUEUE -> {
+                        val rightContent: @Composable (Modifier) -> Unit = { mod ->
+                            if (currentView == CarPlayView.STAGE_LYRICS) {
+                                AppleLyricsStagePanel(
+                                    playbackState = playbackState,
+                                    isShortScreen = isShortScreen,
+                                    onSwitchToQueue = { currentView = CarPlayView.STAGE_QUEUE },
+                                    modifier = mod
+                                )
+                            } else {
+                                AppleQueueLibraryPanel(
+                                    audioItems = audioItems,
+                                    segment = musicSegment,
+                                    selectedFolderPath = selectedFolderPath,
+                                    currentMediaId = playbackState.currentItem?.id,
+                                    isPlaying = playbackState.isPlaying,
+                                    isScanning = isScanning,
+                                    onSelectSegment = {
+                                        musicSegment = it
+                                        selectedFolderPath = null
+                                    },
+                                    onSelectFolder = { selectedFolderPath = it },
+                                    onPlaySong = onPlaySong,
+                                    onRefresh = onRefresh,
+                                    onPickScanFolder = onPickScanFolder,
+                                    onSwitchToLyrics = { currentView = CarPlayView.STAGE_LYRICS },
+                                    modifier = mod
+                                )
+                            }
+                        }
+
+                        if (isWidescreen) {
+                            Row(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                AppleAlignedPlayerDeck(
+                                    playbackState = playbackState,
+                                    vinylMode = vinylMode,
+                                    isShortScreen = isShortScreen,
+                                    onToggleVinyl = { vinylMode = !vinylMode },
+                                    onTogglePlayPause = onTogglePlayPause,
+                                    onNext = onNext,
+                                    onPrev = onPrev,
+                                    onSeekTo = onSeekTo,
+                                    modifier = Modifier
+                                        .weight(0.45f)
+                                        .fillMaxHeight()
+                                )
+                                rightContent(
+                                    Modifier
+                                        .weight(0.55f)
+                                        .fillMaxHeight()
+                                )
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                AppleAlignedPlayerDeck(
+                                    playbackState = playbackState,
+                                    vinylMode = vinylMode,
+                                    isShortScreen = true,
+                                    onToggleVinyl = { vinylMode = !vinylMode },
+                                    onTogglePlayPause = onTogglePlayPause,
+                                    onNext = onNext,
+                                    onPrev = onPrev,
+                                    onSeekTo = onSeekTo,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .weight(0.54f)
+                                )
+                                rightContent(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .weight(0.46f)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Floating Apple Liquid Glass Gesture HUD (Volume / Next / Prev feedback)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = hudKind != null,
+                    enter = fadeIn(tween(150)),
+                    exit = fadeOut(tween(240)),
+                    modifier = Modifier.align(Alignment.Center)
+                ) {
+                    CarGestureHudPill(
+                        kind = hudKind ?: CarSwipeHudKind.VOLUME,
+                        volumePct = hudVolumePct,
+                        accentColor = playbackState.fluidPalette.accent
                     )
                 }
             }
@@ -336,415 +546,342 @@ fun CarPlayCockpitScreen(
 }
 
 @Composable
-private fun CarDockIcon(
+private fun AppleDockButton(
     icon: ImageVector,
     label: String,
-    gradient: List<Color>,
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(15.dp)
     Box(
         modifier = Modifier
-            .size(48.dp)
-            .clip(shape)
-            .background(Brush.linearGradient(gradient))
+            .size(46.dp)
             .then(
-                if (selected) Modifier.border(2.2.dp, Color.White, shape)
-                else Modifier.border(0.7.dp, Color.White.copy(alpha = 0.22f), shape)
+                if (selected) Modifier.liquidGlassSurface(shape, elevated = true)
+                else Modifier.clip(shape)
             )
-            .carFocusable(shape, Color(0xFFFFD54F))
+            .carFocusable(shape, Color.White)
             .bouncyClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = label,
-            tint = Color.White,
-            modifier = Modifier.size(24.dp)
+            tint = if (selected) Color.White else Color.White.copy(alpha = 0.56f),
+            modifier = Modifier.size(23.dp)
         )
     }
 }
 
+/**
+ * Apple Music style aligned player deck:
+ * Cover / Rotating Vinyl + Title/Artist + Slim Progress Bar + Centered Transport Controls on the same width axis.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun CarDashboardView(
-    isWidescreen: Boolean,
-    isShortScreen: Boolean,
-    audioItems: List<MediaItemModel>,
-    videoCount: Int,
+private fun AppleAlignedPlayerDeck(
     playbackState: PlaybackUiState,
-    isScanning: Boolean,
-    onPlaySong: (MediaItemModel, List<MediaItemModel>) -> Unit,
+    vinylMode: Boolean,
+    isShortScreen: Boolean,
+    onToggleVinyl: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrev: () -> Unit,
     onSeekTo: (Long) -> Unit,
-    onRefresh: () -> Unit,
-    onPickScanFolder: () -> Unit,
-    onOpenMusic: () -> Unit,
-    onOpenVideo: () -> Unit,
-    onOpenLyrics: () -> Unit
+    modifier: Modifier = Modifier
 ) {
-    val tokens = LocalLumenTokens.current
-    val strings = LocalAppStrings.current
-    val cardShape = RoundedCornerShape(22.dp)
+    val item = playbackState.currentItem
+    val accentColor = playbackState.fluidPalette.accent
+    val dur = playbackState.durationMs.coerceAtLeast(1L)
+    val pos = playbackState.positionMs.coerceIn(0L, dur)
+    val artMaxDp = if (isShortScreen) 124.dp else 178.dp
+    val hasCoverArt = !item?.artworkUri.isNullOrBlank()
+    val showSpinningCover = hasCoverArt || vinylMode
 
-    val leftPanel: @Composable (Modifier) -> Unit = { mod ->
+    val vinylSpin = rememberInfiniteTransition(label = "carVinyl")
+    val vinylAngle by vinylSpin.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 14000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "vinylAngle"
+    )
+
+    Box(
+        modifier = modifier.padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
         Column(
-            modifier = mod
-                .clip(cardShape)
-                .background(Color(0xAA161A26))
-                .border(0.8.dp, Color.White.copy(alpha = 0.14f), cardShape)
-                .padding(14.dp)
+            modifier = Modifier
+                .widthIn(max = 290.dp)
+                .fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Artwork: automatically spins as a circular cover disc when album cover is recognized
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(bottom = if (isShortScreen) 10.dp else 16.dp)
+                    .bouncyClickable(onClick = onToggleVinyl)
+            ) {
+                if (showSpinningCover) {
+                    Box(
+                        modifier = Modifier
+                            .sizeIn(minWidth = 92.dp, minHeight = 92.dp, maxWidth = artMaxDp, maxHeight = artMaxDp)
+                            .aspectRatio(1f)
+                            .rotate(if (playbackState.isPlaying) vinylAngle else 0f)
+                            .shadow(22.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    listOf(Color(0xFF232734), Color(0xFF0A0C12), Color(0xFF1D212E), Color(0xFF090B10))
+                                )
+                            )
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        LumenArtwork(
+                            artworkUri = item?.artworkUri,
+                            isVideo = item?.isVideo ?: false,
+                            cornerRadius = 999.dp,
+                            modifier = Modifier.fillMaxSize(if (hasCoverArt) 0.92f else 0.62f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF07090F))
+                                .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                        )
+                    }
+                } else {
+                    LumenArtwork(
+                        artworkUri = item?.artworkUri,
+                        isVideo = item?.isVideo ?: false,
+                        cornerRadius = 20.dp,
+                        modifier = Modifier
+                            .sizeIn(minWidth = 92.dp, minHeight = 92.dp, maxWidth = artMaxDp, maxHeight = artMaxDp)
+                            .aspectRatio(1f)
+                            .shadow(24.dp, RoundedCornerShape(20.dp))
+                            .border(0.9.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(20.dp))
+                    )
+                }
+            }
+
+            // Title + Artist + Liquid Glass Format Pill
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = strings.carDashTitle,
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item?.title ?: "飞文 · FeiWen",
+                        color = Color.White,
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = item?.let { "${it.artist} · ${it.album}" } ?: "",
+                        color = Color.White.copy(alpha = 0.65f),
+                        fontSize = 13.5.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (item != null) {
+                    Spacer(Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
-                            .clip(CircleShape)
-                            .background(tokens.accent.copy(alpha = 0.2f))
-                            .carFocusable(CircleShape, Color.White)
-                            .bouncyClickable(onClick = onPickScanFolder)
-                            .padding(horizontal = 12.dp, vertical = 7.dp)
+                            .liquidGlassSurface(RoundedCornerShape(8.dp))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
                     ) {
                         Text(
-                            text = strings.carUsbScanShort,
-                            color = tokens.accent,
-                            fontSize = 13.sp,
+                            text = item.formatBadge,
+                            color = Color.White.copy(alpha = 0.9f),
+                            fontSize = 11.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
-                    RefreshScanButton(isScanning = isScanning, onClick = onRefresh)
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-
-            // Quick CarPlay Shortcut Tiles
+            // Slim Progress Slider (Exact same width axis as transport buttons below)
+            Slider(
+                value = pos.toFloat() / dur.toFloat(),
+                onValueChange = { onSeekTo((it * dur).toLong()) },
+                colors = SliderDefaults.colors(
+                    thumbColor = Color.White,
+                    activeTrackColor = Color.White,
+                    inactiveTrackColor = Color.White.copy(alpha = 0.22f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            )
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                CarShortcutTile(
-                    title = strings.carTabSongs,
-                    subtitle = "${audioItems.size}",
-                    accent = tokens.accent,
-                    onClick = onOpenMusic,
-                    modifier = Modifier.weight(1f)
-                )
-                CarShortcutTile(
-                    title = strings.carTabVideo,
-                    subtitle = "$videoCount",
-                    accent = Color(0xFFA78BFA),
-                    onClick = onOpenVideo,
-                    modifier = Modifier.weight(1f)
-                )
+                Text(formatTimeMs(pos), color = Color.White.copy(alpha = 0.56f), fontSize = 12.sp)
+                Text("-${formatTimeMs((dur - pos).coerceAtLeast(0L))}", color = Color.White.copy(alpha = 0.56f), fontSize = 12.sp)
             }
 
-            Spacer(Modifier.height(10.dp))
-
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                items(audioItems.take(40), key = { it.id }) { item ->
-                    val isCurrent = item.id == playbackState.currentItem?.id
-                    val rowShape = RoundedCornerShape(14.dp)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 64.dp)
-                            .clip(rowShape)
-                            .background(if (isCurrent) tokens.accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f))
-                            .then(
-                                if (isCurrent) Modifier.border(1.dp, tokens.accent.copy(alpha = 0.7f), rowShape)
-                                else Modifier
-                            )
-                            .carFocusable(rowShape, Color.White)
-                            .bouncyClickable { onPlaySong(item, audioItems) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LumenArtwork(
-                            artworkUri = item.artworkUri,
-                            isVideo = item.isVideo,
-                            cornerRadius = 10.dp,
-                            modifier = Modifier.size(46.dp)
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.title,
-                                color = Color.White,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = "${item.artist} · ${item.formatBadge}",
-                                color = Color.White.copy(alpha = 0.65f),
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        if (isCurrent) {
-                            Spacer(Modifier.width(8.dp))
-                            WaveformIndicator(
-                                isPlaying = playbackState.isPlaying,
-                                color = tokens.accent,
-                                barWidth = 3.dp,
-                                maxHeight = 16.dp
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    val rightPanel: @Composable (Modifier) -> Unit = { mod ->
-        val item = playbackState.currentItem
-        val activeLyric = playbackState.lyricsDoc?.lines
-            ?.getOrNull(playbackState.activeLyricIndex)?.text
-        val coverMaxDp: Dp = if (isShortScreen) 120.dp else 188.dp
-
-        Column(
-            modifier = mod
-                .clip(cardShape)
-                .background(Color(0xC2141724))
-                .border(0.8.dp, Color.White.copy(alpha = 0.16f), cardShape)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+            // Aligned Liquid Glass Transport Controls directly beneath Progress Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = strings.carNowPlayingPill,
-                    color = Color.White.copy(alpha = 0.85f),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold
+                LiquidTransportButton(
+                    icon = Icons.Rounded.SkipPrevious,
+                    size = 54.dp,
+                    elevated = false,
+                    onClick = onPrev
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
-                        .carFocusable(CircleShape, Color.White)
-                        .bouncyClickable(onClick = onOpenLyrics)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Text(
-                        text = strings.carTabLyrics,
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                LiquidTransportButton(
+                    icon = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    size = 66.dp,
+                    elevated = true,
+                    onClick = onTogglePlayPause
+                )
+                LiquidTransportButton(
+                    icon = Icons.Rounded.SkipNext,
+                    size = 54.dp,
+                    elevated = false,
+                    onClick = onNext
+                )
             }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                LumenArtwork(
-                    artworkUri = item?.artworkUri,
-                    isVideo = item?.isVideo ?: false,
-                    cornerRadius = 18.dp,
-                    modifier = Modifier
-                        .sizeIn(minWidth = 88.dp, minHeight = 88.dp, maxWidth = coverMaxDp, maxHeight = coverMaxDp)
-                        .aspectRatio(1f)
-                )
-                Spacer(Modifier.height(if (isShortScreen) 6.dp else 12.dp))
-                Text(
-                    text = item?.title ?: "飞文 · FeiWen",
-                    color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    modifier = Modifier.basicMarquee(iterations = Int.MAX_VALUE)
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = item?.let { "${it.artist} · ${it.album}" } ?: strings.heroSubtitle,
-                    color = Color.White.copy(alpha = 0.68f),
-                    fontSize = 14.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (!activeLyric.isNullOrBlank() && !isShortScreen) {
-                    Spacer(Modifier.height(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.10f))
-                            .padding(horizontal = 14.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = activeLyric,
-                            color = Color.White,
-                            fontSize = 13.5.sp,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            Column(modifier = Modifier.fillMaxWidth()) {
-                val dur = playbackState.durationMs.coerceAtLeast(1L)
-                val pos = playbackState.positionMs.coerceIn(0L, dur)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(formatTimeMs(pos), color = Color.White.copy(alpha = 0.65f), fontSize = 12.5.sp)
-                    Slider(
-                        value = pos.toFloat() / dur.toFloat(),
-                        onValueChange = { onSeekTo((it * dur).toLong()) },
-                        colors = SliderDefaults.colors(
-                            thumbColor = Color.White,
-                            activeTrackColor = tokens.accent,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.22f)
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 8.dp)
-                    )
-                    Text(formatTimeMs(dur), color = Color.White.copy(alpha = 0.65f), fontSize = 12.5.sp)
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CarTransportButton(
-                        icon = Icons.Rounded.SkipPrevious,
-                        size = 56.dp,
-                        containerColor = Color.White.copy(alpha = 0.12f),
-                        iconColor = Color.White,
-                        onClick = onPrev
-                    )
-                    CarTransportButton(
-                        icon = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                        size = 68.dp,
-                        containerColor = Color.White,
-                        iconColor = Color(0xFF0B0D14),
-                        onClick = onTogglePlayPause
-                    )
-                    CarTransportButton(
-                        icon = Icons.Rounded.SkipNext,
-                        size = 56.dp,
-                        containerColor = Color.White.copy(alpha = 0.12f),
-                        iconColor = Color.White,
-                        onClick = onNext
-                    )
-                }
-            }
-        }
-    }
-
-    if (isWidescreen) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            leftPanel(Modifier.weight(0.50f).fillMaxHeight())
-            rightPanel(Modifier.weight(0.50f).fillMaxHeight())
-        }
-    } else {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            rightPanel(Modifier.fillMaxWidth().weight(0.52f))
-            leftPanel(Modifier.fillMaxWidth().weight(0.48f))
         }
     }
 }
 
 @Composable
-private fun CarShortcutTile(
-    title: String,
-    subtitle: String,
-    accent: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(14.dp)
-    Row(
-        modifier = modifier
-            .heightIn(min = 52.dp)
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.08f))
-            .carFocusable(shape, Color.White)
-            .bouncyClickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = title,
-            color = Color.White,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1
-        )
-        Text(
-            text = subtitle,
-            color = accent,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Bold
-        )
-    }
-}
-
-@Composable
-private fun CarTransportButton(
+private fun LiquidTransportButton(
     icon: ImageVector,
     size: Dp,
-    containerColor: Color,
-    iconColor: Color,
+    elevated: Boolean,
     onClick: () -> Unit
 ) {
     Box(
         modifier = Modifier
             .size(size)
-            .clip(CircleShape)
-            .background(containerColor)
-            .carFocusable(CircleShape, Color(0xFFFFD54F))
+            .liquidGlassSurface(CircleShape, elevated = elevated)
+            .carFocusable(CircleShape, Color.White)
             .bouncyClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = iconColor,
+            tint = Color.White,
             modifier = Modifier.size(size * 0.48f)
         )
     }
 }
 
 @Composable
-private fun CarMusicLibraryView(
+private fun AppleLyricsStagePanel(
+    playbackState: PlaybackUiState,
+    isShortScreen: Boolean,
+    onSwitchToQueue: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val strings = LocalAppStrings.current
+    val lines = playbackState.lyricsDoc?.lines.orEmpty()
+    val activeIdx = playbackState.activeLyricIndex.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
+
+    Column(
+        modifier = modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.End
+        ) {
+            Box(
+                modifier = Modifier
+                    .liquidGlassSurface(CircleShape)
+                    .carFocusable(CircleShape, Color.White)
+                    .bouncyClickable(onClick = onSwitchToQueue)
+                    .padding(horizontal = 14.dp, vertical = 7.dp)
+            ) {
+                Text(
+                    text = strings.carTabSongs,
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (lines.isEmpty()) {
+                Text(
+                    text = playbackState.currentItem?.title ?: "飞文 · FeiWen",
+                    color = Color.White.copy(alpha = 0.88f),
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = strings.noLyricsYet,
+                    color = Color.White.copy(alpha = 0.50f),
+                    fontSize = 15.sp
+                )
+            } else {
+                val window = (-2..2).map { offset ->
+                    val idx = activeIdx + offset
+                    offset to lines.getOrNull(idx)?.text
+                }
+                window.forEach { (offset, text) ->
+                    if (!text.isNullOrBlank()) {
+                        val alpha = when (abs(offset)) {
+                            0 -> 1f
+                            1 -> 0.52f
+                            else -> 0.26f
+                        }
+                        val sizeSp = when {
+                            offset == 0 && isShortScreen -> 22.sp
+                            offset == 0 -> 26.sp
+                            abs(offset) == 1 -> 18.sp
+                            else -> 15.sp
+                        }
+                        Text(
+                            text = text,
+                            color = Color.White.copy(alpha = alpha),
+                            fontSize = sizeSp,
+                            fontWeight = if (offset == 0) FontWeight.Bold else FontWeight.SemiBold,
+                            lineHeight = if (offset == 0) 34.sp else 24.sp,
+                            maxLines = if (offset == 0) 3 else 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(vertical = 5.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun AppleQueueLibraryPanel(
     audioItems: List<MediaItemModel>,
     segment: CarMusicSegment,
     selectedFolderPath: String?,
@@ -756,24 +893,25 @@ private fun CarMusicLibraryView(
     onPlaySong: (MediaItemModel, List<MediaItemModel>) -> Unit,
     onRefresh: () -> Unit,
     onPickScanFolder: () -> Unit,
-    onOpenNowPlaying: () -> Unit
+    onSwitchToLyrics: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val tokens = LocalLumenTokens.current
     val strings = LocalAppStrings.current
 
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(
+        modifier = modifier
+            .liquidGlassSurface(RoundedCornerShape(22.dp))
+            .padding(14.dp)
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(strings.libraryTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-
-            // Apple CarPlay Segmented Control
             Row(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.12f))
+                    .liquidGlassSurface(CircleShape)
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -782,15 +920,15 @@ private fun CarMusicLibraryView(
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (selected) Color.White else Color.Transparent)
-                            .carFocusable(CircleShape, tokens.accent)
+                            .background(if (selected) Color.White.copy(alpha = 0.22f) else Color.Transparent)
+                            .carFocusable(CircleShape, Color.White)
                             .bouncyClickable { onSelectSegment(seg) }
-                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
                     ) {
                         Text(
                             text = label,
-                            color = if (selected) Color(0xFF0B0D14) else Color.White.copy(alpha = 0.85f),
-                            fontSize = 14.sp,
+                            color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
+                            fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -801,18 +939,12 @@ private fun CarMusicLibraryView(
                 RefreshScanButton(isScanning = isScanning, onClick = onRefresh)
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(tokens.accent)
+                        .liquidGlassSurface(CircleShape, elevated = true)
                         .carFocusable(CircleShape, Color.White)
-                        .bouncyClickable(onClick = onOpenNowPlaying)
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .bouncyClickable(onClick = onSwitchToLyrics)
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
                 ) {
-                    Text(
-                        text = strings.carNowPlayingPill,
-                        color = tokens.onAccent,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(strings.carTabLyrics, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -825,35 +957,30 @@ private fun CarMusicLibraryView(
                     .map { (p, list) -> Triple(list.firstOrNull()?.folderName ?: p, p, list) }
                     .sortedBy { it.first.lowercase() }
             }
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 230.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 12.dp),
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(bottom = 14.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                item {
-                    ScanFolderCard(onClick = onPickScanFolder)
-                }
+                item { ScanFolderCard(onClick = onPickScanFolder) }
                 items(folders, key = { it.second }) { (name, path, list) ->
-                    val shape = RoundedCornerShape(16.dp)
+                    val shape = RoundedCornerShape(14.dp)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 68.dp)
+                            .heightIn(min = 62.dp)
                             .clip(shape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(0.7.dp, Color.White.copy(alpha = 0.14f), shape)
+                            .background(Color.White.copy(alpha = 0.06f))
                             .carFocusable(shape, Color.White)
                             .bouncyClickable { onSelectFolder(path) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Folder, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(30.dp))
+                        Icon(Icons.Rounded.Folder, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(28.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(name, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(strings.trackCountFull(list.size), color = Color.White.copy(alpha = 0.62f), fontSize = 13.sp)
+                            Text(name, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(strings.trackCountFull(list.size), color = Color.White.copy(alpha = 0.58f), fontSize = 12.5.sp)
                         }
                     }
                 }
@@ -867,49 +994,43 @@ private fun CarMusicLibraryView(
                 Box(
                     modifier = Modifier
                         .padding(bottom = 8.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .liquidGlassSurface(CircleShape)
                         .bouncyClickable { onSelectFolder(null) }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
                 ) {
-                    Text("← ${strings.back}", color = Color.White, fontSize = 13.sp)
+                    Text("← ${strings.back}", color = Color.White, fontSize = 12.5.sp)
                 }
             }
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 230.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 12.dp),
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+                contentPadding = PaddingValues(bottom = 14.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 items(activeList, key = { it.id }) { item ->
                     val isCurrent = item.id == currentMediaId
-                    val shape = RoundedCornerShape(16.dp)
+                    val shape = RoundedCornerShape(14.dp)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 68.dp)
-                            .clip(shape)
-                            .background(if (isCurrent) tokens.accent.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f))
-                            .border(
-                                width = if (isCurrent) 1.4.dp else 0.7.dp,
-                                color = if (isCurrent) tokens.accent else Color.White.copy(alpha = 0.14f),
-                                shape = shape
+                            .heightIn(min = 60.dp)
+                            .then(
+                                if (isCurrent) Modifier.liquidGlassSurface(shape, elevated = true)
+                                else Modifier.clip(shape).background(Color.White.copy(alpha = 0.04f))
                             )
                             .carFocusable(shape, Color.White)
                             .bouncyClickable { onPlaySong(item, activeList) }
-                            .padding(10.dp),
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        LumenArtwork(item.artworkUri, isVideo = false, cornerRadius = 10.dp, modifier = Modifier.size(48.dp))
+                        LumenArtwork(item.artworkUri, isVideo = false, cornerRadius = 10.dp, modifier = Modifier.size(44.dp))
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(item.title, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${item.artist} · ${item.formatBadge}", color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${item.artist} · ${item.formatBadge}", color = Color.White.copy(alpha = 0.62f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (isCurrent) {
-                            Spacer(Modifier.width(6.dp))
-                            WaveformIndicator(isPlaying = isPlaying, color = tokens.accent, barWidth = 3.dp, maxHeight = 14.dp)
+                            Spacer(Modifier.width(8.dp))
+                            WaveformIndicator(isPlaying = isPlaying, color = Color.White, barWidth = 2.5.dp, maxHeight = 14.dp)
                         }
                     }
                 }
@@ -919,17 +1040,15 @@ private fun CarMusicLibraryView(
 }
 
 @Composable
-private fun CarVideoLibraryView(
+private fun CarVideoGridView(
     videoItems: List<MediaItemModel>,
     currentMediaId: String?,
     isPlaying: Boolean,
     isScanning: Boolean,
     onPlayVideo: (MediaItemModel, List<MediaItemModel>) -> Unit,
     onRefresh: () -> Unit,
-    onPickScanFolder: () -> Unit,
-    onOpenNowPlaying: () -> Unit
+    onPickScanFolder: () -> Unit
 ) {
-    val tokens = LocalLumenTokens.current
     val strings = LocalAppStrings.current
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -942,55 +1061,36 @@ private fun CarVideoLibraryView(
                 Text(strings.videoTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Box(
                     modifier = Modifier
-                        .clip(CircleShape)
-                        .background(tokens.accent.copy(alpha = 0.2f))
+                        .liquidGlassSurface(CircleShape)
                         .carFocusable(CircleShape, Color.White)
                         .bouncyClickable(onClick = onPickScanFolder)
                         .padding(horizontal = 12.dp, vertical = 6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text(strings.scanDirectoryBtn, color = tokens.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(strings.scanDirectoryBtn, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                RefreshScanButton(isScanning = isScanning, onClick = onRefresh)
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(tokens.accent)
-                        .carFocusable(CircleShape, Color.White)
-                        .bouncyClickable(onClick = onOpenNowPlaying)
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Text(strings.carNowPlayingPill, color = tokens.onAccent, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
-                }
-            }
+            RefreshScanButton(isScanning = isScanning, onClick = onRefresh)
         }
 
         Spacer(Modifier.height(10.dp))
 
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 210.dp),
+            columns = GridCells.Adaptive(minSize = 215.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(bottom = 12.dp),
+            contentPadding = PaddingValues(bottom = 16.dp),
             modifier = Modifier.weight(1f)
         ) {
             items(videoItems, key = { it.id }) { video ->
                 val isCurrent = video.id == currentMediaId
-                val shape = RoundedCornerShape(16.dp)
+                val shape = RoundedCornerShape(18.dp)
                 Column(
                     modifier = Modifier
-                        .clip(shape)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(
-                            width = if (isCurrent) 1.6.dp else 0.7.dp,
-                            color = if (isCurrent) tokens.accent else Color.White.copy(alpha = 0.14f),
-                            shape = shape
-                        )
+                        .liquidGlassSurface(shape, elevated = isCurrent)
                         .carFocusable(shape, Color.White)
                         .bouncyClickable { onPlayVideo(video, videoItems) }
                 ) {
@@ -1005,7 +1105,7 @@ private fun CarVideoLibraryView(
                                 .align(Alignment.TopStart)
                                 .padding(8.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color.Black.copy(alpha = 0.65f))
+                                .background(Color.Black.copy(alpha = 0.55f))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(video.formatBadge, color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
@@ -1015,7 +1115,7 @@ private fun CarVideoLibraryView(
                                 .align(Alignment.BottomEnd)
                                 .padding(8.dp)
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color.Black.copy(alpha = 0.65f))
+                                .background(Color.Black.copy(alpha = 0.55f))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(formatTimeMs(video.durationMs), color = Color.White, fontSize = 11.5.sp)
@@ -1026,13 +1126,13 @@ private fun CarVideoLibraryView(
                                     .align(Alignment.BottomStart)
                                     .padding(8.dp)
                                     .clip(CircleShape)
-                                    .background(tokens.accent)
+                                    .background(Color.White)
                                     .padding(horizontal = 8.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                WaveformIndicator(isPlaying = isPlaying, color = tokens.onAccent, barWidth = 2.dp, maxHeight = 10.dp)
+                                WaveformIndicator(isPlaying = isPlaying, color = Color(0xFF0A0C12), barWidth = 2.dp, maxHeight = 10.dp)
                                 Spacer(Modifier.width(4.dp))
-                                Text(strings.nowPlayingTag, color = tokens.onAccent, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(strings.nowPlayingTag, color = Color(0xFF0A0C12), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1046,124 +1146,283 @@ private fun CarVideoLibraryView(
     }
 }
 
+/**
+ * Full-width bottom music-reactive ambient wave + light bars that melt seamlessly upward into the background.
+ * Uses Android [Visualizer] FFT data bound to [PlaybackSessionBridge.audioSessionId] when permitted,
+ * with fast-attack / smooth-decay physics and graceful fallback if unsupported by the car head-unit ROM.
+ */
 @Composable
-private fun CarLyricsStageView(
-    isWidescreen: Boolean,
-    isShortScreen: Boolean,
-    playbackState: PlaybackUiState,
-    onTogglePlayPause: () -> Unit,
-    onNext: () -> Unit,
-    onPrev: () -> Unit,
-    onSeekTo: (Long) -> Unit
+private fun BottomMeltedVisualizer(
+    isPlaying: Boolean,
+    primaryColor: Color,
+    secondaryColor: Color,
+    modifier: Modifier = Modifier
 ) {
-    val tokens = LocalLumenTokens.current
-    val strings = LocalAppStrings.current
-    val item = playbackState.currentItem
-    val lines = playbackState.lyricsDoc?.lines.orEmpty()
-    val activeIdx = playbackState.activeLyricIndex.coerceIn(0, (lines.size - 1).coerceAtLeast(0))
-    val prevLine = if (activeIdx > 0) lines.getOrNull(activeIdx - 1)?.text else null
-    val curLine = lines.getOrNull(activeIdx)?.text ?: strings.noLyricsYet
-    val nextLine = if (activeIdx + 1 < lines.size) lines.getOrNull(activeIdx + 1)?.text else null
+    val context = LocalContext.current
+    val audioSessionId by PlaybackSessionBridge.audioSessionId.collectAsState()
+    var hasAudioPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    var permissionRequested by remember { mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        hasAudioPermission = granted
+    }
 
-    val cardShape = RoundedCornerShape(22.dp)
-    val dur = playbackState.durationMs.coerceAtLeast(1L)
-    val pos = playbackState.positionMs.coerceIn(0L, dur)
-    val artMax: Dp = if (isShortScreen) 110.dp else 184.dp
-
-    val leftControls: @Composable (Modifier) -> Unit = { mod ->
-        Column(
-            modifier = mod,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            LumenArtwork(
-                artworkUri = item?.artworkUri,
-                isVideo = item?.isVideo ?: false,
-                cornerRadius = 20.dp,
-                modifier = Modifier
-                    .sizeIn(minWidth = 88.dp, minHeight = 88.dp, maxWidth = artMax, maxHeight = artMax)
-                    .aspectRatio(1f)
-            )
-            Spacer(Modifier.height(10.dp))
-            Text(
-                text = item?.title ?: "飞文 · FeiWen",
-                color = Color.White,
-                fontSize = 19.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = item?.artist ?: "",
-                color = Color.White.copy(alpha = 0.65f),
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                CarTransportButton(Icons.Rounded.SkipPrevious, 52.dp, Color.White.copy(alpha = 0.14f), Color.White, onPrev)
-                CarTransportButton(if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, 62.dp, Color.White, Color(0xFF0B0D14), onTogglePlayPause)
-                CarTransportButton(Icons.Rounded.SkipNext, 52.dp, Color.White.copy(alpha = 0.14f), Color.White, onNext)
-            }
+    LaunchedEffect(isPlaying, hasAudioPermission) {
+        if (isPlaying && !hasAudioPermission && !permissionRequested) {
+            permissionRequested = true
+            permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
-    val lyricsPanel: @Composable (Modifier) -> Unit = { mod ->
-        Column(
-            modifier = mod,
-            verticalArrangement = Arrangement.Center
-        ) {
-            if (!prevLine.isNullOrBlank()) {
-                Text(prevLine, color = Color.White.copy(alpha = 0.45f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.height(10.dp))
-            }
-            Text(
-                text = curLine,
-                color = Color.White,
-                fontSize = if (isShortScreen) 21.sp else 25.sp,
-                fontWeight = FontWeight.Bold,
-                lineHeight = 32.sp,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!nextLine.isNullOrBlank()) {
-                Spacer(Modifier.height(10.dp))
-                Text(nextLine, color = Color.White.copy(alpha = 0.45f), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Spacer(Modifier.height(14.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(formatTimeMs(pos), color = Color.White.copy(alpha = 0.65f), fontSize = 12.5.sp)
-                Slider(
-                    value = pos.toFloat() / dur.toFloat(),
-                    onValueChange = { onSeekTo((it * dur).toLong()) },
-                    colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = tokens.accent, inactiveTrackColor = Color.White.copy(alpha = 0.22f)),
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 8.dp)
+    val barCount = 44
+    val targetBars = remember { FloatArray(barCount) }
+    val smoothBars = remember { FloatArray(barCount) }
+    var targetBass by remember { mutableFloatStateOf(0f) }
+    var targetMid by remember { mutableFloatStateOf(0f) }
+    var smoothBass by remember { mutableFloatStateOf(0f) }
+    var smoothMid by remember { mutableFloatStateOf(0f) }
+    var visualizerActive by remember { mutableStateOf(false) }
+    var phase by remember { mutableFloatStateOf(0f) }
+
+    val energy by animateFloatAsState(
+        targetValue = if (isPlaying) 1f else 0.08f,
+        animationSpec = tween(550),
+        label = "vizEnergy"
+    )
+
+    DisposableEffect(audioSessionId, isPlaying, hasAudioPermission) {
+        var visualizer: Visualizer? = null
+        if (isPlaying && hasAudioPermission && audioSessionId > 0) {
+            runCatching {
+                val viz = Visualizer(audioSessionId)
+                val sizeRange = Visualizer.getCaptureSizeRange()
+                val captureSize = 1024.coerceIn(sizeRange[0], sizeRange[1])
+                viz.captureSize = captureSize
+                viz.setDataCaptureListener(
+                    object : Visualizer.OnDataCaptureListener {
+                        override fun onWaveFormDataCapture(
+                            v: Visualizer?,
+                            waveform: ByteArray?,
+                            samplingRate: Int
+                        ) = Unit
+
+                        override fun onFftDataCapture(
+                            v: Visualizer?,
+                            fft: ByteArray?,
+                            samplingRate: Int
+                        ) {
+                            if (fft == null || fft.size < 8) return
+                            val numBins = (fft.size / 2).coerceAtLeast(2)
+                            var bassSum = 0f
+                            var bassCount = 0
+                            var midSum = 0f
+                            var midCount = 0
+
+                            for (bar in 0 until barCount) {
+                                // Logarithmic mapping across music-relevant FFT bins
+                                val t0 = bar.toDouble() / barCount
+                                val t1 = (bar + 1).toDouble() / barCount
+                                val maxUsefulBin = (numBins * 0.65).coerceAtLeast(16.0)
+                                val binStart = (1.0 * maxUsefulBin.pow(t0)).toInt().coerceIn(1, numBins - 1)
+                                val binEnd = (1.0 * maxUsefulBin.pow(t1)).toInt().coerceIn(binStart + 1, numBins)
+
+                                var peakMag = 0f
+                                for (k in binStart until binEnd) {
+                                    val re = fft[2 * k].toFloat()
+                                    val im = if (2 * k + 1 < fft.size) fft[2 * k + 1].toFloat() else 0f
+                                    val mag = hypot(re, im)
+                                    if (mag > peakMag) peakMag = mag
+                                }
+                                // Logarithmic perceptual scaling
+                                val normalized = (ln(1f + peakMag) / 4.4f).coerceIn(0f, 1f)
+                                targetBars[bar] = normalized
+                                if (bar < 10) {
+                                    bassSum += normalized
+                                    bassCount++
+                                } else if (bar in 10..28) {
+                                    midSum += normalized
+                                    midCount++
+                                }
+                            }
+                            if (bassCount > 0) targetBass = (bassSum / bassCount).coerceIn(0f, 1f)
+                            if (midCount > 0) targetMid = (midSum / midCount).coerceIn(0f, 1f)
+                        }
+                    },
+                    Visualizer.getMaxCaptureRate() / 2,
+                    false,
+                    true
                 )
-                Text(formatTimeMs(dur), color = Color.White.copy(alpha = 0.65f), fontSize = 12.5.sp)
-            }
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(cardShape)
-            .background(Color(0xC2141724))
-            .border(0.8.dp, Color.White.copy(alpha = 0.16f), cardShape)
-            .padding(16.dp)
-    ) {
-        if (isWidescreen) {
-            Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                leftControls(Modifier.weight(0.38f))
-                lyricsPanel(Modifier.weight(0.62f))
+                viz.enabled = true
+                visualizer = viz
+                visualizerActive = true
+            }.onFailure {
+                visualizerActive = false
             }
         } else {
-            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) {
-                leftControls(Modifier.fillMaxWidth())
-                lyricsPanel(Modifier.fillMaxWidth())
+            visualizerActive = false
+        }
+
+        onDispose {
+            visualizerActive = false
+            runCatching {
+                visualizer?.enabled = false
+                visualizer?.release()
+            }
+        }
+    }
+
+    LaunchedEffect(isPlaying, visualizerActive) {
+        var lastNs = 0L
+        while (true) {
+            withFrameNanos { ns ->
+                if (lastNs != 0L) {
+                    val dt = ((ns - lastNs) / 1_000_000_000f).coerceAtMost(0.05f)
+                    val speed = if (isPlaying) 2.6f + smoothBass * 2.4f else 0.4f
+                    phase += dt * speed
+
+                    if (!isPlaying) {
+                        for (i in 0 until barCount) targetBars[i] = 0f
+                        targetBass = 0f
+                        targetMid = 0f
+                    } else if (!visualizerActive) {
+                        // Graceful dynamic fallback with simulated beat swell when ROM blocks Visualizer
+                        val dynamicPulse = (0.45f + 0.55f * sin(phase * 0.72f) * cos(phase * 0.31f))
+                            .coerceIn(0.18f, 1f)
+                        targetBass = dynamicPulse * 0.85f
+                        targetMid = (0.35f + 0.45f * sin(phase * 1.15f + 1.2f)).coerceIn(0.15f, 0.9f)
+                        for (i in 0 until barCount) {
+                            val nx = i.toFloat() / barCount
+                            val env = sin(nx * Math.PI).toFloat()
+                            val beat = (0.5f + 0.5f * sin(phase * 1.8f + i * 0.42f) * cos(phase * 1.1f - i * 0.27f))
+                            targetBars[i] = (0.08f + 0.78f * env * beat * dynamicPulse).coerceIn(0f, 1f)
+                        }
+                    }
+
+                    // Fast-attack / smooth-decay envelope physics
+                    for (i in 0 until barCount) {
+                        val t = targetBars[i]
+                        val c = smoothBars[i]
+                        val rate = if (t > c) 0.44f else 0.12f
+                        smoothBars[i] = c + (t - c) * rate
+                    }
+                    smoothBass += (targetBass - smoothBass) * (if (targetBass > smoothBass) 0.42f else 0.10f)
+                    smoothMid += (targetMid - smoothMid) * (if (targetMid > smoothMid) 0.35f else 0.11f)
+                }
+                lastNs = ns
+            }
+        }
+    }
+
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        if (w <= 0f || h <= 0f) return@Canvas
+
+        // Trigger frame invalidation via phase
+        val p = phase
+
+        // 1. Two layered soft glowing waves rising from bottom edge driven by bass & mid energy
+        for (layer in 0..1) {
+            val bandEnergy = if (layer == 0) smoothBass else smoothMid
+            val path = Path().apply {
+                moveTo(0f, h)
+                val amp = h * (if (layer == 0) 0.08f + 0.22f * bandEnergy else 0.06f + 0.16f * bandEnergy) * energy
+                val base = h * (if (layer == 0) 0.72f - 0.12f * bandEnergy else 0.80f - 0.08f * bandEnergy)
+                val stepX = (w / 36f).coerceAtLeast(10f)
+                var x = 0f
+                while (x <= w + stepX) {
+                    val nx = x / w
+                    val wave = sin(nx * 6.5f + p * (if (layer == 0) 1.0f else -1.35f)) * 0.55f +
+                        cos(nx * 11f - p * 1.6f + layer) * 0.45f
+                    lineTo(x, base + wave * amp)
+                    x += stepX
+                }
+                lineTo(w, h)
+                close()
+            }
+            val c = if (layer == 0) primaryColor else secondaryColor
+            val glowAlpha = (if (layer == 0) 0.14f + 0.24f * bandEnergy else 0.10f + 0.18f * bandEnergy) * energy
+            drawPath(
+                path = path,
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, c.copy(alpha = glowAlpha.coerceIn(0.03f, 0.42f))),
+                    startY = h * 0.18f,
+                    endY = h
+                )
+            )
+        }
+
+        // 2. Soft gradient vertical FFT columns melting into the aurora background
+        val step = w / barCount
+        val barW = step * 0.44f
+        for (i in 0 until barCount) {
+            val nx = i.toFloat() / barCount
+            val edgeSoftener = 0.35f + 0.65f * sin(nx * Math.PI).toFloat()
+            val normHeight = (0.04f + smoothBars[i] * edgeSoftener * 0.88f) * energy
+            val bh = normHeight * h * 0.86f
+            val x = i * step + (step - barW) * 0.5f
+            val topY = h - bh
+
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        primaryColor.copy(alpha = (0.16f + smoothBars[i] * 0.24f).coerceAtMost(0.45f)),
+                        secondaryColor.copy(alpha = (0.24f + smoothBars[i] * 0.28f).coerceAtMost(0.55f))
+                    ),
+                    startY = topY,
+                    endY = h
+                ),
+                topLeft = Offset(x, topY),
+                size = Size(barW, bh + 12f),
+                cornerRadius = CornerRadius(barW / 2f, barW / 2f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun CarGestureHudPill(
+    kind: CarSwipeHudKind,
+    volumePct: Int,
+    accentColor: Color
+) {
+    val strings = LocalAppStrings.current
+    Row(
+        modifier = Modifier
+            .liquidGlassSurface(CircleShape, elevated = true)
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        when (kind) {
+            CarSwipeHudKind.VOLUME -> {
+                Icon(
+                    imageVector = if (volumePct == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp)
+                )
+                Text(
+                    text = "${strings.carVolumeLabel} $volumePct%",
+                    color = Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            CarSwipeHudKind.PREV_TRACK -> {
+                Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = accentColor, modifier = Modifier.size(24.dp))
+                Text(strings.islandPrev, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            CarSwipeHudKind.NEXT_TRACK -> {
+                Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = accentColor, modifier = Modifier.size(24.dp))
+                Text(strings.islandNext, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

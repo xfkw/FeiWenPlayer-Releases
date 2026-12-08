@@ -45,6 +45,7 @@ data class UserPreferences(
     val showLyricsTranslation: Boolean = true,
     val lyricsFontScale: Float = 1.0f,
     val githubRepoSlug: String = "xfkw/FeiWenPlayer-Releases",
+    val skippedUpdateVersion: String = "",
     val authorName: String = "叮咚哥",
     val authorBio: String = "独立开发者 · 专注极简高颜值本地音视频体验"
 )
@@ -72,6 +73,7 @@ class PreferencesStore(private val context: Context) {
         val AUTO_ONLINE_ARTWORK = booleanPreferencesKey("auto_online_artwork")
         val SHOW_TRANSLATION = booleanPreferencesKey("show_translation")
         val LYRICS_FONT_SCALE = floatPreferencesKey("lyrics_font_scale")
+        val SKIPPED_UPDATE_VERSION = stringPreferencesKey("skipped_update_version")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -108,6 +110,7 @@ class PreferencesStore(private val context: Context) {
             showLyricsTranslation = prefs[Keys.SHOW_TRANSLATION] ?: true,
             lyricsFontScale = prefs[Keys.LYRICS_FONT_SCALE] ?: 1.0f,
             githubRepoSlug = "xfkw/FeiWenPlayer-Releases",
+            skippedUpdateVersion = prefs[Keys.SKIPPED_UPDATE_VERSION] ?: "",
             authorName = "叮咚哥",
             authorBio = "独立开发者 · 专注极简高颜值本地音视频体验"
         )
@@ -221,5 +224,9 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setLyricsFontScale(scale: Float) {
         context.dataStore.edit { it[Keys.LYRICS_FONT_SCALE] = scale }
+    }
+
+    suspend fun setSkippedUpdateVersion(version: String) {
+        context.dataStore.edit { it[Keys.SKIPPED_UPDATE_VERSION] = version }
     }
 }

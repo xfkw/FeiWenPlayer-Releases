@@ -38,19 +38,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,12 +67,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.AppContainer
+import com.lumen.player.BuildConfig
 import com.lumen.player.data.local.CarUiMode
 import com.lumen.player.data.local.FileOpResult
+import com.lumen.player.data.remote.UpdateCheckResult
 import com.lumen.player.domain.model.IslandState
 import com.lumen.player.domain.model.MediaItemModel
 import com.lumen.player.ui.car.CarPlayCockpitScreen
@@ -90,7 +97,10 @@ import com.lumen.player.ui.theme.LocalLumenTokens
 import com.lumen.player.ui.theme.LumenTheme
 import com.lumen.player.ui.video.VideoLibraryScreen
 import com.lumen.player.ui.video.VideoPlayerScreen
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.io.File
 
 enum class RootTab {
     MUSIC,
@@ -135,6 +145,27 @@ fun LumenRootScreen(
     var editingItem by remember { mutableStateOf<MediaItemModel?>(null) }
     var deleteTarget by remember { mutableStateOf<DeleteTarget?>(null) }
     var pendingFileOpAction by remember { mutableStateOf<(suspend () -> Unit)?>(null) }
+
+    var startupUpdatePrompt by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
+    var isStartupUpdating by remember { mutableStateOf(false) }
+    var startupDownloadProgress by remember { mutableFloatStateOf(0f) }
+    var startupDownloadedApk by remember { mutableStateOf<File?>(null) }
+    var startupUpdateHint by remember { mutableStateOf<String?>(null) }
+    val uriHandler = LocalUriHandler.current
+
+    // Silent startup version check: only prompt if a newer non-skipped version exists
+    LaunchedEffect(Unit) {
+        delay(1200)
+        val savedPrefs = container.preferencesStore.preferences.first()
+        val result = container.gitHubUpdater.checkLatestRelease(savedPrefs.githubRepoSlug)
+        if (result is UpdateCheckResult.UpdateAvailable) {
+            val normLatest = result.latestVersion.trim().removePrefix("v").removePrefix("V").lowercase()
+            val normSkipped = savedPrefs.skippedUpdateVersion.trim().removePrefix("v").removePrefix("V").lowercase()
+            if (normLatest.isNotBlank() && normLatest != normSkipped) {
+                startupUpdatePrompt = result
+            }
+        }
+    }
 
     val consentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartIntentSenderForResult()
@@ -789,6 +820,131 @@ fun LumenRootScreen(
                                     is FileOpResult.Error -> {
                                         snackbarHostState.showSnackbar(res.message)
                                     }
+                                }
+                            }
+                        }
+                    )
+                }
+
+                // STARTUP UPDATE PROMPT (respects user-skipped version)
+                startupUpdatePrompt?.let { update ->
+                    AlertDialog(
+                        onDismissRequest = {
+                            if (!isStartupUpdating) startupUpdatePrompt = null
+                        },
+                        containerColor = Color(0xFF161922),
+                        titleContentColor = Color.White,
+                        textContentColor = Color.White.copy(alpha = 0.85f),
+                        title = {
+                            Text(
+                                text = "${strings.newVersionFound} ${update.latestVersion}",
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        text = {
+                            Column {
+                                Text(
+                                    text = "当前版本 v${BuildConfig.VERSION_NAME}",
+                                    color = Color.White.copy(alpha = 0.56f),
+                                    fontSize = 12.sp
+                                )
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = update.releaseNotes,
+                                    color = Color.White.copy(alpha = 0.82f),
+                                    fontSize = 13.sp,
+                                    lineHeight = 19.sp
+                                )
+                                if (isStartupUpdating) {
+                                    Spacer(Modifier.height(12.dp))
+                                    LinearProgressIndicator(
+                                        progress = { startupDownloadProgress },
+                                        color = LocalLumenTokens.current.accent,
+                                        trackColor = Color.White.copy(alpha = 0.14f),
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(
+                                        text = "${strings.downloadingApk} ${(startupDownloadProgress * 100).toInt()}%",
+                                        color = Color.White.copy(alpha = 0.72f),
+                                        fontSize = 12.sp
+                                    )
+                                }
+                                startupUpdateHint?.let { hint ->
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = hint,
+                                        color = LocalLumenTokens.current.accent,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            val tokens = LocalLumenTokens.current
+                            when {
+                                isStartupUpdating -> Unit
+                                startupDownloadedApk != null -> {
+                                    Button(
+                                        onClick = {
+                                            val started = container.gitHubUpdater.installApk(startupDownloadedApk!!)
+                                            if (!started) startupUpdateHint = strings.unknownAppInstallHint
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = tokens.accent),
+                                        shape = CircleShape
+                                    ) {
+                                        Text(strings.installApkNow, color = tokens.onAccent, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                update.apkDownloadUrl != null -> {
+                                    Button(
+                                        onClick = {
+                                            scope.launch {
+                                                isStartupUpdating = true
+                                                startupDownloadProgress = 0f
+                                                startupUpdateHint = null
+                                                val apk = container.gitHubUpdater.downloadApk(update.apkDownloadUrl) { p ->
+                                                    startupDownloadProgress = p
+                                                }
+                                                isStartupUpdating = false
+                                                startupDownloadedApk = apk
+                                                if (apk != null) {
+                                                    val started = container.gitHubUpdater.installApk(apk)
+                                                    if (!started) startupUpdateHint = strings.unknownAppInstallHint
+                                                } else {
+                                                    startupUpdateHint = strings.downloadFailedHint
+                                                }
+                                            }
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = tokens.accent),
+                                        shape = CircleShape
+                                    ) {
+                                        Text("立即更新", color = tokens.onAccent, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                                else -> {
+                                    Button(
+                                        onClick = { runCatching { uriHandler.openUri(update.htmlUrl) } },
+                                        colors = ButtonDefaults.buttonColors(containerColor = tokens.accent),
+                                        shape = CircleShape
+                                    ) {
+                                        Text(strings.openReleaseBtn, color = tokens.onAccent, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        },
+                        dismissButton = {
+                            if (!isStartupUpdating) {
+                                TextButton(
+                                    onClick = {
+                                        scope.launch {
+                                            container.preferencesStore.setSkippedUpdateVersion(update.latestVersion)
+                                            startupUpdatePrompt = null
+                                        }
+                                    }
+                                ) {
+                                    Text("跳过此版本", color = Color.White.copy(alpha = 0.72f))
                                 }
                             }
                         }
