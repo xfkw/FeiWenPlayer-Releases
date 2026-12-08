@@ -32,22 +32,17 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -81,8 +76,7 @@ fun AboutScreen(
     prefs: UserPreferences,
     updater: GitHubUpdater,
     topSafePadding: Dp,
-    onBack: () -> Unit,
-    onSaveAuthorAndRepo: (String, String, String) -> Unit
+    onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
 
@@ -97,7 +91,6 @@ fun AboutScreen(
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var downloadedApk by remember { mutableStateOf<File?>(null) }
     var installHint by remember { mutableStateOf<String?>(null) }
-    var showEditDialog by remember { mutableStateOf(false) }
 
     val spin = rememberInfiniteTransition(label = "logoGlow")
     val glowAngle by spin.animateFloat(
@@ -190,25 +183,7 @@ fun AboutScreen(
                         .border(0.7.dp, tokens.cardBorderTop, RoundedCornerShape(18.dp))
                         .padding(16.dp)
                 ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(strings.sectionAuthorRepo, color = tokens.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .bouncyClickable { showEditDialog = true }
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Rounded.Edit, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(strings.editInfoBtn, color = Color.White, fontSize = 11.5.sp)
-                        }
-                    }
+                    Text(strings.sectionAuthorRepo, color = tokens.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
 
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -416,69 +391,5 @@ fun AboutScreen(
                 }
             }
         }
-    }
-
-    if (showEditDialog) {
-        var nameInput by remember { mutableStateOf(prefs.authorName) }
-        var bioInput by remember { mutableStateOf(prefs.authorBio) }
-        var repoInput by remember { mutableStateOf(prefs.githubRepoSlug) }
-
-        val tfColors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = tokens.accent,
-            unfocusedBorderColor = Color.White.copy(alpha = 0.24f),
-            focusedTextColor = Color.White,
-            unfocusedTextColor = Color.White,
-            cursorColor = tokens.accent,
-            focusedLabelColor = tokens.accent,
-            unfocusedLabelColor = Color.White.copy(alpha = 0.6f)
-        )
-
-        AlertDialog(
-            onDismissRequest = { showEditDialog = false },
-            containerColor = Color(0xFF151820),
-            titleContentColor = Color.White,
-            title = { Text(strings.editAuthorDialogTitle) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedTextField(
-                        value = nameInput,
-                        onValueChange = { nameInput = it },
-                        singleLine = true,
-                        label = { Text(strings.authorNameLabel) },
-                        colors = tfColors
-                    )
-                    OutlinedTextField(
-                        value = bioInput,
-                        onValueChange = { bioInput = it },
-                        singleLine = true,
-                        label = { Text(strings.authorBioLabel) },
-                        colors = tfColors
-                    )
-                    OutlinedTextField(
-                        value = repoInput,
-                        onValueChange = { repoInput = it },
-                        singleLine = true,
-                        label = { Text(strings.githubSlugLabel) },
-                        colors = tfColors
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        onSaveAuthorAndRepo(nameInput, bioInput, repoInput)
-                        checkResult = null
-                        showEditDialog = false
-                    }
-                ) {
-                    Text(strings.save, color = tokens.accent)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEditDialog = false }) {
-                    Text(strings.cancel, color = Color.White.copy(alpha = 0.7f))
-                }
-            }
-        )
     }
 }

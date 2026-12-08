@@ -37,7 +37,7 @@ data class UserPreferences(
     val showLyricsTranslation: Boolean = true,
     val lyricsFontScale: Float = 1.0f,
     val githubRepoSlug: String = "xfkw/FeiWenPlayer",
-    val authorName: String = "xfkw",
+    val authorName: String = "叮咚哥",
     val authorBio: String = "独立开发者 · 专注极简高颜值本地音视频体验"
 )
 
@@ -62,9 +62,6 @@ class PreferencesStore(private val context: Context) {
         val AUTO_ONLINE_ARTWORK = booleanPreferencesKey("auto_online_artwork")
         val SHOW_TRANSLATION = booleanPreferencesKey("show_translation")
         val LYRICS_FONT_SCALE = floatPreferencesKey("lyrics_font_scale")
-        val GITHUB_REPO_SLUG = stringPreferencesKey("github_repo_slug")
-        val AUTHOR_NAME = stringPreferencesKey("author_name")
-        val AUTHOR_BIO = stringPreferencesKey("author_bio")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -96,9 +93,9 @@ class PreferencesStore(private val context: Context) {
             autoFetchOnlineArtwork = prefs[Keys.AUTO_ONLINE_ARTWORK] ?: true,
             showLyricsTranslation = prefs[Keys.SHOW_TRANSLATION] ?: true,
             lyricsFontScale = prefs[Keys.LYRICS_FONT_SCALE] ?: 1.0f,
-            githubRepoSlug = prefs[Keys.GITHUB_REPO_SLUG] ?: "xfkw/FeiWenPlayer",
-            authorName = prefs[Keys.AUTHOR_NAME] ?: "xfkw",
-            authorBio = prefs[Keys.AUTHOR_BIO] ?: "独立开发者 · 专注极简高颜值本地音视频体验"
+            githubRepoSlug = "xfkw/FeiWenPlayer",
+            authorName = "叮咚哥",
+            authorBio = "独立开发者 · 专注极简高颜值本地音视频体验"
         )
     }
 
@@ -202,13 +199,5 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setLyricsFontScale(scale: Float) {
         context.dataStore.edit { it[Keys.LYRICS_FONT_SCALE] = scale }
-    }
-
-    suspend fun setAuthorAndRepo(authorName: String, authorBio: String, repoSlug: String) {
-        context.dataStore.edit {
-            if (authorName.isNotBlank()) it[Keys.AUTHOR_NAME] = authorName.trim()
-            if (authorBio.isNotBlank()) it[Keys.AUTHOR_BIO] = authorBio.trim()
-            if (repoSlug.isNotBlank()) it[Keys.GITHUB_REPO_SLUG] = repoSlug.trim()
-        }
     }
 }

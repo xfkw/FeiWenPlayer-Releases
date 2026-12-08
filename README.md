@@ -6,7 +6,7 @@
 
 - GitHub Releases：[xfkw/FeiWenPlayer Releases](https://github.com/xfkw/FeiWenPlayer/releases)
 - 支持在 App 内 **设置 → 关于与在线更新** 自动检测新版本并下载 APK 安装。
-- 作者：`xfkw`
+- 作者：叮咚哥（[@xfkw](https://github.com/xfkw)）
 
 ## 核心特性
 

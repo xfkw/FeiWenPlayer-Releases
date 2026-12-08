@@ -492,10 +492,7 @@ fun LumenRootScreen(
                         prefs = prefs,
                         updater = container.gitHubUpdater,
                         topSafePadding = cutoutSpec.safeTopDp,
-                        onBack = { showAbout = false },
-                        onSaveAuthorAndRepo = { name, bio, repo ->
-                            scope.launch { container.preferencesStore.setAuthorAndRepo(name, bio, repo) }
-                        }
+                        onBack = { showAbout = false }
                     )
                 }
 

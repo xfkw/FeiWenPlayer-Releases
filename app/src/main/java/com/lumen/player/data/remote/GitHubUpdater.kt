@@ -52,6 +52,11 @@ class GitHubUpdater(private val context: Context) {
         .readTimeout(30, TimeUnit.SECONDS)
         .build()
 
+    private val noRedirectClient = client.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .build()
+
     private val json = Json {
         ignoreUnknownKeys = true
         isLenient = true
@@ -71,31 +76,94 @@ class GitHubUpdater(private val context: Context) {
 
         runCatching {
             client.newCall(req).execute().use { resp ->
+                if (resp.isSuccessful) {
+                    val body = resp.body?.string().orEmpty()
+                    val release = json.decodeFromString<GitHubRelease>(body)
+                    val latestTag = release.tagName.ifBlank { release.name }
+                    return@withContext if (isNewerVersion(latestTag, BuildConfig.VERSION_NAME)) {
+                        val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+                        UpdateCheckResult.UpdateAvailable(
+                            latestVersion = latestTag,
+                            releaseNotes = release.body.ifBlank { "包含体验优化与问题修复" },
+                            htmlUrl = release.htmlUrl,
+                            apkDownloadUrl = apkAsset?.browserDownloadUrl,
+                            apkSizeBytes = apkAsset?.size ?: 0L
+                        )
+                    } else {
+                        UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
+                    }
+                }
                 if (resp.code == 404) {
                     return@withContext UpdateCheckResult.Error("未找到 Release（请先在 GitHub 发布版本）")
                 }
-                if (!resp.isSuccessful) {
-                    return@withContext UpdateCheckResult.Error("GitHub 请求失败 (${resp.code})")
-                }
-                val body = resp.body?.string().orEmpty()
-                val release = json.decodeFromString<GitHubRelease>(body)
-                val latestTag = release.tagName.ifBlank { release.name }
-                if (isNewerVersion(latestTag, BuildConfig.VERSION_NAME)) {
-                    val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
-                    UpdateCheckResult.UpdateAvailable(
-                        latestVersion = latestTag,
-                        releaseNotes = release.body.ifBlank { "包含体验优化与问题修复" },
-                        htmlUrl = release.htmlUrl,
-                        apkDownloadUrl = apkAsset?.browserDownloadUrl,
-                        apkSizeBytes = apkAsset?.size ?: 0L
+                // api.github.com unauthenticated 403 rate limit or 429: fall back to github.com web release redirect
+                checkLatestViaWeb(cleanSlug)
+            }
+        }.getOrElse {
+            checkLatestViaWeb(cleanSlug)
+        }
+    }
+
+    private fun checkLatestViaWeb(cleanSlug: String): UpdateCheckResult {
+        val webUrl = "https://github.com/$cleanSlug/releases/latest"
+        val req = Request.Builder()
+            .url(webUrl)
+            .header("Accept", "text/html")
+            .header("User-Agent", "FeiWenPlayer/${BuildConfig.VERSION_NAME}")
+            .build()
+
+        return runCatching {
+            noRedirectClient.newCall(req).execute().use { resp ->
+                val location = resp.header("Location").orEmpty()
+                if (location.contains("/releases/tag/")) {
+                    val latestTag = Uri.decode(
+                        location.substringAfter("/releases/tag/")
+                            .substringBefore("?")
+                            .substringBefore("#")
+                            .trim()
                     )
+                    if (latestTag.isBlank()) {
+                        return@runCatching UpdateCheckResult.Error("GitHub 检查更新失败 (${resp.code})")
+                    }
+                    if (!isNewerVersion(latestTag, BuildConfig.VERSION_NAME)) {
+                        return@runCatching UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
+                    }
+                    val apkUrl = fetchApkUrlFromExpandedAssets(cleanSlug, latestTag)
+                    return@runCatching UpdateCheckResult.UpdateAvailable(
+                        latestVersion = latestTag,
+                        releaseNotes = "发现新版本 $latestTag，点击下方按钮下载安装包更新",
+                        htmlUrl = "https://github.com/$cleanSlug/releases/tag/$latestTag",
+                        apkDownloadUrl = apkUrl,
+                        apkSizeBytes = 0L
+                    )
+                }
+                if (resp.code == 404 || location.endsWith("/releases")) {
+                    UpdateCheckResult.Error("未找到 Release（请先在 GitHub 发布版本）")
                 } else {
-                    UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
+                    UpdateCheckResult.Error("GitHub 检查更新失败 (${resp.code})")
                 }
             }
         }.getOrElse { err ->
             UpdateCheckResult.Error("网络连接异常：${err.localizedMessage ?: "请稍后重试"}")
         }
+    }
+
+    private fun fetchApkUrlFromExpandedAssets(cleanSlug: String, tag: String): String? {
+        val assetsUrl = "https://github.com/$cleanSlug/releases/expanded_assets/${Uri.encode(tag)}"
+        val req = Request.Builder()
+            .url(assetsUrl)
+            .header("Accept", "text/html")
+            .header("User-Agent", "FeiWenPlayer/${BuildConfig.VERSION_NAME}")
+            .build()
+        return runCatching {
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@runCatching null
+                val html = resp.body?.string().orEmpty()
+                val regex = Regex("""href="(/[^"]+/releases/download/[^"]+\.apk)"""", RegexOption.IGNORE_CASE)
+                val match = regex.find(html) ?: return@runCatching null
+                "https://github.com${match.groupValues[1]}"
+            }
+        }.getOrNull()
     }
 
     suspend fun downloadApk(
