@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +50,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.BuildConfig
+import com.lumen.player.data.local.CarCockpitStyle
+import com.lumen.player.data.local.CarColorPalette
 import com.lumen.player.data.local.CarUiMode
 import com.lumen.player.data.local.UserPreferences
 import com.lumen.player.domain.model.AppThemeStyle
@@ -66,6 +69,8 @@ fun SettingsScreen(
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeStyle) -> Unit,
     onSelectCarUiMode: (CarUiMode) -> Unit,
+    onSelectCarCockpitStyle: (CarCockpitStyle) -> Unit,
+    onSelectCarColorPalette: (CarColorPalette) -> Unit,
     onToggleCarSteerChannelKeys: (Boolean) -> Unit,
     onToggleHideStatusBar: (Boolean) -> Unit,
     onToggleShowMiniBar: (Boolean) -> Unit,
@@ -286,6 +291,70 @@ fun SettingsScreen(
                             }
                         }
                     }
+                    Spacer(Modifier.height(12.dp))
+                    Text("车机布局风格（2套）", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CarCockpitStyle.entries.forEach { style ->
+                            val selected = style == prefs.carCockpitStyle
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .bouncyClickable { onSelectCarCockpitStyle(style) }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = style.labelZh,
+                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
+                                    fontSize = 12.5.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Text("车机配色方案", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CarColorPalette.entries.forEach { palette ->
+                            val selected = palette == prefs.carColorPalette
+                            Row(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .bouncyClickable { onSelectCarColorPalette(palette) }
+                                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(11.dp)
+                                        .clip(CircleShape)
+                                        .background(Color(palette.primaryHex))
+                                )
+                                Text(
+                                    text = palette.labelZh,
+                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+
                     Spacer(Modifier.height(12.dp))
                     ToggleRow(
                         title = strings.carSteerKeysTitle,

@@ -23,10 +23,30 @@ enum class CarUiMode {
     ALWAYS_PHONE
 }
 
+enum class CarCockpitStyle(val labelZh: String) {
+    SU7_TESLA_SPLIT("流光双栏 · SU7/特斯拉"),
+    PORSCHE_OBSIDIAN("黑曜石夜驾 · 保时捷")
+}
+
+enum class CarColorPalette(
+    val labelZh: String,
+    val primaryHex: Long,
+    val secondaryHex: Long
+) {
+    ALBUM_ADAPTIVE("跟随封面极光", 0xFF68B0FF, 0xFFA584FF),
+    OCEAN_ICE("冰川极光蓝", 0xFF5BA8FF, 0xFF9D7EFF),
+    OBSIDIAN_AMBER("黑曜石琥珀金", 0xFFF5B041, 0xFFD35400),
+    AURORA_EMERALD("森境翡翠青", 0xFF38D9A9, 0xFF4DABF7),
+    CRIMSON_PULSE("赛道赤焰红", 0xFFFF5E7E, 0xFFC056FF),
+    MONO_SILVER("纯境液态银", 0xFFE2E8F0, 0xFF94A3B8)
+}
+
 data class UserPreferences(
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeStyle: AppThemeStyle = AppThemeStyle.IPOD_MINIMAL,
     val carUiMode: CarUiMode = CarUiMode.AUTO,
+    val carCockpitStyle: CarCockpitStyle = CarCockpitStyle.SU7_TESLA_SPLIT,
+    val carColorPalette: CarColorPalette = CarColorPalette.ALBUM_ADAPTIVE,
     val carSteerChannelKeys: Boolean = false,
     val hideStatusBar: Boolean = true,
     val showMiniPlayerBar: Boolean = true,
@@ -56,6 +76,8 @@ class PreferencesStore(private val context: Context) {
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val THEME_STYLE = stringPreferencesKey("theme_style")
         val CAR_UI_MODE = stringPreferencesKey("car_ui_mode")
+        val CAR_COCKPIT_STYLE = stringPreferencesKey("car_cockpit_style")
+        val CAR_COLOR_PALETTE = stringPreferencesKey("car_color_palette")
         val CAR_STEER_CHANNEL_KEYS = booleanPreferencesKey("car_steer_channel_keys")
         val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
         val SHOW_MINI_PLAYER_BAR = booleanPreferencesKey("show_mini_player_bar")
@@ -87,11 +109,17 @@ class PreferencesStore(private val context: Context) {
             ?: LibrarySortBy.TITLE
         val carMode = CarUiMode.entries.firstOrNull { it.name == prefs[Keys.CAR_UI_MODE] }
             ?: CarUiMode.AUTO
+        val cockpitStyle = CarCockpitStyle.entries.firstOrNull { it.name == prefs[Keys.CAR_COCKPIT_STYLE] }
+            ?: CarCockpitStyle.SU7_TESLA_SPLIT
+        val carPalette = CarColorPalette.entries.firstOrNull { it.name == prefs[Keys.CAR_COLOR_PALETTE] }
+            ?: CarColorPalette.ALBUM_ADAPTIVE
 
         UserPreferences(
             appLanguage = language,
             themeStyle = theme,
             carUiMode = carMode,
+            carCockpitStyle = cockpitStyle,
+            carColorPalette = carPalette,
             carSteerChannelKeys = prefs[Keys.CAR_STEER_CHANNEL_KEYS] ?: false,
             hideStatusBar = prefs[Keys.HIDE_STATUS_BAR] ?: true,
             showMiniPlayerBar = prefs[Keys.SHOW_MINI_PLAYER_BAR] ?: true,
@@ -126,6 +154,14 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setCarUiMode(mode: CarUiMode) {
         context.dataStore.edit { it[Keys.CAR_UI_MODE] = mode.name }
+    }
+
+    suspend fun setCarCockpitStyle(style: CarCockpitStyle) {
+        context.dataStore.edit { it[Keys.CAR_COCKPIT_STYLE] = style.name }
+    }
+
+    suspend fun setCarColorPalette(palette: CarColorPalette) {
+        context.dataStore.edit { it[Keys.CAR_COLOR_PALETTE] = palette.name }
     }
 
     suspend fun setCarSteerChannelKeys(enabled: Boolean) {

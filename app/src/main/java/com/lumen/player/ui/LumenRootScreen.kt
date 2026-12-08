@@ -279,6 +279,14 @@ fun LumenRootScreen(
                             videoItems = videoItems,
                             playbackState = playbackState,
                             isScanning = isScanning,
+                            cockpitStyle = prefs.carCockpitStyle,
+                            colorPalette = prefs.carColorPalette,
+                            onSelectCockpitStyle = { style ->
+                                scope.launch { container.preferencesStore.setCarCockpitStyle(style) }
+                            },
+                            onSelectColorPalette = { palette ->
+                                scope.launch { container.preferencesStore.setCarColorPalette(palette) }
+                            },
                             onPlaySong = { item, queue ->
                                 container.playerController.playMedia(item, queue)
                             },
@@ -531,6 +539,8 @@ fun LumenRootScreen(
                         onSelectLanguage = { lang -> scope.launch { container.preferencesStore.setAppLanguage(lang) } },
                         onSelectTheme = { style -> scope.launch { container.preferencesStore.setThemeStyle(style) } },
                         onSelectCarUiMode = { mode -> scope.launch { container.preferencesStore.setCarUiMode(mode) } },
+                        onSelectCarCockpitStyle = { style -> scope.launch { container.preferencesStore.setCarCockpitStyle(style) } },
+                        onSelectCarColorPalette = { palette -> scope.launch { container.preferencesStore.setCarColorPalette(palette) } },
                         onToggleCarSteerChannelKeys = { en -> scope.launch { container.preferencesStore.setCarSteerChannelKeys(en) } },
                         onToggleHideStatusBar = { hide -> scope.launch { container.preferencesStore.setHideStatusBar(hide) } },
                         onToggleShowMiniBar = { show -> scope.launch { container.preferencesStore.setShowMiniPlayerBar(show) } },

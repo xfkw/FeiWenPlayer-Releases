@@ -106,6 +106,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import com.lumen.player.data.local.CarCockpitStyle
+import com.lumen.player.data.local.CarColorPalette
 import com.lumen.player.domain.model.MediaItemModel
 import com.lumen.player.player.PlaybackSessionBridge
 import com.lumen.player.player.PlaybackUiState
@@ -199,6 +201,10 @@ fun CarPlayCockpitScreen(
     videoItems: List<MediaItemModel>,
     playbackState: PlaybackUiState,
     isScanning: Boolean,
+    cockpitStyle: CarCockpitStyle,
+    colorPalette: CarColorPalette,
+    onSelectCockpitStyle: (CarCockpitStyle) -> Unit,
+    onSelectColorPalette: (CarColorPalette) -> Unit,
     onPlaySong: (MediaItemModel, List<MediaItemModel>) -> Unit,
     onPlayVideo: (MediaItemModel, List<MediaItemModel>) -> Unit,
     onTogglePlayPause: () -> Unit,
@@ -246,121 +252,167 @@ fun CarPlayCockpitScreen(
     val latestOnNext by rememberUpdatedState(onNext)
     val latestOnPrev by rememberUpdatedState(onPrev)
 
+    val resolvedPrimary = if (colorPalette == CarColorPalette.ALBUM_ADAPTIVE) {
+        playbackState.fluidPalette.accent
+    } else {
+        Color(colorPalette.primaryHex)
+    }
+    val resolvedSecondary = if (colorPalette == CarColorPalette.ALBUM_ADAPTIVE) {
+        playbackState.fluidPalette.primary
+    } else {
+        Color(colorPalette.secondaryHex)
+    }
+
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF06080E))
+            .background(if (cockpitStyle == CarCockpitStyle.PORSCHE_OBSIDIAN) Color(0xFF030407) else Color(0xFF06080E))
     ) {
         val isWidescreen = maxWidth >= 560.dp
         val isShortScreen = maxHeight < 460.dp
 
-        // 1. Clean Deep Ambient Background (motion concentrated in the bottom visualizer)
+        // 1. Clean Deep Ambient Background (Scheme 1: Rich Dual-Blob Aurora; Scheme 4: Low-Glare Obsidian Wash)
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            playbackState.fluidPalette.primary.copy(alpha = 0.24f),
-                            playbackState.fluidPalette.secondary.copy(alpha = 0.14f),
-                            Color(0xFF06080E)
+                    if (cockpitStyle == CarCockpitStyle.PORSCHE_OBSIDIAN) {
+                        Brush.radialGradient(
+                            colors = listOf(
+                                resolvedPrimary.copy(alpha = 0.13f),
+                                Color(0xFF040509),
+                                Color(0xFF020305)
+                            )
                         )
-                    )
+                    } else {
+                        Brush.radialGradient(
+                            colors = listOf(
+                                resolvedPrimary.copy(alpha = 0.25f),
+                                resolvedSecondary.copy(alpha = 0.15f),
+                                Color(0xFF06080E)
+                            )
+                        )
+                    }
                 )
         )
 
         // 2. Full-Width Bottom Ambient Music Visualizer Melted into Background
         BottomMeltedVisualizer(
             isPlaying = playbackState.isPlaying,
-            primaryColor = playbackState.fluidPalette.accent,
-            secondaryColor = playbackState.fluidPalette.primary,
+            primaryColor = resolvedPrimary,
+            secondaryColor = resolvedSecondary,
+            intensityScale = if (cockpitStyle == CarCockpitStyle.PORSCHE_OBSIDIAN) 0.58f else 1.0f,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .fillMaxHeight(0.36f)
         )
 
-        // 3. Foreground Apple Liquid Glass Layout
-        Row(
+        // 3. Foreground Cockpit Content (Scheme 1: Xiaomi SU7 x Tesla Dual Split | Scheme 4: Porsche Obsidian Night Drive)
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Left Floating Monochrome Liquid Glass Sidebar
-            Column(
-                modifier = Modifier
-                    .width(68.dp)
-                    .fillMaxHeight()
-                    .liquidGlassSurface(RoundedCornerShape(22.dp))
-                    .padding(vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = clockText,
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = "飞文",
-                        color = Color.White.copy(alpha = 0.56f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    AppleDockButton(
-                        icon = Icons.Rounded.MusicNote,
-                        label = strings.carTabLyrics,
-                        selected = currentView == CarPlayView.STAGE_LYRICS,
-                        onClick = { currentView = CarPlayView.STAGE_LYRICS }
-                    )
-                    AppleDockButton(
-                        icon = Icons.AutoMirrored.Rounded.QueueMusic,
-                        label = strings.carTabSongs,
-                        selected = currentView == CarPlayView.STAGE_QUEUE,
-                        onClick = { currentView = CarPlayView.STAGE_QUEUE }
-                    )
-                    AppleDockButton(
-                        icon = Icons.Rounded.Movie,
-                        label = strings.carTabVideo,
-                        selected = currentView == CarPlayView.VIDEO,
-                        onClick = { currentView = CarPlayView.VIDEO }
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .carFocusable(CircleShape, Color.White)
-                        .bouncyClickable(onClick = onOpenSettings),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Settings,
-                        contentDescription = strings.settings,
-                        tint = Color.White.copy(alpha = 0.72f),
-                        modifier = Modifier.size(21.dp)
-                    )
-                }
+            if (cockpitStyle == CarCockpitStyle.PORSCHE_OBSIDIAN) {
+                PorscheObsidianHeader(
+                    clockText = clockText,
+                    currentView = currentView,
+                    cockpitStyle = cockpitStyle,
+                    colorPalette = colorPalette,
+                    onSelectView = { currentView = it },
+                    onToggleStyle = { onSelectCockpitStyle(CarCockpitStyle.SU7_TESLA_SPLIT) },
+                    onCyclePalette = {
+                        val entries = CarColorPalette.entries
+                        onSelectColorPalette(entries[(entries.indexOf(colorPalette) + 1) % entries.size])
+                    },
+                    onOpenSettings = onOpenSettings
+                )
             }
 
-            // Main Open Canvas (Gesture Stage + Video Grid)
-            Box(
+            Row(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxHeight()
-                    // Horizontal swipe = Next / Prev song; Vertical swipe (on non-list stage) = Media Volume
+                    .fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (cockpitStyle == CarCockpitStyle.SU7_TESLA_SPLIT) {
+                    // Left Floating Monochrome Liquid Glass Sidebar (No CarPlay label)
+                    Column(
+                        modifier = Modifier
+                            .width(66.dp)
+                            .fillMaxHeight()
+                            .liquidGlassSurface(RoundedCornerShape(22.dp))
+                            .padding(vertical = 14.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = clockText,
+                                color = Color.White,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "飞文",
+                                color = Color.White.copy(alpha = 0.56f),
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            AppleDockButton(
+                                icon = Icons.Rounded.MusicNote,
+                                label = strings.carTabLyrics,
+                                selected = currentView == CarPlayView.STAGE_LYRICS,
+                                onClick = { currentView = CarPlayView.STAGE_LYRICS }
+                            )
+                            AppleDockButton(
+                                icon = Icons.AutoMirrored.Rounded.QueueMusic,
+                                label = strings.carTabSongs,
+                                selected = currentView == CarPlayView.STAGE_QUEUE,
+                                onClick = { currentView = CarPlayView.STAGE_QUEUE }
+                            )
+                            AppleDockButton(
+                                icon = Icons.Rounded.Movie,
+                                label = strings.carTabVideo,
+                                selected = currentView == CarPlayView.VIDEO,
+                                onClick = { currentView = CarPlayView.VIDEO }
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .carFocusable(CircleShape, Color.White)
+                                .bouncyClickable(onClick = onOpenSettings),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Settings,
+                                contentDescription = strings.settings,
+                                tint = Color.White.copy(alpha = 0.72f),
+                                modifier = Modifier.size(21.dp)
+                            )
+                        }
+                    }
+                }
+
+                // Main Open Canvas (Gesture Stage + Video Grid)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        // Horizontal swipe = Next / Prev song; Vertical swipe (on non-list stage) = Media Volume
                     .pointerInput(currentView, maxVolume) {
                         val touchSlop = viewConfiguration.touchSlop
                         awaitEachGesture {
@@ -444,84 +496,122 @@ fun CarPlayCockpitScreen(
                     )
 
                     CarPlayView.STAGE_LYRICS, CarPlayView.STAGE_QUEUE -> {
-                        val rightContent: @Composable (Modifier) -> Unit = { mod ->
-                            if (currentView == CarPlayView.STAGE_LYRICS) {
-                                AppleLyricsStagePanel(
-                                    playbackState = playbackState,
-                                    isShortScreen = isShortScreen,
-                                    onSwitchToQueue = { currentView = CarPlayView.STAGE_QUEUE },
-                                    modifier = mod
-                                )
-                            } else {
-                                AppleQueueLibraryPanel(
-                                    audioItems = audioItems,
-                                    segment = musicSegment,
-                                    selectedFolderPath = selectedFolderPath,
-                                    currentMediaId = playbackState.currentItem?.id,
-                                    isPlaying = playbackState.isPlaying,
-                                    isScanning = isScanning,
-                                    onSelectSegment = {
-                                        musicSegment = it
-                                        selectedFolderPath = null
-                                    },
-                                    onSelectFolder = { selectedFolderPath = it },
-                                    onPlaySong = onPlaySong,
-                                    onRefresh = onRefresh,
-                                    onPickScanFolder = onPickScanFolder,
-                                    onSwitchToLyrics = { currentView = CarPlayView.STAGE_LYRICS },
-                                    modifier = mod
-                                )
-                            }
-                        }
-
-                        if (isWidescreen) {
-                            Row(
-                                modifier = Modifier.fillMaxSize(),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AppleAlignedPlayerDeck(
-                                    playbackState = playbackState,
-                                    vinylMode = vinylMode,
-                                    isShortScreen = isShortScreen,
-                                    onToggleVinyl = { vinylMode = !vinylMode },
-                                    onTogglePlayPause = onTogglePlayPause,
-                                    onNext = onNext,
-                                    onPrev = onPrev,
-                                    onSeekTo = onSeekTo,
-                                    modifier = Modifier
-                                        .weight(0.45f)
-                                        .fillMaxHeight()
-                                )
-                                rightContent(
-                                    Modifier
-                                        .weight(0.55f)
-                                        .fillMaxHeight()
-                                )
-                            }
+                        if (cockpitStyle == CarCockpitStyle.PORSCHE_OBSIDIAN && currentView == CarPlayView.STAGE_LYRICS) {
+                            PorscheObsidianStage(
+                                playbackState = playbackState,
+                                vinylMode = vinylMode,
+                                accentColor = resolvedPrimary,
+                                onToggleVinyl = { vinylMode = !vinylMode },
+                                onTogglePlayPause = onTogglePlayPause,
+                                onNext = onNext,
+                                onPrev = onPrev,
+                                onSeekTo = onSeekTo,
+                                modifier = Modifier.fillMaxSize()
+                            )
                         } else {
-                            Column(
-                                modifier = Modifier.fillMaxSize(),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                AppleAlignedPlayerDeck(
-                                    playbackState = playbackState,
-                                    vinylMode = vinylMode,
-                                    isShortScreen = true,
-                                    onToggleVinyl = { vinylMode = !vinylMode },
-                                    onTogglePlayPause = onTogglePlayPause,
-                                    onNext = onNext,
-                                    onPrev = onPrev,
-                                    onSeekTo = onSeekTo,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .weight(0.54f)
-                                )
-                                rightContent(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .weight(0.46f)
-                                )
+                            val rightContent: @Composable (Modifier) -> Unit = { mod ->
+                                if (currentView == CarPlayView.STAGE_LYRICS) {
+                                    AppleLyricsStagePanel(
+                                        playbackState = playbackState,
+                                        isShortScreen = isShortScreen,
+                                        onSwitchToQueue = { currentView = CarPlayView.STAGE_QUEUE },
+                                        modifier = mod
+                                    )
+                                } else {
+                                    AppleQueueLibraryPanel(
+                                        audioItems = audioItems,
+                                        segment = musicSegment,
+                                        selectedFolderPath = selectedFolderPath,
+                                        currentMediaId = playbackState.currentItem?.id,
+                                        isPlaying = playbackState.isPlaying,
+                                        isScanning = isScanning,
+                                        onSelectSegment = {
+                                            musicSegment = it
+                                            selectedFolderPath = null
+                                        },
+                                        onSelectFolder = { selectedFolderPath = it },
+                                        onPlaySong = onPlaySong,
+                                        onRefresh = onRefresh,
+                                        onPickScanFolder = onPickScanFolder,
+                                        onSwitchToLyrics = { currentView = CarPlayView.STAGE_LYRICS },
+                                        modifier = mod
+                                    )
+                                }
+                            }
+
+                            Column(modifier = Modifier.fillMaxSize()) {
+                                if (cockpitStyle == CarCockpitStyle.SU7_TESLA_SPLIT) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 4.dp),
+                                        horizontalArrangement = Arrangement.End,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        CarQuickModePills(
+                                            cockpitStyle = cockpitStyle,
+                                            colorPalette = colorPalette,
+                                            onToggleStyle = { onSelectCockpitStyle(CarCockpitStyle.PORSCHE_OBSIDIAN) },
+                                            onCyclePalette = {
+                                                val entries = CarColorPalette.entries
+                                                onSelectColorPalette(entries[(entries.indexOf(colorPalette) + 1) % entries.size])
+                                            }
+                                        )
+                                    }
+                                }
+
+                                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                    if (isWidescreen) {
+                                        Row(
+                                            modifier = Modifier.fillMaxSize(),
+                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            AppleAlignedPlayerDeck(
+                                                playbackState = playbackState,
+                                                vinylMode = vinylMode,
+                                                isShortScreen = isShortScreen,
+                                                onToggleVinyl = { vinylMode = !vinylMode },
+                                                onTogglePlayPause = onTogglePlayPause,
+                                                onNext = onNext,
+                                                onPrev = onPrev,
+                                                onSeekTo = onSeekTo,
+                                                modifier = Modifier
+                                                    .weight(0.45f)
+                                                    .fillMaxHeight()
+                                            )
+                                            rightContent(
+                                                Modifier
+                                                    .weight(0.55f)
+                                                    .fillMaxHeight()
+                                            )
+                                        }
+                                    } else {
+                                        Column(
+                                            modifier = Modifier.fillMaxSize(),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            AppleAlignedPlayerDeck(
+                                                playbackState = playbackState,
+                                                vinylMode = vinylMode,
+                                                isShortScreen = true,
+                                                onToggleVinyl = { vinylMode = !vinylMode },
+                                                onTogglePlayPause = onTogglePlayPause,
+                                                onNext = onNext,
+                                                onPrev = onPrev,
+                                                onSeekTo = onSeekTo,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .weight(0.54f)
+                                            )
+                                            rightContent(
+                                                Modifier
+                                                    .fillMaxWidth()
+                                                    .weight(0.46f)
+                                            )
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -537,9 +627,350 @@ fun CarPlayCockpitScreen(
                     CarGestureHudPill(
                         kind = hudKind ?: CarSwipeHudKind.VOLUME,
                         volumePct = hudVolumePct,
-                        accentColor = playbackState.fluidPalette.accent
+                        accentColor = resolvedPrimary
                     )
                 }
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun CarQuickModePills(
+    cockpitStyle: CarCockpitStyle,
+    colorPalette: CarColorPalette,
+    onToggleStyle: () -> Unit,
+    onCyclePalette: () -> Unit
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .liquidGlassSurface(CircleShape)
+                .bouncyClickable(onClick = onToggleStyle)
+                .padding(horizontal = 12.dp, vertical = 5.dp)
+        ) {
+            Text(
+                text = if (cockpitStyle == CarCockpitStyle.SU7_TESLA_SPLIT) "流光双栏 ⇄" else "黑曜夜驾 ⇄",
+                color = Color.White.copy(alpha = 0.88f),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        Row(
+            modifier = Modifier
+                .liquidGlassSurface(CircleShape)
+                .bouncyClickable(onClick = onCyclePalette)
+                .padding(horizontal = 11.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(9.dp)
+                    .clip(CircleShape)
+                    .background(Color(colorPalette.primaryHex))
+            )
+            Text(
+                text = colorPalette.labelZh,
+                color = Color.White.copy(alpha = 0.88f),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun PorscheObsidianHeader(
+    clockText: String,
+    currentView: CarPlayView,
+    cockpitStyle: CarCockpitStyle,
+    colorPalette: CarColorPalette,
+    onSelectView: (CarPlayView) -> Unit,
+    onToggleStyle: () -> Unit,
+    onCyclePalette: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val strings = LocalAppStrings.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = "FEIWEN COCKPIT  ·  $clockText",
+            color = Color.White.copy(alpha = 0.56f),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.8.sp
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            listOf(
+                CarPlayView.STAGE_LYRICS to strings.carTabLyrics,
+                CarPlayView.STAGE_QUEUE to strings.carTabSongs,
+                CarPlayView.VIDEO to strings.carTabVideo
+            ).forEach { (view, label) ->
+                val selected = currentView == view
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(if (selected) Color.White.copy(alpha = 0.18f) else Color.Transparent)
+                        .bouncyClickable { onSelectView(view) }
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = label,
+                        color = if (selected) Color.White else Color.White.copy(alpha = 0.56f),
+                        fontSize = 12.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                    )
+                }
+            }
+            CarQuickModePills(
+                cockpitStyle = cockpitStyle,
+                colorPalette = colorPalette,
+                onToggleStyle = onToggleStyle,
+                onCyclePalette = onCyclePalette
+            )
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .bouncyClickable(onClick = onOpenSettings),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Rounded.Settings, contentDescription = strings.settings, tint = Color.White.copy(alpha = 0.78f), modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun PorscheObsidianStage(
+    playbackState: PlaybackUiState,
+    vinylMode: Boolean,
+    accentColor: Color,
+    onToggleVinyl: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrev: () -> Unit,
+    onSeekTo: (Long) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val item = playbackState.currentItem
+    val dur = playbackState.durationMs.coerceAtLeast(1L)
+    val pos = playbackState.positionMs.coerceIn(0L, dur)
+    val hasCoverArt = !item?.artworkUri.isNullOrBlank()
+    val showSpinningCover = hasCoverArt || vinylMode
+
+    val vinylSpin = rememberInfiniteTransition(label = "porscheVinyl")
+    val vinylAngle by vinylSpin.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 14000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "porscheVinylAngle"
+    )
+
+    Column(
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(30.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.bouncyClickable(onClick = onToggleVinyl)
+            ) {
+                if (showSpinningCover) {
+                    Box(
+                        modifier = Modifier
+                            .sizeIn(minWidth = 110.dp, minHeight = 110.dp, maxWidth = 196.dp, maxHeight = 196.dp)
+                            .aspectRatio(1f)
+                            .rotate(if (playbackState.isPlaying) vinylAngle else 0f)
+                            .shadow(22.dp, CircleShape)
+                            .clip(CircleShape)
+                            .background(Brush.radialGradient(listOf(Color(0xFF232734), Color(0xFF0A0C12), Color(0xFF1D212E), Color(0xFF090B10))))
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        LumenArtwork(
+                            artworkUri = item?.artworkUri,
+                            isVideo = item?.isVideo ?: false,
+                            cornerRadius = 999.dp,
+                            modifier = Modifier.fillMaxSize(if (hasCoverArt) 0.92f else 0.62f)
+                        )
+                        Box(
+                            modifier = Modifier
+                                .size(18.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF07090F))
+                                .border(1.dp, Color.White.copy(alpha = 0.45f), CircleShape)
+                        )
+                    }
+                } else {
+                    LumenArtwork(
+                        artworkUri = null,
+                        isVideo = item?.isVideo ?: false,
+                        cornerRadius = 28.dp,
+                        modifier = Modifier
+                            .sizeIn(minWidth = 110.dp, minHeight = 110.dp, maxWidth = 196.dp, maxHeight = 196.dp)
+                            .aspectRatio(1f)
+                            .shadow(20.dp, RoundedCornerShape(28.dp))
+                            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(28.dp))
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = item?.title ?: "飞文 · FeiWen",
+                    color = Color.White,
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.basicMarquee()
+                )
+                Text(
+                    text = item?.let { "${it.artist}  ·  ${it.album}" } ?: LocalAppStrings.current.noLyricsYet,
+                    color = Color.White.copy(alpha = 0.56f),
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                val lyricLines = playbackState.lyricsDoc?.lines.orEmpty()
+                val activeIdx = playbackState.activeLyricIndex
+                val activeLine = lyricLines.getOrNull(activeIdx)?.text
+                val nextLine = lyricLines.getOrNull(activeIdx + 1)?.text
+                if (!activeLine.isNullOrBlank()) {
+                    Row(
+                        modifier = Modifier.padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(2.5.dp)
+                                .height(42.dp)
+                                .clip(CircleShape)
+                                .background(accentColor.copy(alpha = 0.85f))
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(
+                                text = activeLine,
+                                color = Color.White,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (!nextLine.isNullOrBlank()) {
+                                Text(
+                                    text = nextLine,
+                                    color = Color.White.copy(alpha = 0.45f),
+                                    fontSize = 13.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlassSurface(RoundedCornerShape(18.dp))
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(18.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .bouncyClickable(onClick = onPrev),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.SkipPrevious, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+                Box(
+                    modifier = Modifier
+                        .size(50.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                        .bouncyClickable(onClick = onTogglePlayPause),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = Color(0xFF0A0C12),
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f))
+                        .bouncyClickable(onClick = onNext),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.SkipNext, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                }
+            }
+
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(formatTimeMs(pos), color = Color.White.copy(alpha = 0.6f), fontSize = 11.5.sp)
+                Slider(
+                    value = (pos.toFloat() / dur.toFloat()).coerceIn(0f, 1f),
+                    onValueChange = { frac -> onSeekTo((frac * dur).toLong()) },
+                    colors = SliderDefaults.colors(
+                        thumbColor = Color.White,
+                        activeTrackColor = Color.White,
+                        inactiveTrackColor = Color.White.copy(alpha = 0.18f)
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(22.dp)
+                )
+                Text(formatTimeMs(dur), color = Color.White.copy(alpha = 0.6f), fontSize = 11.5.sp)
             }
         }
     }
@@ -1156,6 +1587,7 @@ private fun BottomMeltedVisualizer(
     isPlaying: Boolean,
     primaryColor: Color,
     secondaryColor: Color,
+    intensityScale: Float = 1f,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -1347,24 +1779,24 @@ private fun BottomMeltedVisualizer(
                 close()
             }
             val c = if (layer == 0) primaryColor else secondaryColor
-            val glowAlpha = (if (layer == 0) 0.14f + 0.24f * bandEnergy else 0.10f + 0.18f * bandEnergy) * energy
+            val glowAlpha = ((if (layer == 0) 0.14f + 0.24f * bandEnergy else 0.10f + 0.18f * bandEnergy) * energy * intensityScale)
             drawPath(
                 path = path,
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, c.copy(alpha = glowAlpha.coerceIn(0.03f, 0.42f))),
+                    colors = listOf(Color.Transparent, c.copy(alpha = glowAlpha.coerceIn(0.02f, 0.42f))),
                     startY = h * 0.18f,
                     endY = h
                 )
             )
         }
 
-        // 2. Soft gradient vertical FFT columns melting into the aurora background
+        // 2. Soft gradient vertical FFT light filaments melting into the aurora background
         val step = w / barCount
-        val barW = step * 0.44f
+        val barW = (step * 0.28f).coerceAtLeast(3f)
         for (i in 0 until barCount) {
             val nx = i.toFloat() / barCount
             val edgeSoftener = 0.35f + 0.65f * sin(nx * Math.PI).toFloat()
-            val normHeight = (0.04f + smoothBars[i] * edgeSoftener * 0.88f) * energy
+            val normHeight = (0.03f + smoothBars[i] * edgeSoftener * 0.88f) * energy
             val bh = normHeight * h * 0.86f
             val x = i * step + (step - barW) * 0.5f
             val topY = h - bh
@@ -1373,8 +1805,8 @@ private fun BottomMeltedVisualizer(
                 brush = Brush.verticalGradient(
                     colors = listOf(
                         Color.Transparent,
-                        primaryColor.copy(alpha = (0.16f + smoothBars[i] * 0.24f).coerceAtMost(0.45f)),
-                        secondaryColor.copy(alpha = (0.24f + smoothBars[i] * 0.28f).coerceAtMost(0.55f))
+                        primaryColor.copy(alpha = ((0.14f + smoothBars[i] * 0.24f) * intensityScale).coerceAtMost(0.42f)),
+                        secondaryColor.copy(alpha = ((0.22f + smoothBars[i] * 0.28f) * intensityScale).coerceAtMost(0.52f))
                     ),
                     startY = topY,
                     endY = h
