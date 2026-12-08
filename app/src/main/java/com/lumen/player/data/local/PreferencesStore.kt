@@ -1,0 +1,214 @@
+package com.lumen.player.data.local
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import com.lumen.player.domain.model.AppThemeStyle
+import com.lumen.player.domain.model.LibraryLayoutMode
+import com.lumen.player.domain.model.LibrarySortBy
+import com.lumen.player.ui.i18n.AppLanguage
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.dataStore by preferencesDataStore(name = "lumen_settings")
+
+data class UserPreferences(
+    val appLanguage: AppLanguage = AppLanguage.SYSTEM,
+    val themeStyle: AppThemeStyle = AppThemeStyle.IPOD_MINIMAL,
+    val hideStatusBar: Boolean = true,
+    val showMiniPlayerBar: Boolean = true,
+    val libraryLayoutMode: LibraryLayoutMode = LibraryLayoutMode.CLASSIC,
+    val librarySortBy: LibrarySortBy = LibrarySortBy.TITLE,
+    val librarySortAsc: Boolean = true,
+    val useVinylMode: Boolean = false,
+    val minAudioDurationSec: Int = 30,
+    val excludedFolders: Set<String> = emptySet(),
+    val hiddenMediaIds: Set<String> = emptySet(),
+    val safTreeUris: Set<String> = emptySet(),
+    val enableTopMicroLyrics: Boolean = false,
+    val enableGlobalIsland: Boolean = false,
+    val autoFetchOnlineLyrics: Boolean = true,
+    val autoFetchOnlineArtwork: Boolean = true,
+    val showLyricsTranslation: Boolean = true,
+    val lyricsFontScale: Float = 1.0f,
+    val githubRepoSlug: String = "xfkw/FeiWenPlayer",
+    val authorName: String = "xfkw",
+    val authorBio: String = "独立开发者 · 专注极简高颜值本地音视频体验"
+)
+
+class PreferencesStore(private val context: Context) {
+
+    private object Keys {
+        val APP_LANGUAGE = stringPreferencesKey("app_language")
+        val THEME_STYLE = stringPreferencesKey("theme_style")
+        val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
+        val SHOW_MINI_PLAYER_BAR = booleanPreferencesKey("show_mini_player_bar")
+        val LIBRARY_LAYOUT = stringPreferencesKey("library_layout")
+        val LIBRARY_SORT_BY = stringPreferencesKey("library_sort_by")
+        val LIBRARY_SORT_ASC = booleanPreferencesKey("library_sort_asc")
+        val USE_VINYL_MODE = booleanPreferencesKey("use_vinyl_mode")
+        val MIN_AUDIO_DURATION_SEC = intPreferencesKey("min_audio_duration_sec")
+        val EXCLUDED_FOLDERS = stringSetPreferencesKey("excluded_folders")
+        val HIDDEN_MEDIA_IDS = stringSetPreferencesKey("hidden_media_ids")
+        val SAF_TREE_URIS = stringSetPreferencesKey("saf_tree_uris")
+        val TOP_MICRO_LYRICS = booleanPreferencesKey("top_micro_lyrics")
+        val GLOBAL_ISLAND = booleanPreferencesKey("global_island")
+        val AUTO_ONLINE_LYRICS = booleanPreferencesKey("auto_online_lyrics")
+        val AUTO_ONLINE_ARTWORK = booleanPreferencesKey("auto_online_artwork")
+        val SHOW_TRANSLATION = booleanPreferencesKey("show_translation")
+        val LYRICS_FONT_SCALE = floatPreferencesKey("lyrics_font_scale")
+        val GITHUB_REPO_SLUG = stringPreferencesKey("github_repo_slug")
+        val AUTHOR_NAME = stringPreferencesKey("author_name")
+        val AUTHOR_BIO = stringPreferencesKey("author_bio")
+    }
+
+    val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
+        val language = AppLanguage.entries.firstOrNull { it.name == prefs[Keys.APP_LANGUAGE] }
+            ?: AppLanguage.SYSTEM
+        val theme = AppThemeStyle.entries.firstOrNull { it.name == prefs[Keys.THEME_STYLE] }
+            ?: AppThemeStyle.IPOD_MINIMAL
+        val layout = LibraryLayoutMode.entries.firstOrNull { it.name == prefs[Keys.LIBRARY_LAYOUT] }
+            ?: LibraryLayoutMode.CLASSIC
+        val sortBy = LibrarySortBy.entries.firstOrNull { it.name == prefs[Keys.LIBRARY_SORT_BY] }
+            ?: LibrarySortBy.TITLE
+
+        UserPreferences(
+            appLanguage = language,
+            themeStyle = theme,
+            hideStatusBar = prefs[Keys.HIDE_STATUS_BAR] ?: true,
+            showMiniPlayerBar = prefs[Keys.SHOW_MINI_PLAYER_BAR] ?: true,
+            libraryLayoutMode = layout,
+            librarySortBy = sortBy,
+            librarySortAsc = prefs[Keys.LIBRARY_SORT_ASC] ?: true,
+            useVinylMode = prefs[Keys.USE_VINYL_MODE] ?: false,
+            minAudioDurationSec = prefs[Keys.MIN_AUDIO_DURATION_SEC] ?: 30,
+            excludedFolders = prefs[Keys.EXCLUDED_FOLDERS] ?: emptySet(),
+            hiddenMediaIds = prefs[Keys.HIDDEN_MEDIA_IDS] ?: emptySet(),
+            safTreeUris = prefs[Keys.SAF_TREE_URIS] ?: emptySet(),
+            enableTopMicroLyrics = prefs[Keys.TOP_MICRO_LYRICS] ?: false,
+            enableGlobalIsland = prefs[Keys.GLOBAL_ISLAND] ?: false,
+            autoFetchOnlineLyrics = prefs[Keys.AUTO_ONLINE_LYRICS] ?: true,
+            autoFetchOnlineArtwork = prefs[Keys.AUTO_ONLINE_ARTWORK] ?: true,
+            showLyricsTranslation = prefs[Keys.SHOW_TRANSLATION] ?: true,
+            lyricsFontScale = prefs[Keys.LYRICS_FONT_SCALE] ?: 1.0f,
+            githubRepoSlug = prefs[Keys.GITHUB_REPO_SLUG] ?: "xfkw/FeiWenPlayer",
+            authorName = prefs[Keys.AUTHOR_NAME] ?: "xfkw",
+            authorBio = prefs[Keys.AUTHOR_BIO] ?: "独立开发者 · 专注极简高颜值本地音视频体验"
+        )
+    }
+
+    suspend fun setAppLanguage(language: AppLanguage) {
+        context.dataStore.edit { it[Keys.APP_LANGUAGE] = language.name }
+    }
+
+    suspend fun setThemeStyle(style: AppThemeStyle) {
+        context.dataStore.edit { it[Keys.THEME_STYLE] = style.name }
+    }
+
+    suspend fun setHideStatusBar(hide: Boolean) {
+        context.dataStore.edit { it[Keys.HIDE_STATUS_BAR] = hide }
+    }
+
+    suspend fun setShowMiniPlayerBar(show: Boolean) {
+        context.dataStore.edit { it[Keys.SHOW_MINI_PLAYER_BAR] = show }
+    }
+
+    suspend fun setLibraryLayoutMode(mode: LibraryLayoutMode) {
+        context.dataStore.edit { it[Keys.LIBRARY_LAYOUT] = mode.name }
+    }
+
+    suspend fun setLibrarySort(sortBy: LibrarySortBy, ascending: Boolean) {
+        context.dataStore.edit {
+            it[Keys.LIBRARY_SORT_BY] = sortBy.name
+            it[Keys.LIBRARY_SORT_ASC] = ascending
+        }
+    }
+
+    suspend fun setUseVinylMode(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.USE_VINYL_MODE] = enabled }
+    }
+
+    suspend fun setMinAudioDurationSec(seconds: Int) {
+        context.dataStore.edit { it[Keys.MIN_AUDIO_DURATION_SEC] = seconds }
+    }
+
+    suspend fun toggleExcludedFolder(folderPath: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.EXCLUDED_FOLDERS] ?: emptySet()
+            prefs[Keys.EXCLUDED_FOLDERS] = if (folderPath in current) current - folderPath else current + folderPath
+        }
+    }
+
+    suspend fun addExcludedFolder(folderPath: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.EXCLUDED_FOLDERS] ?: emptySet()
+            prefs[Keys.EXCLUDED_FOLDERS] = current + folderPath
+        }
+    }
+
+    suspend fun addHiddenMediaIds(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.HIDDEN_MEDIA_IDS] ?: emptySet()
+            prefs[Keys.HIDDEN_MEDIA_IDS] = current + ids
+        }
+    }
+
+    suspend fun clearHiddenAndExcluded() {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.HIDDEN_MEDIA_IDS] = emptySet()
+            prefs[Keys.EXCLUDED_FOLDERS] = emptySet()
+        }
+    }
+
+    suspend fun addSafTreeUri(uriString: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.SAF_TREE_URIS] ?: emptySet()
+            prefs[Keys.SAF_TREE_URIS] = current + uriString
+        }
+    }
+
+    suspend fun removeSafTreeUri(uriString: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.SAF_TREE_URIS] ?: emptySet()
+            prefs[Keys.SAF_TREE_URIS] = current - uriString
+        }
+    }
+
+    suspend fun setTopMicroLyrics(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.TOP_MICRO_LYRICS] = enabled }
+    }
+
+    suspend fun setGlobalIsland(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.GLOBAL_ISLAND] = enabled }
+    }
+
+    suspend fun setAutoOnlineLyrics(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_ONLINE_LYRICS] = enabled }
+    }
+
+    suspend fun setAutoOnlineArtwork(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.AUTO_ONLINE_ARTWORK] = enabled }
+    }
+
+    suspend fun setShowTranslation(show: Boolean) {
+        context.dataStore.edit { it[Keys.SHOW_TRANSLATION] = show }
+    }
+
+    suspend fun setLyricsFontScale(scale: Float) {
+        context.dataStore.edit { it[Keys.LYRICS_FONT_SCALE] = scale }
+    }
+
+    suspend fun setAuthorAndRepo(authorName: String, authorBio: String, repoSlug: String) {
+        context.dataStore.edit {
+            if (authorName.isNotBlank()) it[Keys.AUTHOR_NAME] = authorName.trim()
+            if (authorBio.isNotBlank()) it[Keys.AUTHOR_BIO] = authorBio.trim()
+            if (repoSlug.isNotBlank()) it[Keys.GITHUB_REPO_SLUG] = repoSlug.trim()
+        }
+    }
+}

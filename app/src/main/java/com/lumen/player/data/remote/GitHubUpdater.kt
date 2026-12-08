@@ -1,0 +1,174 @@
+package com.lumen.player.data.remote
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.content.FileProvider
+import com.lumen.player.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.util.concurrent.TimeUnit
+
+@Serializable
+data class GitHubAsset(
+    val name: String = "",
+    @SerialName("browser_download_url") val browserDownloadUrl: String = "",
+    val size: Long = 0L
+)
+
+@Serializable
+data class GitHubRelease(
+    @SerialName("tag_name") val tagName: String = "",
+    val name: String = "",
+    val body: String = "",
+    @SerialName("html_url") val htmlUrl: String = "",
+    val assets: List<GitHubAsset> = emptyList()
+)
+
+sealed interface UpdateCheckResult {
+    data class UpToDate(val currentVersion: String) : UpdateCheckResult
+    data class UpdateAvailable(
+        val latestVersion: String,
+        val releaseNotes: String,
+        val htmlUrl: String,
+        val apkDownloadUrl: String?,
+        val apkSizeBytes: Long
+    ) : UpdateCheckResult
+    data class Error(val message: String) : UpdateCheckResult
+}
+
+class GitHubUpdater(private val context: Context) {
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .build()
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
+
+    suspend fun checkLatestRelease(repoSlug: String): UpdateCheckResult = withContext(Dispatchers.IO) {
+        val cleanSlug = repoSlug.trim().trim('/')
+        if (!cleanSlug.contains("/")) {
+            return@withContext UpdateCheckResult.Error("仓库格式应为 owner/repo")
+        }
+        val url = "https://api.github.com/repos/$cleanSlug/releases/latest"
+        val req = Request.Builder()
+            .url(url)
+            .header("Accept", "application/vnd.github+json")
+            .header("User-Agent", "FeiWenPlayer/${BuildConfig.VERSION_NAME}")
+            .build()
+
+        runCatching {
+            client.newCall(req).execute().use { resp ->
+                if (resp.code == 404) {
+                    return@withContext UpdateCheckResult.Error("未找到 Release（请先在 GitHub 发布版本）")
+                }
+                if (!resp.isSuccessful) {
+                    return@withContext UpdateCheckResult.Error("GitHub 请求失败 (${resp.code})")
+                }
+                val body = resp.body?.string().orEmpty()
+                val release = json.decodeFromString<GitHubRelease>(body)
+                val latestTag = release.tagName.ifBlank { release.name }
+                if (isNewerVersion(latestTag, BuildConfig.VERSION_NAME)) {
+                    val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
+                    UpdateCheckResult.UpdateAvailable(
+                        latestVersion = latestTag,
+                        releaseNotes = release.body.ifBlank { "包含体验优化与问题修复" },
+                        htmlUrl = release.htmlUrl,
+                        apkDownloadUrl = apkAsset?.browserDownloadUrl,
+                        apkSizeBytes = apkAsset?.size ?: 0L
+                    )
+                } else {
+                    UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
+                }
+            }
+        }.getOrElse { err ->
+            UpdateCheckResult.Error("网络连接异常：${err.localizedMessage ?: "请稍后重试"}")
+        }
+    }
+
+    suspend fun downloadApk(
+        downloadUrl: String,
+        onProgress: (Float) -> Unit
+    ): File? = withContext(Dispatchers.IO) {
+        runCatching {
+            val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val targetFile = File(updatesDir, "lumen-update.apk")
+            val req = Request.Builder()
+                .url(downloadUrl)
+                .header("User-Agent", "FeiWenPlayer/${BuildConfig.VERSION_NAME}")
+                .build()
+
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@withContext null
+                val body = resp.body ?: return@withContext null
+                val total = body.contentLength()
+                body.byteStream().use { input ->
+                    targetFile.outputStream().use { output ->
+                        val buf = ByteArray(8192)
+                        var copied = 0L
+                        while (true) {
+                            val read = input.read(buf)
+                            if (read <= 0) break
+                            output.write(buf, 0, read)
+                            copied += read
+                            if (total > 0L) {
+                                onProgress((copied.toFloat() / total.toFloat()).coerceIn(0f, 1f))
+                            }
+                        }
+                    }
+                }
+                onProgress(1f)
+                targetFile
+            }
+        }.getOrNull()
+    }
+
+    fun installApk(apkFile: File): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            val settingsIntent = Intent(
+                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                Uri.parse("package:${context.packageName}")
+            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(settingsIntent)
+            return false
+        }
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            apkFile
+        )
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(installIntent)
+        return true
+    }
+
+    private fun isNewerVersion(remote: String, local: String): Boolean {
+        val rParts = remote.trim().removePrefix("v").removePrefix("V")
+            .substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        val lParts = local.trim().removePrefix("v").removePrefix("V")
+            .substringBefore('-').split('.').map { it.toIntOrNull() ?: 0 }
+        val maxLen = maxOf(rParts.size, lParts.size)
+        for (i in 0 until maxLen) {
+            val r = rParts.getOrElse(i) { 0 }
+            val l = lParts.getOrElse(i) { 0 }
+            if (r > l) return true
+            if (r < l) return false
+        }
+        return false
+    }
+}

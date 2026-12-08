@@ -1,0 +1,225 @@
+package com.lumen.player.data.repository
+
+import com.lumen.player.data.local.CustomMediaOverrideEntity
+import com.lumen.player.data.local.FavoriteDao
+import com.lumen.player.data.local.FavoriteEntity
+import com.lumen.player.data.local.LyricsCacheDao
+import com.lumen.player.data.local.MediaOverrideDao
+import com.lumen.player.data.local.MediaScanner
+import com.lumen.player.data.local.MetadataCacheDao
+import com.lumen.player.data.local.PlayHistoryDao
+import com.lumen.player.data.local.PlayHistoryEntity
+import com.lumen.player.data.local.PlaylistDao
+import com.lumen.player.data.local.PlaylistEntity
+import com.lumen.player.data.local.PlaylistItemEntity
+import com.lumen.player.data.local.PreferencesStore
+import com.lumen.player.domain.model.MediaItemModel
+import com.lumen.player.domain.model.PlaylistModel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+
+class MediaRepository(
+    private val scanner: MediaScanner,
+    private val favoriteDao: FavoriteDao,
+    private val playlistDao: PlaylistDao,
+    private val lyricsCacheDao: LyricsCacheDao,
+    private val metadataCacheDao: MetadataCacheDao,
+    private val playHistoryDao: PlayHistoryDao,
+    private val mediaOverrideDao: MediaOverrideDao,
+    private val preferencesStore: PreferencesStore
+) {
+    private val _rawAudioItems = MutableStateFlow<List<MediaItemModel>>(emptyList())
+    private val _rawVideoItems = MutableStateFlow<List<MediaItemModel>>(emptyList())
+    private val _isScanning = MutableStateFlow(false)
+    val isScanning: StateFlow<Boolean> = _isScanning.asStateFlow()
+
+    val audioItems: Flow<List<MediaItemModel>> = combine(
+        _rawAudioItems,
+        metadataCacheDao.observeAll(),
+        mediaOverrideDao.observeAll(),
+        preferencesStore.preferences
+    ) { items, cachedMeta, overrides, prefs ->
+        val metaMap = cachedMeta.associateBy { it.mediaId }
+        val overrideMap = overrides.associateBy { it.mediaId }
+        val hiddenIds = prefs.hiddenMediaIds
+        val excluded = prefs.excludedFolders
+
+        items.filter { it.id !in hiddenIds && it.folderPath !in excluded }
+            .map { item ->
+                val cached = metaMap[item.id]
+                val withArt = if (cached?.artworkUrl != null) {
+                    val resolvedArt = if (item.album == "未知专辑") cached.artworkUrl else (item.artworkUri ?: cached.artworkUrl)
+                    item.copy(
+                        artworkUri = resolvedArt,
+                        album = if (item.album == "未知专辑" && !cached.albumName.isNullOrBlank()) cached.albumName else item.album
+                    )
+                } else {
+                    item
+                }
+                val ov = overrideMap[item.id]
+                if (ov != null) {
+                    withArt.copy(
+                        title = ov.title.ifBlank { withArt.title },
+                        artist = ov.artist.ifBlank { withArt.artist },
+                        album = ov.album.ifBlank { withArt.album }
+                    )
+                } else {
+                    withArt
+                }
+            }
+    }
+
+    val videoItems: Flow<List<MediaItemModel>> = combine(
+        _rawVideoItems,
+        mediaOverrideDao.observeAll(),
+        preferencesStore.preferences
+    ) { items, overrides, prefs ->
+        val overrideMap = overrides.associateBy { it.mediaId }
+        val hiddenIds = prefs.hiddenMediaIds
+        val excluded = prefs.excludedFolders
+
+        items.filter { it.id !in hiddenIds && it.folderPath !in excluded }
+            .map { item ->
+                val ov = overrideMap[item.id]
+                if (ov != null) {
+                    item.copy(
+                        title = ov.title.ifBlank { item.title },
+                        artist = ov.artist.ifBlank { item.artist },
+                        album = ov.album.ifBlank { item.album }
+                    )
+                } else {
+                    item
+                }
+            }
+    }
+
+    val favoriteIds: Flow<Set<String>> = combine(favoriteDao.observeFavoriteIds()) { array ->
+        array[0].toSet()
+    }
+
+    val recentMediaIds: Flow<List<String>> = combine(playHistoryDao.observeRecent()) { array ->
+        array[0].map { it.mediaId }
+    }
+
+    val mostPlayedIds: Flow<List<String>> = combine(playHistoryDao.observeMostPlayed()) { array ->
+        array[0].map { it.mediaId }
+    }
+
+    val playCountMap: Flow<Map<String, Int>> = combine(playHistoryDao.observeAllHistory()) { array ->
+        array[0].associate { it.mediaId to it.playCount }
+    }
+
+    val playlists: Flow<List<PlaylistModel>> = combine(
+        playlistDao.observePlaylists(),
+        playlistDao.observeAllPlaylistItems()
+    ) { lists, items ->
+        val grouped = items.groupBy { it.playlistId }
+        lists.map { entity ->
+            PlaylistModel(
+                id = entity.id,
+                name = entity.name,
+                itemIds = grouped[entity.id]?.map { it.mediaId }.orEmpty(),
+                createdAt = entity.createdAt
+            )
+        }
+    }
+
+    suspend fun refreshLibrary() {
+        if (_isScanning.value) return
+        _isScanning.value = true
+        try {
+            val prefs = preferencesStore.preferences.first()
+            val (audio, video) = scanner.scanAll(
+                minAudioDurationSec = prefs.minAudioDurationSec,
+                excludedFolders = prefs.excludedFolders,
+                safTreeUris = prefs.safTreeUris
+            )
+            _rawAudioItems.value = audio
+            _rawVideoItems.value = video
+        } finally {
+            _isScanning.value = false
+        }
+    }
+
+    suspend fun saveMetadataOverride(
+        mediaId: String,
+        title: String,
+        artist: String,
+        album: String
+    ) {
+        mediaOverrideDao.upsert(
+            CustomMediaOverrideEntity(
+                mediaId = mediaId,
+                title = title.trim(),
+                artist = artist.trim(),
+                album = album.trim()
+            )
+        )
+    }
+
+    suspend fun hideItemsFromLibrary(ids: Collection<String>) {
+        preferencesStore.addHiddenMediaIds(ids)
+    }
+
+    suspend fun hideFolderFromLibrary(folderPath: String) {
+        preferencesStore.addExcludedFolder(folderPath)
+    }
+
+    suspend fun cleanupDeletedRecords(ids: List<String>) {
+        if (ids.isEmpty()) return
+        val idSet = ids.toSet()
+        _rawAudioItems.value = _rawAudioItems.value.filterNot { it.id in idSet }
+        _rawVideoItems.value = _rawVideoItems.value.filterNot { it.id in idSet }
+        favoriteDao.deleteByIds(ids)
+        playlistDao.removeMediaFromAllPlaylists(ids)
+        lyricsCacheDao.deleteByIds(ids)
+        metadataCacheDao.deleteByIds(ids)
+        playHistoryDao.deleteByIds(ids)
+        mediaOverrideDao.deleteByIds(ids)
+    }
+
+    suspend fun restoreAllHiddenAndExcluded() {
+        preferencesStore.clearHiddenAndExcluded()
+        refreshLibrary()
+    }
+
+    suspend fun toggleFavorite(mediaId: String) {
+        if (favoriteDao.isFavorite(mediaId)) {
+            favoriteDao.delete(mediaId)
+        } else {
+            favoriteDao.insert(FavoriteEntity(mediaId = mediaId))
+        }
+    }
+
+    suspend fun recordPlay(mediaId: String) {
+        val prev = playHistoryDao.get(mediaId)
+        playHistoryDao.upsert(
+            PlayHistoryEntity(
+                mediaId = mediaId,
+                playedAt = System.currentTimeMillis(),
+                playCount = (prev?.playCount ?: 0) + 1
+            )
+        )
+    }
+
+    suspend fun createPlaylist(name: String): Long {
+        return playlistDao.createPlaylist(PlaylistEntity(name = name.trim()))
+    }
+
+    suspend fun deletePlaylist(playlistId: Long) {
+        playlistDao.clearPlaylistItems(playlistId)
+        playlistDao.deletePlaylist(playlistId)
+    }
+
+    suspend fun addToPlaylist(playlistId: Long, mediaId: String) {
+        playlistDao.addItemToPlaylist(PlaylistItemEntity(playlistId = playlistId, mediaId = mediaId))
+    }
+
+    suspend fun removeFromPlaylist(playlistId: Long, mediaId: String) {
+        playlistDao.removeItemFromPlaylist(playlistId = playlistId, mediaId = mediaId)
+    }
+}
