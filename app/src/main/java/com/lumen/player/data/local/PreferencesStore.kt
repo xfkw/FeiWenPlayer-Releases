@@ -17,9 +17,17 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "lumen_settings")
 
+enum class CarUiMode {
+    AUTO,
+    ALWAYS_CAR,
+    ALWAYS_PHONE
+}
+
 data class UserPreferences(
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
     val themeStyle: AppThemeStyle = AppThemeStyle.IPOD_MINIMAL,
+    val carUiMode: CarUiMode = CarUiMode.AUTO,
+    val carSteerChannelKeys: Boolean = false,
     val hideStatusBar: Boolean = true,
     val showMiniPlayerBar: Boolean = true,
     val libraryLayoutMode: LibraryLayoutMode = LibraryLayoutMode.CLASSIC,
@@ -46,6 +54,8 @@ class PreferencesStore(private val context: Context) {
     private object Keys {
         val APP_LANGUAGE = stringPreferencesKey("app_language")
         val THEME_STYLE = stringPreferencesKey("theme_style")
+        val CAR_UI_MODE = stringPreferencesKey("car_ui_mode")
+        val CAR_STEER_CHANNEL_KEYS = booleanPreferencesKey("car_steer_channel_keys")
         val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
         val SHOW_MINI_PLAYER_BAR = booleanPreferencesKey("show_mini_player_bar")
         val LIBRARY_LAYOUT = stringPreferencesKey("library_layout")
@@ -73,10 +83,14 @@ class PreferencesStore(private val context: Context) {
             ?: LibraryLayoutMode.CLASSIC
         val sortBy = LibrarySortBy.entries.firstOrNull { it.name == prefs[Keys.LIBRARY_SORT_BY] }
             ?: LibrarySortBy.TITLE
+        val carMode = CarUiMode.entries.firstOrNull { it.name == prefs[Keys.CAR_UI_MODE] }
+            ?: CarUiMode.AUTO
 
         UserPreferences(
             appLanguage = language,
             themeStyle = theme,
+            carUiMode = carMode,
+            carSteerChannelKeys = prefs[Keys.CAR_STEER_CHANNEL_KEYS] ?: false,
             hideStatusBar = prefs[Keys.HIDE_STATUS_BAR] ?: true,
             showMiniPlayerBar = prefs[Keys.SHOW_MINI_PLAYER_BAR] ?: true,
             libraryLayoutMode = layout,
@@ -105,6 +119,14 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setThemeStyle(style: AppThemeStyle) {
         context.dataStore.edit { it[Keys.THEME_STYLE] = style.name }
+    }
+
+    suspend fun setCarUiMode(mode: CarUiMode) {
+        context.dataStore.edit { it[Keys.CAR_UI_MODE] = mode.name }
+    }
+
+    suspend fun setCarSteerChannelKeys(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.CAR_STEER_CHANNEL_KEYS] = enabled }
     }
 
     suspend fun setHideStatusBar(hide: Boolean) {

@@ -59,14 +59,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.AppContainer
+import com.lumen.player.data.local.CarUiMode
 import com.lumen.player.data.local.FileOpResult
 import com.lumen.player.domain.model.IslandState
 import com.lumen.player.domain.model.MediaItemModel
+import com.lumen.player.ui.car.CarPlayCockpitScreen
 import com.lumen.player.ui.components.DeleteMediaChoiceDialog
 import com.lumen.player.ui.components.DeleteTarget
 import com.lumen.player.ui.components.EditMediaDialog
@@ -177,13 +180,20 @@ fun LumenRootScreen(
     CompositionLocalProvider(LocalAppStrings provides strings) {
         LumenTheme(themeStyle = prefs.themeStyle) {
             val tokens = LocalLumenTokens.current
-            val isFullscreenPlayerOpen = playbackState.islandState == IslandState.FULLSCREEN && playbackState.currentItem != null
-            val isExpandedIsland = playbackState.islandState == IslandState.EXPANDED && playbackState.currentItem != null
+            val config = LocalConfiguration.current
+            val isCarMode = when (prefs.carUiMode) {
+                CarUiMode.ALWAYS_CAR -> true
+                CarUiMode.ALWAYS_PHONE -> false
+                CarUiMode.AUTO -> config.screenWidthDp >= 600 && config.screenWidthDp > config.screenHeightDp
+            }
+            val isFullscreenPlayerOpen = !isCarMode && playbackState.islandState == IslandState.FULLSCREEN && playbackState.currentItem != null
+            val isExpandedIsland = !isCarMode && playbackState.islandState == IslandState.EXPANDED && playbackState.currentItem != null
             val cutoutSpec = rememberCutoutIslandSpec()
-            val hasTopIsland = playbackState.currentItem != null && playbackState.islandState != IslandState.HIDDEN
-            val safeTopOffset = if (prefs.hideStatusBar) cutoutSpec.safeTopDp else 0.dp
+            val hasTopIsland = !isCarMode && playbackState.currentItem != null && playbackState.islandState != IslandState.HIDDEN
+            val safeTopOffset = if (prefs.hideStatusBar && !isCarMode) cutoutSpec.safeTopDp else 0.dp
             val contentTopPad = safeTopOffset + if (hasTopIsland) 6.dp else 4.dp
-            val showFloatingMiniBar = prefs.showMiniPlayerBar &&
+            val showFloatingMiniBar = !isCarMode &&
+                prefs.showMiniPlayerBar &&
                 playbackState.currentItem != null &&
                 !isFullscreenPlayerOpen &&
                 !playbackState.isVideoScreenVisible &&
@@ -225,11 +235,32 @@ fun LumenRootScreen(
                             scaleY = backdropScale
                         }
                 ) { _ ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .statusBarsPadding()
-                    ) {
+                    if (isCarMode && hasStoragePermission) {
+                        CarPlayCockpitScreen(
+                            audioItems = audioItems,
+                            videoItems = videoItems,
+                            playbackState = playbackState,
+                            isScanning = isScanning,
+                            onPlaySong = { item, queue ->
+                                container.playerController.playMedia(item, queue)
+                            },
+                            onPlayVideo = { video, list ->
+                                container.playerController.playMedia(video, list)
+                            },
+                            onTogglePlayPause = { container.playerController.togglePlayPause() },
+                            onNext = { container.playerController.seekToNext() },
+                            onPrev = { container.playerController.skipToPreviousItem() },
+                            onSeekTo = { container.playerController.seekTo(it) },
+                            onRefresh = { triggerManualScan() },
+                            onPickScanFolder = { libraryFolderPicker.launch(null) },
+                            onOpenSettings = { showSettings = true }
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .statusBarsPadding()
+                        ) {
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -445,6 +476,7 @@ fun LumenRootScreen(
                             }
                         }
                     }
+                    }
                 }
 
                 // SETTINGS OVERLAY
@@ -460,6 +492,8 @@ fun LumenRootScreen(
                         onOpenAbout = { showAbout = true },
                         onSelectLanguage = { lang -> scope.launch { container.preferencesStore.setAppLanguage(lang) } },
                         onSelectTheme = { style -> scope.launch { container.preferencesStore.setThemeStyle(style) } },
+                        onSelectCarUiMode = { mode -> scope.launch { container.preferencesStore.setCarUiMode(mode) } },
+                        onToggleCarSteerChannelKeys = { en -> scope.launch { container.preferencesStore.setCarSteerChannelKeys(en) } },
                         onToggleHideStatusBar = { hide -> scope.launch { container.preferencesStore.setHideStatusBar(hide) } },
                         onToggleShowMiniBar = { show -> scope.launch { container.preferencesStore.setShowMiniPlayerBar(show) } },
                         onToggleUseVinylMode = { vinyl -> scope.launch { container.preferencesStore.setUseVinylMode(vinyl) } },
@@ -524,7 +558,7 @@ fun LumenRootScreen(
                 }
 
                 // TOP DYNAMIC ISLAND (COMPACT & EXPANDED STATES)
-                if (!playbackState.isVideoScreenVisible && !showSettings && !showAbout) {
+                if (!isCarMode && !playbackState.isVideoScreenVisible && !showSettings && !showAbout) {
                     DynamicTopIsland(
                         playbackState = playbackState,
                         isFavorite = playbackState.currentItem?.id in favoriteIds,

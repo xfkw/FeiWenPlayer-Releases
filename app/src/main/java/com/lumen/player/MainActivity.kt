@@ -5,11 +5,13 @@ import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.Rational
+import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -64,6 +66,8 @@ class MainActivity : ComponentActivity() {
     private var hasStoragePermission by mutableStateOf(false)
     private var isInPipMode by mutableStateOf(false)
 
+    private var carSteerChannelKeysEnabled: Boolean = false
+
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { _ ->
@@ -77,6 +81,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_MUSIC
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
@@ -131,6 +136,15 @@ class MainActivity : ComponentActivity() {
                 .distinctUntilChanged()
                 .collect { hide ->
                     applyStatusBarVisibility(hide)
+                }
+        }
+
+        lifecycleScope.launch {
+            appContainer.preferencesStore.preferences
+                .map { it.carSteerChannelKeys }
+                .distinctUntilChanged()
+                .collect { enabled ->
+                    carSteerChannelKeysEnabled = enabled
                 }
         }
 
@@ -225,6 +239,39 @@ class MainActivity : ComponentActivity() {
         } else {
             controller.show(WindowInsetsCompat.Type.statusBars())
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        val pc = (application as LumenApp).container.playerController
+        when (keyCode) {
+            KeyEvent.KEYCODE_MEDIA_NEXT,
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+                pc.seekToNext()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+            KeyEvent.KEYCODE_MEDIA_REWIND -> {
+                pc.skipToPreviousItem()
+                return true
+            }
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
+            KeyEvent.KEYCODE_MEDIA_PLAY,
+            KeyEvent.KEYCODE_MEDIA_PAUSE -> {
+                pc.togglePlayPause()
+                return true
+            }
+            KeyEvent.KEYCODE_CHANNEL_UP,
+            KeyEvent.KEYCODE_PAGE_UP -> if (carSteerChannelKeysEnabled) {
+                pc.seekToNext()
+                return true
+            }
+            KeyEvent.KEYCODE_CHANNEL_DOWN,
+            KeyEvent.KEYCODE_PAGE_DOWN -> if (carSteerChannelKeysEnabled) {
+                pc.skipToPreviousItem()
+                return true
+            }
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     private fun syncGlobalIslandService(enabled: Boolean) {

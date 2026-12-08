@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.BuildConfig
+import com.lumen.player.data.local.CarUiMode
 import com.lumen.player.data.local.UserPreferences
 import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.ui.components.bouncyClickable
@@ -64,6 +65,8 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeStyle) -> Unit,
+    onSelectCarUiMode: (CarUiMode) -> Unit,
+    onToggleCarSteerChannelKeys: (Boolean) -> Unit,
     onToggleHideStatusBar: (Boolean) -> Unit,
     onToggleShowMiniBar: (Boolean) -> Unit,
     onToggleUseVinylMode: (Boolean) -> Unit,
@@ -246,6 +249,49 @@ fun SettingsScreen(
                                 onToggleGlobalIsland(enable)
                             }
                         }
+                    )
+                }
+            }
+
+            // CarPlay Automotive Mode & Steering Wheel Keys
+            item {
+                SectionCard(title = strings.sectionCarMode) {
+                    Text(strings.carUiModeTitle, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            CarUiMode.AUTO to strings.carUiModeAuto,
+                            CarUiMode.ALWAYS_CAR to strings.carUiModeAlwaysCar,
+                            CarUiMode.ALWAYS_PHONE to strings.carUiModeAlwaysPhone
+                        ).forEach { (mode, label) ->
+                            val selected = mode == prefs.carUiMode
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .bouncyClickable { onSelectCarUiMode(mode) }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
+                                    fontSize = 12.5.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    ToggleRow(
+                        title = strings.carSteerKeysTitle,
+                        subtitle = strings.carSteerKeysDesc,
+                        checked = prefs.carSteerChannelKeys,
+                        onCheckedChange = onToggleCarSteerChannelKeys
                     )
                 }
             }
