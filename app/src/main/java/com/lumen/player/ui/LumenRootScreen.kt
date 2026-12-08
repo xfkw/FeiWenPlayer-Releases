@@ -2,6 +2,8 @@ package com.lumen.player.ui
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -181,10 +183,15 @@ fun LumenRootScreen(
         LumenTheme(themeStyle = prefs.themeStyle) {
             val tokens = LocalLumenTokens.current
             val config = LocalConfiguration.current
+            val isAutomotiveOs = (config.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_CAR ||
+                context.packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+            val isTabletOrLargeCarScreen = config.smallestScreenWidthDp >= 580
+            val isNoSimCarOrPad = !context.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY) &&
+                config.screenWidthDp >= 600 && config.screenWidthDp > config.screenHeightDp
             val isCarMode = when (prefs.carUiMode) {
                 CarUiMode.ALWAYS_CAR -> true
                 CarUiMode.ALWAYS_PHONE -> false
-                CarUiMode.AUTO -> config.screenWidthDp >= 600 && config.screenWidthDp > config.screenHeightDp
+                CarUiMode.AUTO -> isAutomotiveOs || isTabletOrLargeCarScreen || isNoSimCarOrPad
             }
             val isFullscreenPlayerOpen = !isCarMode && playbackState.islandState == IslandState.FULLSCREEN && playbackState.currentItem != null
             val isExpandedIsland = !isCarMode && playbackState.islandState == IslandState.EXPANDED && playbackState.currentItem != null

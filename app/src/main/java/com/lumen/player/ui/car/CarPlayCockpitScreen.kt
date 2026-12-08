@@ -1,11 +1,5 @@
 package com.lumen.player.ui.car
 
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.media.AudioManager
-import android.os.Build
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -38,8 +32,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeOff
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Dashboard
@@ -57,10 +49,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -72,9 +62,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -140,7 +128,6 @@ fun CarPlayCockpitScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val tokens = LocalLumenTokens.current
     val strings = LocalAppStrings.current
 
@@ -148,44 +135,13 @@ fun CarPlayCockpitScreen(
     var musicSegment by remember { mutableStateOf(CarMusicSegment.SONGS) }
     var selectedFolderPath by remember { mutableStateOf<String?>(null) }
 
-    // Live CarPlay dock clock
+    // Live dock clock
     var clockText by remember { mutableStateOf(formatCarClock()) }
     LaunchedEffect(Unit) {
         while (true) {
             clockText = formatCarClock()
             delay(15_000L)
         }
-    }
-
-    // Bidirectional system media volume sync for steering wheel +/- and touchscreen slider
-    val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
-    val maxVolume = remember { audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
-    var currentVolume by remember { mutableIntStateOf(audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)) }
-    var volumeBeforeMute by remember { mutableIntStateOf(currentVolume.coerceAtLeast(1)) }
-
-    DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(ctx: Context?, intent: Intent?) {
-                currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-            }
-        }
-        val filter = IntentFilter("android.media.VOLUME_CHANGED_ACTION")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
-        } else {
-            @Suppress("DEPRECATION")
-            context.registerReceiver(receiver, filter)
-        }
-        onDispose {
-            runCatching { context.unregisterReceiver(receiver) }
-        }
-    }
-
-    fun updateMediaVolume(newVol: Int) {
-        val clamped = newVol.coerceIn(0, maxVolume)
-        audioManager.setStreamVolume(AudioManager.STREAM_MUSIC, clamped, 0)
-        currentVolume = clamped
-        if (clamped > 0) volumeBeforeMute = clamped
     }
 
     val palette = playbackState.fluidPalette
@@ -228,7 +184,7 @@ fun CarPlayCockpitScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "CarPlay",
+                        text = "飞文",
                         color = tokens.accent,
                         fontSize = 10.5.sp,
                         fontWeight = FontWeight.SemiBold
@@ -323,12 +279,6 @@ fun CarPlayCockpitScreen(
                         videoCount = videoItems.size,
                         playbackState = playbackState,
                         isScanning = isScanning,
-                        currentVolume = currentVolume,
-                        maxVolume = maxVolume,
-                        onVolumeChange = ::updateMediaVolume,
-                        onToggleMute = {
-                            if (currentVolume > 0) updateMediaVolume(0) else updateMediaVolume(volumeBeforeMute)
-                        },
                         onPlaySong = onPlaySong,
                         onTogglePlayPause = onTogglePlayPause,
                         onNext = onNext,
@@ -374,12 +324,6 @@ fun CarPlayCockpitScreen(
                         isWidescreen = isWidescreen,
                         isShortScreen = isShortScreen,
                         playbackState = playbackState,
-                        currentVolume = currentVolume,
-                        maxVolume = maxVolume,
-                        onVolumeChange = ::updateMediaVolume,
-                        onToggleMute = {
-                            if (currentVolume > 0) updateMediaVolume(0) else updateMediaVolume(volumeBeforeMute)
-                        },
                         onTogglePlayPause = onTogglePlayPause,
                         onNext = onNext,
                         onPrev = onPrev,
@@ -431,10 +375,6 @@ private fun CarDashboardView(
     videoCount: Int,
     playbackState: PlaybackUiState,
     isScanning: Boolean,
-    currentVolume: Int,
-    maxVolume: Int,
-    onVolumeChange: (Int) -> Unit,
-    onToggleMute: () -> Unit,
     onPlaySong: (MediaItemModel, List<MediaItemModel>) -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
@@ -718,14 +658,6 @@ private fun CarDashboardView(
                         onClick = onNext
                     )
                 }
-
-                Spacer(Modifier.height(6.dp))
-                CarVolumeBar(
-                    currentVolume = currentVolume,
-                    maxVolume = maxVolume,
-                    onVolumeChange = onVolumeChange,
-                    onToggleMute = onToggleMute
-                )
             }
         }
     }
@@ -807,59 +739,6 @@ private fun CarTransportButton(
             contentDescription = null,
             tint = iconColor,
             modifier = Modifier.size(size * 0.48f)
-        )
-    }
-}
-
-@Composable
-private fun CarVolumeBar(
-    currentVolume: Int,
-    maxVolume: Int,
-    onVolumeChange: (Int) -> Unit,
-    onToggleMute: () -> Unit
-) {
-    val tokens = LocalLumenTokens.current
-    val strings = LocalAppStrings.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.07f))
-            .padding(horizontal = 12.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .carFocusable(CircleShape, Color.White)
-                .bouncyClickable(onClick = onToggleMute),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (currentVolume == 0) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
-                contentDescription = strings.carVolumeLabel,
-                tint = Color.White,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        Slider(
-            value = currentVolume.toFloat() / maxVolume.toFloat(),
-            onValueChange = { frac -> onVolumeChange((frac * maxVolume).toInt()) },
-            colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = tokens.accent,
-                inactiveTrackColor = Color.White.copy(alpha = 0.2f)
-            ),
-            modifier = Modifier
-                .weight(1f)
-                .padding(horizontal = 6.dp)
-        )
-        Text(
-            text = "${(currentVolume * 100 / maxVolume)}%",
-            color = Color.White.copy(alpha = 0.72f),
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Medium
         )
     }
 }
@@ -1172,10 +1051,6 @@ private fun CarLyricsStageView(
     isWidescreen: Boolean,
     isShortScreen: Boolean,
     playbackState: PlaybackUiState,
-    currentVolume: Int,
-    maxVolume: Int,
-    onVolumeChange: (Int) -> Unit,
-    onToggleMute: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrev: () -> Unit,
@@ -1269,7 +1144,6 @@ private fun CarLyricsStageView(
                 )
                 Text(formatTimeMs(dur), color = Color.White.copy(alpha = 0.65f), fontSize = 12.5.sp)
             }
-            CarVolumeBar(currentVolume, maxVolume, onVolumeChange, onToggleMute)
         }
     }
 
