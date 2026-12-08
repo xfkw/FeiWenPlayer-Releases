@@ -98,7 +98,7 @@ class MainActivity : ComponentActivity() {
                             startActivity(
                                 Intent(
                                     Intent.ACTION_VIEW,
-                                    Uri.parse("https://github.com/xfkw/FeiWenPlayer/releases")
+                                    Uri.parse("https://github.com/xfkw/FeiWenPlayer-Releases/releases")
                                 )
                             )
                         }
@@ -274,7 +274,7 @@ private fun TamperBlockedScreen(
                 lineHeight = 20.sp
             )
             Text(
-                text = "正版发布地址：https://github.com/xfkw/FeiWenPlayer/releases",
+                text = "正版发布地址：https://github.com/xfkw/FeiWenPlayer-Releases/releases",
                 color = Color(0xFFFFB74D),
                 fontSize = 12.sp,
                 textAlign = TextAlign.Center

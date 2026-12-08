@@ -36,7 +36,7 @@ data class UserPreferences(
     val autoFetchOnlineArtwork: Boolean = true,
     val showLyricsTranslation: Boolean = true,
     val lyricsFontScale: Float = 1.0f,
-    val githubRepoSlug: String = "xfkw/FeiWenPlayer",
+    val githubRepoSlug: String = "xfkw/FeiWenPlayer-Releases",
     val authorName: String = "叮咚哥",
     val authorBio: String = "独立开发者 · 专注极简高颜值本地音视频体验"
 )
@@ -93,7 +93,7 @@ class PreferencesStore(private val context: Context) {
             autoFetchOnlineArtwork = prefs[Keys.AUTO_ONLINE_ARTWORK] ?: true,
             showLyricsTranslation = prefs[Keys.SHOW_TRANSLATION] ?: true,
             lyricsFontScale = prefs[Keys.LYRICS_FONT_SCALE] ?: 1.0f,
-            githubRepoSlug = "xfkw/FeiWenPlayer",
+            githubRepoSlug = "xfkw/FeiWenPlayer-Releases",
             authorName = "叮咚哥",
             authorBio = "独立开发者 · 专注极简高颜值本地音视频体验"
         )
