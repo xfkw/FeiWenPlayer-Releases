@@ -148,3 +148,44 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-video:2.7.0")
 }
+
+// Automatically sync compiled APKs to the local archive folder when present (skipped in CI/other machines).
+val localArchiveRoot = file("E:/ai作品")
+val localArchiveDir = file("E:/ai作品/飞文播放器-FeiWenPlayer")
+val currentVersionName = android.defaultConfig.versionName ?: "1.0.0"
+
+fun registerApkSyncTask(
+    taskName: String,
+    assembleTaskName: String,
+    apkRelPath: String,
+    suffix: String
+) {
+    val syncProvider = tasks.register(taskName) {
+        onlyIf { localArchiveRoot.exists() }
+        doLast {
+            val src = layout.buildDirectory.file(apkRelPath).get().asFile
+            if (src.exists()) {
+                localArchiveDir.mkdirs()
+                val dest = file("$localArchiveDir/FeiWen-v${currentVersionName}-$suffix.apk")
+                src.copyTo(dest, overwrite = true)
+                println("Synced APK to: ${dest.absolutePath}")
+            }
+        }
+    }
+    tasks.matching { it.name == assembleTaskName }.configureEach {
+        finalizedBy(syncProvider)
+    }
+}
+
+registerApkSyncTask(
+    taskName = "syncReleaseApkToArchive",
+    assembleTaskName = "assembleRelease",
+    apkRelPath = "outputs/apk/release/app-release.apk",
+    suffix = "android-release"
+)
+registerApkSyncTask(
+    taskName = "syncDebugApkToArchive",
+    assembleTaskName = "assembleDebug",
+    apkRelPath = "outputs/apk/debug/app-debug.apk",
+    suffix = "android-debug"
+)
