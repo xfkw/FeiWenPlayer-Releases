@@ -1,6 +1,7 @@
 package com.lumen.player.ui
 
 import android.app.Activity
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -58,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -115,6 +117,7 @@ fun LumenRootScreen(
     val playerControllerInstance by container.playerController.playerFlow.collectAsState()
 
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val strings = remember(prefs.appLanguage) { resolveAppStrings(prefs.appLanguage) }
 
@@ -135,6 +138,31 @@ fun LumenRootScreen(
         pendingFileOpAction = null
         if (result.resultCode == Activity.RESULT_OK && action != null) {
             scope.launch { action() }
+        }
+    }
+
+    fun triggerManualScan() {
+        scope.launch {
+            val (aCount, vCount) = container.mediaRepository.refreshLibrary(forceSystemRescan = true)
+            snackbarHostState.showSnackbar(strings.scanCompletedToast(aCount, vCount))
+        }
+    }
+
+    val libraryFolderPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                )
+            }
+            scope.launch {
+                container.preferencesStore.addSafTreeUri(uri.toString())
+                val (aCount, vCount) = container.mediaRepository.refreshLibrary(forceSystemRescan = true)
+                snackbarHostState.showSnackbar("${strings.addedSafFolderToast} · ${strings.scanCompletedToast(aCount, vCount)}")
+            }
         }
     }
 
@@ -269,9 +297,8 @@ fun LumenRootScreen(
                                                 container.playerController.playMedia(shuffled.first(), shuffled)
                                             }
                                         },
-                                        onRefresh = {
-                                            scope.launch { container.mediaRepository.refreshLibrary() }
-                                        },
+                                        onRefresh = { triggerManualScan() },
+                                        onPickScanFolder = { libraryFolderPicker.launch(null) },
                                         onOpenSettings = { showSettings = true },
                                         onAddToPlaylist = { pid, mid ->
                                             scope.launch {
@@ -296,6 +323,7 @@ fun LumenRootScreen(
                                         videos = videoItems,
                                         currentMediaId = playbackState.currentItem?.id,
                                         isPlaying = playbackState.isPlaying,
+                                        isScanning = isScanning,
                                         topPadding = contentTopPad,
                                         bottomContentPadding = listBottomPadding,
                                         onPlayVideo = { video, list ->
@@ -314,9 +342,8 @@ fun LumenRootScreen(
                                         onDeleteVideoFolder = { fName, fPath, items ->
                                             deleteTarget = DeleteTarget.Folder(fName, fPath, items)
                                         },
-                                        onRefresh = {
-                                            scope.launch { container.mediaRepository.refreshLibrary() }
-                                        },
+                                        onRefresh = { triggerManualScan() },
+                                        onPickScanFolder = { libraryFolderPicker.launch(null) },
                                         onOpenSettings = { showSettings = true }
                                     )
 

@@ -3,15 +3,20 @@ package com.lumen.player.data.local
 import android.content.ContentUris
 import android.content.Context
 import android.media.MediaMetadataRetriever
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
+import android.os.Environment
 import android.provider.MediaStore
 import androidx.documentfile.provider.DocumentFile
 import com.lumen.player.domain.model.MediaItemModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.net.URLEncoder
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
 
 class MediaScanner(private val context: Context) {
 
@@ -55,6 +60,56 @@ class MediaScanner(private val context: Context) {
         val audioList = audioMap.values.sortedBy { it.title.lowercase() }
         val videoList = videoMap.values.sortedByDescending { it.dateAddedSec }
         audioList to videoList
+    }
+
+    /**
+     * Proactively asks Android MediaStore to index newly copied/unindexed local media files
+     * (e.g. USB-transferred folders like /sdcard/mv) before querying MediaStore.
+     */
+    suspend fun triggerMediaStoreRescan(maxWaitMs: Long = 6000L): Int = withContext(Dispatchers.IO) {
+        val root = runCatching { Environment.getExternalStorageDirectory() }.getOrNull()
+            ?: return@withContext 0
+        if (!root.exists() || !root.isDirectory) return@withContext 0
+
+        val skipTopDirs = setOf("android", "pictures", "notifications", "alarms", "ringtones", "dcim")
+        val collectedPaths = ArrayList<String>(256)
+
+        fun collectDir(dir: File, depth: Int) {
+            if (depth > 4 || collectedPaths.size >= 2500) return
+            val children = runCatching { dir.listFiles() }.getOrNull() ?: return
+            for (child in children) {
+                if (collectedPaths.size >= 2500) break
+                val name = child.name
+                if (name.startsWith(".")) continue
+                if (child.isDirectory) {
+                    if (depth == 0 && name.lowercase() in skipTopDirs) continue
+                    collectDir(child, depth + 1)
+                } else if (child.isFile) {
+                    val ext = name.substringAfterLast('.', "").lowercase()
+                    if (ext in audioExtensions || ext in videoExtensions) {
+                        collectedPaths += child.absolutePath
+                    }
+                }
+            }
+        }
+
+        collectDir(root, 0)
+        if (collectedPaths.isEmpty()) return@withContext 0
+
+        withTimeoutOrNull(maxWaitMs) {
+            suspendCancellableCoroutine<Int> { cont ->
+                val remaining = AtomicInteger(collectedPaths.size)
+                MediaScannerConnection.scanFile(
+                    context,
+                    collectedPaths.toTypedArray(),
+                    null
+                ) { _, _ ->
+                    if (remaining.decrementAndGet() <= 0 && cont.isActive) {
+                        cont.resume(collectedPaths.size)
+                    }
+                }
+            }
+        } ?: collectedPaths.size
     }
 
     private fun scanMediaStoreAudio(

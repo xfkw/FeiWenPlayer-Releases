@@ -128,10 +128,15 @@ class MediaRepository(
         }
     }
 
-    suspend fun refreshLibrary() {
-        if (_isScanning.value) return
+    suspend fun refreshLibrary(forceSystemRescan: Boolean = false): Pair<Int, Int> {
+        if (_isScanning.value) {
+            return _rawAudioItems.value.size to _rawVideoItems.value.size
+        }
         _isScanning.value = true
         try {
+            if (forceSystemRescan) {
+                scanner.triggerMediaStoreRescan()
+            }
             val prefs = preferencesStore.preferences.first()
             val (audio, video) = scanner.scanAll(
                 minAudioDurationSec = prefs.minAudioDurationSec,
@@ -140,6 +145,9 @@ class MediaRepository(
             )
             _rawAudioItems.value = audio
             _rawVideoItems.value = video
+            val visibleAudio = audio.count { it.id !in prefs.hiddenMediaIds && it.folderPath !in prefs.excludedFolders }
+            val visibleVideo = video.count { it.id !in prefs.hiddenMediaIds && it.folderPath !in prefs.excludedFolders }
+            return visibleAudio to visibleVideo
         } finally {
             _isScanning.value = false
         }

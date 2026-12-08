@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderDelete
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -56,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.domain.model.MediaItemModel
 import com.lumen.player.ui.components.LumenArtwork
+import com.lumen.player.ui.components.RefreshScanButton
+import com.lumen.player.ui.components.ScanFolderCard
 import com.lumen.player.ui.components.WaveformIndicator
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.components.formatTimeMs
@@ -69,6 +70,7 @@ fun VideoLibraryScreen(
     videos: List<MediaItemModel>,
     currentMediaId: String?,
     isPlaying: Boolean,
+    isScanning: Boolean,
     topPadding: Dp,
     bottomContentPadding: Dp,
     onPlayVideo: (MediaItemModel, List<MediaItemModel>) -> Unit,
@@ -77,6 +79,7 @@ fun VideoLibraryScreen(
     onDeleteVideo: (MediaItemModel) -> Unit,
     onDeleteVideoFolder: (folderName: String, folderPath: String, items: List<MediaItemModel>) -> Unit,
     onRefresh: () -> Unit,
+    onPickScanFolder: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -164,16 +167,10 @@ fun VideoLibraryScreen(
                         )
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.09f))
-                        .bouncyClickable(onClick = onRefresh),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = strings.refresh, tint = Color.White, modifier = Modifier.size(18.dp))
-                }
+                RefreshScanButton(
+                    isScanning = isScanning,
+                    onClick = onRefresh
+                )
                 Box(
                     modifier = Modifier
                         .size(38.dp)
@@ -239,6 +236,9 @@ fun VideoLibraryScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.fillMaxSize()
             ) {
+                item {
+                    ScanFolderCard(onClick = onPickScanFolder)
+                }
                 items(folderGroups, key = { it.second }) { (folderName, folderPath, list) ->
                     Row(
                         modifier = Modifier

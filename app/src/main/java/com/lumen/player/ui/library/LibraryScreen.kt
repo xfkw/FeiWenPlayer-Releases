@@ -47,7 +47,6 @@ import androidx.compose.material.icons.rounded.FolderDelete
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shuffle
@@ -83,6 +82,8 @@ import com.lumen.player.domain.model.LibrarySortBy
 import com.lumen.player.domain.model.MediaItemModel
 import com.lumen.player.domain.model.PlaylistModel
 import com.lumen.player.ui.components.LumenArtwork
+import com.lumen.player.ui.components.RefreshScanButton
+import com.lumen.player.ui.components.ScanFolderCard
 import com.lumen.player.ui.components.WaveformIndicator
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.components.formatTimeMs
@@ -123,6 +124,7 @@ fun LibraryScreen(
     onToggleFavorite: (String) -> Unit,
     onShuffleAll: (List<MediaItemModel>) -> Unit,
     onRefresh: () -> Unit,
+    onPickScanFolder: () -> Unit,
     onOpenSettings: () -> Unit,
     onAddToPlaylist: (Long, String) -> Unit,
     onEditMedia: (MediaItemModel) -> Unit,
@@ -268,16 +270,10 @@ fun LibraryScreen(
                 ) {
                     Icon(Icons.Rounded.Search, contentDescription = strings.search, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.09f))
-                        .bouncyClickable(onClick = onRefresh),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = strings.refresh, tint = if (isScanning) tokens.accent else Color.White, modifier = Modifier.size(18.dp))
-                }
+                RefreshScanButton(
+                    isScanning = isScanning,
+                    onClick = onRefresh
+                )
                 Box(
                     modifier = Modifier
                         .size(38.dp)
@@ -400,6 +396,7 @@ fun LibraryScreen(
                     FolderGroupListView(
                         groups = groups,
                         bottomPadding = bottomContentPadding,
+                        onPickScanFolder = onPickScanFolder,
                         onClickFolder = { name, path ->
                             drillKind = DrillKind.FOLDER
                             drillKey = path
@@ -1064,6 +1061,7 @@ private fun GroupListView(
 private fun FolderGroupListView(
     groups: List<Triple<String, String, List<MediaItemModel>>>,
     bottomPadding: Dp,
+    onPickScanFolder: () -> Unit,
     onClickFolder: (String, String) -> Unit,
     onDeleteFolder: (String, String, List<MediaItemModel>) -> Unit
 ) {
@@ -1074,6 +1072,9 @@ private fun FolderGroupListView(
         verticalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier.fillMaxSize()
     ) {
+        item {
+            ScanFolderCard(onClick = onPickScanFolder)
+        }
         items(groups, key = { it.second }) { (folderName, folderPath, items) ->
             Row(
                 modifier = Modifier
