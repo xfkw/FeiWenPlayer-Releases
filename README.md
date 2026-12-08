@@ -28,10 +28,13 @@
 - **5 套主题与 4 国语言实时切换**：
   - 支持 **iPod 极简 / Apple 液态玻璃 / Google Material 3 / Microsoft Fluent 2 / ByteDance 汽水风**，以及 **简体中文 / English / 日本語 / 한국어** 一键即时切换。
 
-## 构建说明
+## 构建与安全校验
 
 - 环境要求：JDK 17 + Android SDK 34（minSdk 29 / Android 10+）
 - 本地构建 Debug APK：
   ```bash
   ./gradlew assembleDebug
   ```
+- 发布版开启 R8 代码混淆/资源压缩、`arm64-v8a` / `armeabi-v7a` 双架构精简，并内置 **APK 签名一致性自检与在线更新安装包证书校验**（禁用明文流量与系统备份导出）。
+- 官方 Release 签名证书 SHA-256 指纹：
+  `6C02809A63E016898D82789726C7EAB440D826EE53093B664E4D47B71F8BE2AF`

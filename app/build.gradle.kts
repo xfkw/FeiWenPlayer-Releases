@@ -1,3 +1,6 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,6 +8,31 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
     id("com.google.devtools.ksp")
 }
+
+val keystoreProps = Properties().apply {
+    val propsFile = rootProject.file("keystore.properties")
+    if (propsFile.exists()) {
+        FileInputStream(propsFile).use { load(it) }
+    }
+}
+
+val ksPath = keystoreProps.getProperty("storeFile")
+    ?: System.getenv("FEIWEN_KEYSTORE_PATH")
+    ?: ""
+val ksStorePass = keystoreProps.getProperty("storePassword")
+    ?: System.getenv("FEIWEN_KEYSTORE_PASS")
+    ?: ""
+val ksAlias = keystoreProps.getProperty("keyAlias")
+    ?: System.getenv("FEIWEN_KEY_ALIAS")
+    ?: ""
+val ksKeyPass = keystoreProps.getProperty("keyPassword")
+    ?: System.getenv("FEIWEN_KEY_PASS")
+    ?: ""
+val expectedCertSha256 = keystoreProps.getProperty("expectedCertSha256")
+    ?: System.getenv("FEIWEN_EXPECTED_CERT_SHA256")
+    ?: ""
+val hasReleaseSigning = ksPath.isNotBlank() && file(ksPath).exists() &&
+    ksStorePass.isNotBlank() && ksAlias.isNotBlank() && ksKeyPass.isNotBlank()
 
 android {
     namespace = "com.lumen.player"
@@ -14,8 +42,14 @@ android {
         applicationId = "com.lumen.player"
         minSdk = 29
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+
+        buildConfigField("String", "EXPECTED_CERT_SHA256", "\"$expectedCertSha256\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -23,9 +57,27 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(ksPath)
+                storePassword = ksStorePass
+                keyAlias = ksAlias
+                keyPassword = ksKeyPass
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
+    }
+
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -161,12 +161,16 @@ fun DynamicTopIsland(
                     // COMPACT TOP PILL: symmetric balanced wings around centered camera cutout
                     val pillHeight = (spec.cutoutHeightDp - 8.dp).coerceIn(32.dp, 36.dp)
                     val cutoutGap = if (spec.alignment == CutoutAlignment.CENTERED) {
-                        spec.cutoutWidthDp.coerceIn(22.dp, 64.dp) + 8.dp
+                        spec.cutoutWidthDp.coerceIn(22.dp, 118.dp) + 8.dp
                     } else {
                         6.dp
                     }
                     val accentColor = playbackState.fluidPalette.accent
-                    val wingWidth = if (statusBarHidden) 104.dp else 74.dp
+                    val maxPillWidth = (spec.screenWidthDp - 24.dp)
+                        .coerceIn(210.dp, if (statusBarHidden) 300.dp else 236.dp)
+                    val availableForWings = (maxPillWidth - cutoutGap - 16.dp).coerceAtLeast(108.dp)
+                    val wingWidth = (availableForWings / 2f)
+                        .coerceIn(54.dp, if (statusBarHidden) 104.dp else 76.dp)
                     val displayMicroText = if (showMicroLyrics && !activeLyricText.isNullOrBlank()) {
                         activeLyricText
                     } else {
@@ -231,7 +235,7 @@ fun DynamicTopIsland(
                     ) {
                         Row(
                             modifier = Modifier
-                                .widthIn(max = if (statusBarHidden) 276.dp else spec.maxCompactWidthDp)
+                                .widthIn(max = maxPillWidth)
                                 .height(pillHeight)
                                 .shadow(
                                     elevation = 14.dp,
@@ -271,7 +275,7 @@ fun DynamicTopIsland(
                                     tint = tokens.accent,
                                     modifier = Modifier.size(12.dp)
                                 )
-                                if (statusBarHidden) {
+                                if (statusBarHidden && wingWidth >= 74.dp) {
                                     Spacer(Modifier.width(3.dp))
                                     Text(
                                         text = if (item.isVideo) strings.mediaTypeVideo else strings.mediaTypeAudio,

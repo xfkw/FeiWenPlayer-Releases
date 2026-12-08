@@ -7,6 +7,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import com.lumen.player.BuildConfig
+import com.lumen.player.security.AppIntegrityGuard
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -204,6 +205,10 @@ class GitHubUpdater(private val context: Context) {
     }
 
     fun installApk(apkFile: File): Boolean {
+        if (!AppIntegrityGuard.verifyUpdateApkMatchesApp(context, apkFile)) {
+            runCatching { apkFile.delete() }
+            return false
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
             val settingsIntent = Intent(
                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

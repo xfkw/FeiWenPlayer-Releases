@@ -146,6 +146,20 @@ class GlobalIslandService : Service() {
             }
         }
 
+        val safeOffsetY = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching {
+                val metrics = windowManager?.currentWindowMetrics
+                val centerX = (metrics?.bounds?.width() ?: 0) / 2
+                val cutoutRects = metrics?.windowInsets?.displayCutout?.boundingRects.orEmpty()
+                val centerTopCutout = cutoutRects.firstOrNull { rect ->
+                    rect.top <= 40 && centerX > 0 && rect.left < centerX && rect.right > centerX
+                }
+                if (centerTopCutout != null) centerTopCutout.bottom + dp(4) else dp(8)
+            }.getOrDefault(dp(8))
+        } else {
+            dp(8)
+        }
+
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
@@ -156,7 +170,7 @@ class GlobalIslandService : Service() {
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(8)
+            y = safeOffsetY
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
@@ -196,12 +210,17 @@ class GlobalIslandService : Service() {
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
-        PendingIntent.getActivity(
-            this,
-            101,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        ).send()
+        val sent = runCatching {
+            PendingIntent.getActivity(
+                this,
+                101,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            ).send()
+        }.isSuccess
+        if (!sent) {
+            runCatching { startActivity(intent) }
+        }
     }
 
     override fun onDestroy() {
