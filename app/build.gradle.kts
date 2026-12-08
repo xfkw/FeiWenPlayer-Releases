@@ -149,10 +149,36 @@ dependencies {
     implementation("io.coil-kt:coil-video:2.7.0")
 }
 
-// Automatically sync compiled APKs to the local archive folder when present (skipped in CI/other machines).
+// Automatically sync compiled APKs and clean unencrypted source to the local archive folder when present (skipped in CI/other machines).
 val localArchiveRoot = file("E:/ai作品")
 val localArchiveDir = file("E:/ai作品/飞文播放器-FeiWenPlayer")
 val currentVersionName = android.defaultConfig.versionName ?: "1.0.0"
+
+val syncSourceToArchive = tasks.register<Sync>("syncSourceToArchive") {
+    onlyIf { localArchiveRoot.exists() }
+    from(rootProject.projectDir) {
+        exclude(
+            ".git/**",
+            ".gradle/**",
+            ".kotlin/**",
+            ".idea/**",
+            "build/**",
+            "app/build/**",
+            "captures/**",
+            "local.properties",
+            "keystore.properties",
+            "**/*.jks",
+            "**/*.keystore",
+            "**/*.apk",
+            "**/*.aab",
+            "**/*.hprof"
+        )
+    }
+    into(file("$localArchiveDir/source"))
+    doLast {
+        println("Synced clean source code to: ${file("$localArchiveDir/source").absolutePath}")
+    }
+}
 
 fun registerApkSyncTask(
     taskName: String,
@@ -173,7 +199,7 @@ fun registerApkSyncTask(
         }
     }
     tasks.matching { it.name == assembleTaskName }.configureEach {
-        finalizedBy(syncProvider)
+        finalizedBy(syncProvider, syncSourceToArchive)
     }
 }
 
