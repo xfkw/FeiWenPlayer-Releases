@@ -15,10 +15,12 @@ import com.lumen.player.data.repository.MediaRepository
 import com.lumen.player.domain.parser.ColorExtractor
 import com.lumen.player.player.GlobalIslandBridge
 import com.lumen.player.player.PlayerController
+import com.lumen.player.plugin.PluginRepository
 
 class AppContainer(app: Application, imageLoader: ImageLoader) {
     val database = LumenDatabase.build(app)
     val preferencesStore = PreferencesStore(app)
+    val pluginRepository = PluginRepository(app)
     val mediaScanner = MediaScanner(app)
     val mediaFileManager = MediaFileManager(app)
     val onlineClient = OnlineMetadataClient()

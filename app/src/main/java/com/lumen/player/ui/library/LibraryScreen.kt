@@ -84,6 +84,9 @@ import com.lumen.player.domain.model.LibraryLayoutMode
 import com.lumen.player.domain.model.LibrarySortBy
 import com.lumen.player.domain.model.MediaItemModel
 import com.lumen.player.domain.model.PlaylistModel
+import com.lumen.player.plugin.InstalledPlugin
+import com.lumen.player.plugin.OnlineTopList
+import com.lumen.player.plugin.OnlineTrackItem
 import com.lumen.player.ui.components.LumenArtwork
 import com.lumen.player.ui.components.RefreshScanButton
 import com.lumen.player.ui.components.ScanFolderCard
@@ -97,6 +100,7 @@ import kotlin.math.abs
 
 enum class LibraryTab {
     SONGS,
+    DISCOVER,
     ALBUMS,
     ARTISTS,
     FOLDERS
@@ -135,6 +139,12 @@ fun LibraryScreen(
     onDeleteFolder: (folderName: String, folderPath: String, items: List<MediaItemModel>) -> Unit,
     onChangeLayout: (LibraryLayoutMode) -> Unit,
     onChangeSort: (LibrarySortBy, Boolean) -> Unit,
+    enabledPlugins: List<InstalledPlugin> = emptyList(),
+    onOpenPluginManager: () -> Unit = {},
+    onSearchOnline: suspend (String) -> List<OnlineTrackItem> = { emptyList() },
+    onFetchTopLists: suspend () -> List<OnlineTopList> = { emptyList() },
+    onFetchTopListDetail: suspend (OnlineTopList) -> List<OnlineTrackItem> = { emptyList() },
+    onPlayOnlineTrack: suspend (OnlineTrackItem, List<OnlineTrackItem>) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalLumenTokens.current
@@ -353,6 +363,7 @@ fun LibraryScreen(
                     val selected = tab == selectedTab
                     val tabLabel = when (tab) {
                         LibraryTab.SONGS -> strings.tabSongs
+                        LibraryTab.DISCOVER -> "发现"
                         LibraryTab.ALBUMS -> strings.tabAlbums
                         LibraryTab.ARTISTS -> strings.tabArtists
                         LibraryTab.FOLDERS -> strings.tabFolders
@@ -379,6 +390,15 @@ fun LibraryScreen(
 
         if (drillKind == null && selectedTab != LibraryTab.SONGS) {
             when (selectedTab) {
+                LibraryTab.DISCOVER -> OnlineDiscoverTab(
+                    enabledPlugins = enabledPlugins,
+                    bottomPadding = bottomContentPadding,
+                    onOpenPluginManager = onOpenPluginManager,
+                    onSearchOnline = onSearchOnline,
+                    onFetchTopLists = onFetchTopLists,
+                    onFetchTopListDetail = onFetchTopListDetail,
+                    onPlayOnlineTrack = onPlayOnlineTrack
+                )
                 LibraryTab.ALBUMS -> {
                     val groups = remember(filteredAndSorted) {
                         filteredAndSorted.groupBy { it.album }.entries.sortedBy { it.key.lowercase() }

@@ -93,6 +93,7 @@ import com.lumen.player.ui.library.LibraryScreen
 import com.lumen.player.ui.player.NowPlayingSheet
 import com.lumen.player.ui.playlist.PlaylistScreen
 import com.lumen.player.ui.settings.AboutScreen
+import com.lumen.player.ui.settings.PluginManagerScreen
 import com.lumen.player.ui.settings.SettingsScreen
 import com.lumen.player.ui.theme.LocalLumenTokens
 import com.lumen.player.ui.theme.LumenTheme
@@ -129,6 +130,7 @@ fun LumenRootScreen(
     val recentIds by container.mediaRepository.recentMediaIds.collectAsState(initial = emptyList())
     val mostPlayedIds by container.mediaRepository.mostPlayedIds.collectAsState(initial = emptyList())
     val playCountMap by container.mediaRepository.playCountMap.collectAsState(initial = emptyMap())
+    val installedPlugins by container.pluginRepository.plugins.collectAsState()
     val playlists by container.mediaRepository.playlists.collectAsState(initial = emptyList())
     val playbackState by container.playerController.uiState.collectAsState()
     val playerControllerInstance by container.playerController.playerFlow.collectAsState()
@@ -145,6 +147,7 @@ fun LumenRootScreen(
     }
     var showSettings by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showPluginManager by remember { mutableStateOf(false) }
     var startInLyricsMode by remember { mutableStateOf(false) }
     var startWithQueueOpen by remember { mutableStateOf(false) }
 
@@ -410,6 +413,31 @@ fun LumenRootScreen(
                                         },
                                         onChangeSort = { by, asc ->
                                             scope.launch { container.preferencesStore.setLibrarySort(by, asc) }
+                                        },
+                                        enabledPlugins = installedPlugins.filter { it.enabled },
+                                        onOpenPluginManager = { showPluginManager = true },
+                                        onSearchOnline = { q -> container.pluginRepository.searchAllEnabled(q) },
+                                        onFetchTopLists = { container.pluginRepository.fetchTopListsFromEnabled() },
+                                        onFetchTopListDetail = { chart -> container.pluginRepository.fetchTopListDetail(chart) },
+                                        onPlayOnlineTrack = { track, _ ->
+                                            try {
+                                                val (mediaItem, onlineLyric) = container.pluginRepository.resolveOnlineTrack(track)
+                                                if (onlineLyric != null && onlineLyric.rawLrc.isNotBlank()) {
+                                                    container.database.lyricsCacheDao().upsert(
+                                                        com.lumen.player.data.local.CachedLyricsEntity(
+                                                            mediaId = mediaItem.id,
+                                                            rawLrc = onlineLyric.rawLrc,
+                                                            translatedLrc = onlineLyric.translation,
+                                                            source = track.pluginName,
+                                                            offsetMs = 0L,
+                                                            updatedAt = System.currentTimeMillis()
+                                                        )
+                                                    )
+                                                }
+                                                container.playerController.playMedia(mediaItem, listOf(mediaItem))
+                                            } catch (t: Throwable) {
+                                                snackbarHostState.showSnackbar("在线播放失败：${t.message ?: "无法解析播放链接"}")
+                                            }
                                         }
                                     )
 
@@ -580,6 +608,8 @@ fun LumenRootScreen(
                         topSafePadding = cutoutSpec.safeTopDp,
                         onBack = { showSettings = false },
                         onOpenAbout = { showAbout = true },
+                        enabledPluginCount = installedPlugins.count { it.enabled },
+                        onOpenPluginManager = { showPluginManager = true },
                         onSelectLanguage = { lang -> scope.launch { container.preferencesStore.setAppLanguage(lang) } },
                         onSelectTheme = { style -> scope.launch { container.preferencesStore.setThemeStyle(style) } },
                         onSelectTrackSwitchAnim = { anim -> scope.launch { container.preferencesStore.setTrackSwitchAnim(anim) } },
@@ -638,6 +668,30 @@ fun LumenRootScreen(
                                 snackbarHostState.showSnackbar(strings.clearedCachesToast)
                             }
                         }
+                    )
+                }
+
+                // PLUGIN MANAGER OVERLAY
+                AnimatedVisibility(
+                    visible = showPluginManager,
+                    enter = slideInVertically { it / 6 } + fadeIn(),
+                    exit = slideOutVertically { it / 6 } + fadeOut()
+                ) {
+                    PluginManagerScreen(
+                        plugins = installedPlugins,
+                        manifestUrl = prefs.pluginManifestUrl,
+                        topSafePadding = cutoutSpec.safeTopDp,
+                        onBack = { showPluginManager = false },
+                        onSyncManifest = { url -> container.pluginRepository.syncFromServerManifest(url) },
+                        onSaveManifestUrl = { url ->
+                            scope.launch { container.preferencesStore.setPluginManifestUrl(url) }
+                        },
+                        onInstallFromUrl = { url -> container.pluginRepository.installFromUrl(url) },
+                        onInstallFromLocalUri = { uri -> container.pluginRepository.installFromLocalUri(uri) },
+                        onTogglePlugin = { id, en -> container.pluginRepository.setPluginEnabled(id, en) },
+                        onMovePlugin = { id, delta -> container.pluginRepository.movePluginPriority(id, delta) },
+                        onRemovePlugin = { id -> container.pluginRepository.removePlugin(id) },
+                        onShowMessage = { msg -> scope.launch { snackbarHostState.showSnackbar(msg) } }
                     )
                 }
 

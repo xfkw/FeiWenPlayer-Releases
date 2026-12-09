@@ -68,6 +68,8 @@ fun SettingsScreen(
     topSafePadding: Dp,
     onBack: () -> Unit,
     onOpenAbout: () -> Unit,
+    enabledPluginCount: Int = 0,
+    onOpenPluginManager: () -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeStyle) -> Unit,
     onSelectTrackSwitchAnim: (TrackSwitchAnimationStyle) -> Unit,
@@ -137,6 +139,31 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.fillMaxSize()
         ) {
+            // Audio Source Plugins Manager
+            item {
+                SectionCard(title = "音源与插件") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onOpenPluginManager)
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("音源与插件管理", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = "已启用 $enabledPluginCount 个插件 · 支持服务器同步与本地 .js",
+                                color = Color.White.copy(alpha = 0.56f),
+                                fontSize = 12.sp
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Color.White.copy(alpha = 0.6f))
+                    }
+                }
+            }
+
             // Language Selector (中文 / EN / 日本語 / 한국어)
             item {
                 SectionCard(title = strings.sectionLanguage) {

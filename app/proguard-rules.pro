@@ -43,6 +43,9 @@
 -keep class de.sciss.jump3r.** { *; }
 -dontwarn javax.sound.sampled.**
 
+# QuickJS Kotlin / CashApp
+-keep class app.cash.quickjs.** { *; }
+
 # OkHttp / Okio / Conscrypt optional platform refs
 -dontwarn okhttp3.**
 -dontwarn okio.**

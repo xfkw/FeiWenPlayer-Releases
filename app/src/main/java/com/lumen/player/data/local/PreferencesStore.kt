@@ -81,6 +81,7 @@ data class UserPreferences(
     val lyricsFontScale: Float = 1.0f,
     val githubRepoSlug: String = "xfkw/FeiWenPlayer-Releases",
     val customUpdateUrl: String = "https://v.exdnd.com/feiwen/version.json",
+    val pluginManifestUrl: String = "https://v.exdnd.com/feiwen/plugins.json",
     val skippedUpdateVersion: String = "",
     val videoListView: Boolean = false,
     val lastRootTab: String = "MUSIC",
@@ -130,6 +131,7 @@ class PreferencesStore(private val context: Context) {
         val LYRICS_FONT_SCALE = floatPreferencesKey("lyrics_font_scale")
         val SKIPPED_UPDATE_VERSION = stringPreferencesKey("skipped_update_version")
         val CUSTOM_UPDATE_URL = stringPreferencesKey("custom_update_url")
+        val PLUGIN_MANIFEST_URL = stringPreferencesKey("plugin_manifest_url")
         val VIDEO_LIST_VIEW = booleanPreferencesKey("video_list_view")
         val LAST_ROOT_TAB = stringPreferencesKey("last_root_tab")
         val LAST_MEDIA_ID = stringPreferencesKey("last_media_id")
@@ -199,6 +201,8 @@ class PreferencesStore(private val context: Context) {
             githubRepoSlug = "xfkw/FeiWenPlayer-Releases",
             customUpdateUrl = prefs[Keys.CUSTOM_UPDATE_URL]?.ifBlank { null }
                 ?: "https://v.exdnd.com/feiwen/version.json",
+            pluginManifestUrl = prefs[Keys.PLUGIN_MANIFEST_URL]?.ifBlank { null }
+                ?: "https://v.exdnd.com/feiwen/plugins.json",
             skippedUpdateVersion = prefs[Keys.SKIPPED_UPDATE_VERSION] ?: "",
             videoListView = prefs[Keys.VIDEO_LIST_VIEW] ?: false,
             lastRootTab = prefs[Keys.LAST_ROOT_TAB] ?: "MUSIC",
@@ -349,6 +353,10 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setCustomUpdateUrl(url: String) {
         context.dataStore.edit { it[Keys.CUSTOM_UPDATE_URL] = url.trim() }
+    }
+
+    suspend fun setPluginManifestUrl(url: String) {
+        context.dataStore.edit { it[Keys.PLUGIN_MANIFEST_URL] = url.trim() }
     }
 
     suspend fun setVideoListView(listView: Boolean) {
