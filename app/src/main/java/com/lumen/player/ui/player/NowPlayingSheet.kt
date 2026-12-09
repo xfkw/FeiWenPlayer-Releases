@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -807,16 +809,19 @@ fun NowPlayingSheet(
     }
 
     if (showQueueSheet) {
-        val upcomingIndexed = remember(state.queue, state.currentIndex) {
-            state.queue.mapIndexedNotNull { idx, qItem ->
-                if (idx == state.currentIndex) null else idx to qItem
-            }
-        }
         val modeBadge = when {
             state.repeatMode == RepeatMode.ONE -> "单曲循环"
             state.shuffleEnabled -> "随机播放中"
             state.repeatMode == RepeatMode.ALL -> "列表循环"
             else -> "顺序播放"
+        }
+        val listState = rememberLazyListState()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        LaunchedEffect(showQueueSheet, state.currentIndex) {
+            if (state.currentIndex in state.queue.indices) {
+                val centerOffsetPx = with(density) { 145.dp.roundToPx() }
+                listState.animateScrollToItem(state.currentIndex, scrollOffset = -centerOffsetPx)
+            }
         }
 
         ModalBottomSheet(
@@ -830,7 +835,20 @@ fun NowPlayingSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("${strings.playQueue} (${state.queue.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("${strings.playQueue} (${state.queue.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Color.White.copy(alpha = 0.09f))
+                                .padding(horizontal = 9.dp, vertical = 3.dp)
+                        ) {
+                            Text(modeBadge, color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp)
+                        }
+                    }
                     if (state.shuffleEnabled && state.originalQueueBackup.isNotEmpty()) {
                         TextButton(onClick = onUndoShuffle) {
                             Text("撤销打乱", color = tokens.accent, fontSize = 12.5.sp)
@@ -839,121 +857,115 @@ fun NowPlayingSheet(
                 }
                 Spacer(Modifier.height(10.dp))
 
-                // Pinned Current Track Highlight Card (Deduplicated from upcoming list below)
-                AnimatedContent(
-                    targetState = item,
-                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
-                    label = "pinnedQueueCurrent"
-                ) { pinned ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.09f))
-                            .border(0.8.dp, tokens.accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
-                            .padding(12.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            LumenArtwork(pinned.artworkUri, pinned.isVideo, cornerRadius = 10.dp, modifier = Modifier.size(48.dp))
-                            Spacer(Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("正在播放", color = tokens.accent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
-                                    Text("· $modeBadge", color = Color.White.copy(alpha = 0.6f), fontSize = 10.5.sp)
-                                }
-                                Text(pinned.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(pinned.artist, color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            IconButton(onClick = onTogglePlayPause) {
-                                Icon(
-                                    imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = null,
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        val qDur = state.durationMs.coerceAtLeast(1L)
-                        LinearProgressIndicator(
-                            progress = { (state.positionMs.toFloat() / qDur.toFloat()).coerceIn(0f, 1f) },
-                            color = tokens.accent,
-                            trackColor = Color.White.copy(alpha = 0.14f),
+                LazyColumn(
+                    state = listState,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 410.dp) // 自适应高度，随歌曲数量自然伸缩
+                ) {
+                    itemsIndexed(state.queue, key = { idx, q -> "${idx}_${q.id}" }) { idx, qItem ->
+                        val isCurrent = idx == state.currentIndex
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(3.dp)
-                                .clip(CircleShape)
-                        )
-                    }
-                }
-
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 10.dp),
-                    color = Color.White.copy(alpha = 0.08f)
-                )
-
-                if (upcomingIndexed.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(140.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(strings.queueNoMoreTracks, color = Color.White.copy(alpha = 0.52f), fontSize = 13.5.sp)
-                    }
-                } else {
-                    LazyColumn(modifier = Modifier.height(320.dp)) {
-                        itemsIndexed(upcomingIndexed, key = { _, pair -> pair.second.id }) { posInUpcoming, (realIdx, qItem) ->
+                                .padding(vertical = 2.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (isCurrent) tokens.accent.copy(alpha = 0.14f) else Color.Transparent)
+                                .then(
+                                    if (isCurrent) {
+                                        Modifier.border(0.9.dp, tokens.accent.copy(alpha = 0.44f), RoundedCornerShape(14.dp))
+                                    } else Modifier
+                                )
+                                .clickable {
+                                    if (isCurrent) {
+                                        onTogglePlayPause()
+                                    } else {
+                                        onPlayQueueIndex(idx)
+                                    }
+                                }
+                                .padding(
+                                    start = if (isCurrent) 10.dp else 10.dp,
+                                    end = 8.dp,
+                                    top = if (isCurrent) 11.dp else 9.dp,
+                                    bottom = if (isCurrent) 8.dp else 9.dp
+                                )
+                        ) {
                             Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { onPlayQueueIndex(realIdx) }
-                                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                LumenArtwork(qItem.artworkUri, qItem.isVideo, cornerRadius = 8.dp, modifier = Modifier.size(42.dp))
+                                if (isCurrent) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(3.5.dp)
+                                            .height(34.dp)
+                                            .clip(CircleShape)
+                                            .background(tokens.accent)
+                                    )
+                                    Spacer(Modifier.width(9.dp))
+                                }
+                                LumenArtwork(qItem.artworkUri, qItem.isVideo, cornerRadius = 8.dp, modifier = Modifier.size(if (isCurrent) 46.dp else 40.dp))
                                 Spacer(Modifier.width(12.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = qItem.title,
-                                        color = Color.White,
-                                        fontSize = 14.sp,
-                                        fontWeight = FontWeight.Medium,
+                                        color = if (isCurrent) tokens.accent else Color.White,
+                                        fontSize = if (isCurrent) 15.sp else 14.sp,
+                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = "${qItem.artist} · ${qItem.formatBadge}",
-                                        color = Color.White.copy(alpha = 0.55f),
+                                        color = Color.White.copy(alpha = if (isCurrent) 0.74f else 0.55f),
                                         fontSize = 11.5.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
+                                if (isCurrent) {
+                                    WaveformIndicator(isPlaying = state.isPlaying, color = tokens.accent)
+                                    Spacer(Modifier.width(4.dp))
+                                }
                                 if (!state.shuffleEnabled) {
-                                    if (posInUpcoming > 0) {
+                                    if (idx > 0) {
                                         IconButton(
-                                            onClick = { onMoveQueueItem(realIdx, upcomingIndexed[posInUpcoming - 1].first) },
+                                            onClick = { onMoveQueueItem(idx, idx - 1) },
                                             modifier = Modifier.size(28.dp)
                                         ) {
-                                            Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = Color.White.copy(alpha = 0.52f), modifier = Modifier.size(16.dp))
                                         }
                                     }
-                                    if (posInUpcoming < upcomingIndexed.lastIndex) {
+                                    if (idx < state.queue.lastIndex) {
                                         IconButton(
-                                            onClick = { onMoveQueueItem(realIdx, upcomingIndexed[posInUpcoming + 1].first) },
+                                            onClick = { onMoveQueueItem(idx, idx + 1) },
                                             modifier = Modifier.size(28.dp)
                                         ) {
-                                            Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(16.dp))
+                                            Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = Color.White.copy(alpha = 0.52f), modifier = Modifier.size(16.dp))
                                         }
                                     }
                                 }
-                                IconButton(
-                                    onClick = { onRemoveQueueItem(realIdx) },
-                                    modifier = Modifier.size(28.dp)
-                                ) {
-                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(16.dp))
+                                if (state.queue.size > 1) {
+                                    IconButton(
+                                        onClick = { onRemoveQueueItem(idx) },
+                                        modifier = Modifier.size(28.dp)
+                                    ) {
+                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(16.dp))
+                                    }
                                 }
+                            }
+                            if (isCurrent) {
+                                Spacer(Modifier.height(7.dp))
+                                val qDur = state.durationMs.coerceAtLeast(1L)
+                                LinearProgressIndicator(
+                                    progress = { (state.positionMs.toFloat() / qDur.toFloat()).coerceIn(0f, 1f) },
+                                    color = tokens.accent,
+                                    trackColor = Color.White.copy(alpha = 0.14f),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(2.dp)
+                                        .clip(CircleShape)
+                                )
                             }
                         }
                     }
