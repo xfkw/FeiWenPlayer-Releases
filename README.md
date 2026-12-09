@@ -1,33 +1,111 @@
+<div align="center">
+
 # 飞文 · FeiWen
 
-> 一款极简、高效、高颜值且支持全格式本地音视频的 Android 播放器（Kotlin + Jetpack Compose + Media3 + Jellyfin FFmpeg）。内置 **简体中文 / English / 日本語 / 한국어** 四语切换。
+**一个好看、好用、没有广告的本地音乐 + 视频播放器**
 
-## 下载与更新
+把手机与车机里的歌和视频，用最舒服的方式放出来。
 
-- 公开正式发布页：[xfkw/FeiWenPlayer-Releases](https://github.com/xfkw/FeiWenPlayer-Releases/releases)（本仓库为私有源码库）
-- 支持启动静默检测新版本（支持“跳过此版本”，直到下个版本再提醒）及在 App 内 **设置 → 关于与在线更新** 手动检查并校验证书后下载安装。
-- 作者：叮咚哥（[@xfkw](https://github.com/xfkw)）
+[![下载最新版](https://img.shields.io/github/v/release/xfkw/FeiWenPlayer-Releases?label=%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88&style=for-the-badge&color=ff2d55)](https://github.com/xfkw/FeiWenPlayer-Releases/releases/latest)
 
-## 核心特性
+![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
+![Size](https://img.shields.io/badge/%E5%AE%89%E8%A3%85%E5%8C%85-%E7%BA%A6%2010%20MB-blue?style=flat-square)
+![No Ads](https://img.shields.io/badge/%E6%97%A0%E5%B9%BF%E5%91%8A-%E6%97%A0%E9%9C%80%E7%99%BB%E5%BD%95-orange?style=flat-square)
+![Languages](https://img.shields.io/badge/%E4%B8%AD%20%7C%20EN%20%7C%20%E6%97%A5%20%7C%20%ED%95%9C-4%20%E7%A7%8D%E8%AF%AD%E8%A8%80-purple?style=flat-square)
 
-- **极简随身听美学 × 不遮挡当前播放显示**：
-  - **44dp 极简单行无缝窄条**：在底栏上方无缝嵌入，不遮挡歌单与列表；包含封面/视频微标、滚动标题、视频快捷直达按钮、**环形进度与播放/暂停融合按钮**及下一首按钮。
-  - **对称自适应顶部灵动胶囊**：自动读取 `displayCutout.boundingRects` 包裹居中挖孔，支持展开悬浮控制卡、左右滑切歌与**应用外全局悬浮胶囊**。
-- **专属车机驾驶舱模式（支持两套布局 + 6 套配色）**：
-  - **两套布局**：**流光双栏**（全屏极光 + 景深歌词 + 旋转黑胶）与 **黑曜石夜驾**（低眩光暗底 + 底部全宽控制栏），可在设置或车机顶栏一键切换。
-  - **6 套配色**：跟随封面极光 / 冰川极光蓝 / 黑曜石琥珀金 / 森境翡翠青 / 赛道赤焰红 / 纯境液态银。
-  - **手势与动效**：左右滑动切歌、上下滑动调节媒体音量；底部融入背景的实时 FFT 音频频谱律动（使用 `RECORD_AUDIO` 权限仅读取播放器自身音频会话频谱，不录制外部环境音）。
-  - **手机横屏防误触**：手机横屏保持手机端界面，仅在车机/大屏平板下启用车机布局（也可在设置中强制切换）。
-- **影院级本地视频播放与手势**：
-  - 基于 AndroidX Media3 + `org.jellyfin.media3:media3-ffmpeg-decoder`，覆盖主流及冷门本地音视频格式；支持三分区竖向滑动（调亮度 / 调音量 / 切视频）、双击快进快退、长按 2.0x 倍速、画中画（PiP）与后台纯音频听。
-- **5 套视觉主题与 4 国语言**：
-  - 支持 **经典随身听 / 液态玻璃 / 动态暖调 / 云母高光 / 电光霓虹**，以及 **简体中文 / English / 日本語 / 한국어** 即时切换。
-- **第三方开源组件与元数据声明**：
-  - 音视频解码使用 AndroidX Media3（Apache-2.0）及 Jellyfin Media3 FFmpeg Decoder / FFmpeg（LGPL-2.1+，详见 `THIRD_PARTY_NOTICES.md`）。
-  - 在线歌词与封面补全使用开放接口 **LRCLIB** 与公开 **iTunes Search API**，可在设置内关闭。
+</div>
 
-## 构建与安全校验
+---
 
-- 环境要求：JDK 17 + Android SDK 34（minSdk 29 / Android 10+）
-- 官方 Release 签名证书 SHA-256 指纹：
-  `6C02809A63E016898D82789726C7EAB440D826EE53093B664E4D47B71F8BE2AF`
+## 为什么选飞文？
+
+- 🎧 **一个 App 管音乐和视频**：歌曲、MV、录屏、下载的视频都在一处。
+- 🚗 **专属车机驾驶舱模式**：横屏车机大屏自动启用，手机横屏不误触；内置 **流光双栏 / 黑曜石夜驾** 2 套布局 + **6 套车机配色**，支持左右滑切歌、上下滑调音量、旋转黑胶封面与底部实时音频频谱。
+- 🚫 **干净**：没有广告、没有开屏、不用注册登录，打开就能听。
+- 🪶 **轻巧**：安装包约 10 MB，内置 FFmpeg 解码，主流与冷门格式都能直接播。
+- 🎨 **高颜值**：5 套完整主题、动态流光背景、黑胶唱片和 3D 封面墙。
+- 🔒 **安全**：官方签名 + 防篡改校验，支持启动静默检测更新（可跳过指定版本），App 内更新自动核对签名。
+
+---
+
+## 🎵 听歌：好看，也够专业
+
+**几乎什么格式都能放**
+`FLAC` `APE` `ALAC` `WAV` `DSF` `OPUS` `WMA` `M4A` `MP3` …… 无损发烧格式不用转码，直接播放。
+
+**歌词与封面自动补全**
+- 本地无 `.lrc` 时，自动从开放歌词库 **LRCLIB** 匹配逐行滚动歌词，支持手动搜索与时间轴微调
+- 缺少内嵌封面时，通过公开 **iTunes Search API** 自动补全高清专辑图（均可在设置内关闭）
+
+**车机模式专属体验**
+- **两套布局一键切换**：**流光双栏**（全屏极光 + 景深歌词 + 旋转黑胶）与 **黑曜石夜驾**（低眩光夜驾模式 + 底部全宽控制栏）
+- **6 套配色方案**：跟随封面极光 / 冰川极光蓝 / 黑曜石琥珀金 / 森境翡翠青 / 赛道赤焰红 / 纯境液态银
+- **全屏盲操手势**：左右滑动切歌、上下滑动调节媒体音量；底部融入背景的丝绸光浪随音乐实时起伏
+
+---
+
+## 🎬 看视频：影院级本地播放
+
+**格式通吃**：`MP4` `MKV` `MOV` `WebM` `AVI` `RMVB` 都能打开，支持切换音轨和字幕。
+
+| 手势操作 | 效果 |
+|---|---|
+| 左侧上下滑 | 调亮度 |
+| 右侧上下滑 | 调音量 |
+| **中间上下滑** | **切换上一个 / 下一个视频** |
+| 双击左 / 右 | 快退 / 快进 10 秒 |
+| 双击中间 | 暂停 / 播放 |
+| 长按 | 临时 2 倍速，松手恢复 |
+
+支持横竖屏切换、防误触锁屏、画面比例切换（适应 / 铺满 / 拉伸）、**画中画小窗**与**一键转后台只听声音**。
+
+---
+
+## 🎨 5 套主题 & 4 种语言
+
+| 主题 | 风格 |
+|---|---|
+| **经典随身听** | 纯黑底 + 玫瑰红，极简随身听质感 |
+| **液态玻璃** | 半透明折射毛玻璃质感 |
+| **动态暖调** | 温暖琥珀色，圆润波浪几何 |
+| **云母高光** | 磨砂云母与细腻高光描边 |
+| **电光霓虹** | 高对比深黑 + 电光青律动 |
+
+支持 **简体中文 · English · 日本語 · 한국어** 设置内即时切换，无需重启。
+
+---
+
+## 📱 兼容性与权限说明
+
+- **系统**：Android 10 及以上（arm64-v8a / armeabi-v7a）
+- **媒体读取权限**（`READ_MEDIA_AUDIO` / `READ_MEDIA_VIDEO` / `READ_EXTERNAL_STORAGE`）：仅用于扫描和管理本地音视频文件。
+- **音频频谱权限**（`RECORD_AUDIO`）：仅在车机模式下通过 Android 系统 `Visualizer` 读取**播放器自身音频会话的 FFT 频谱**来驱动底部律动波浪，**不会录制、保存或上传任何麦克风环境音**；拒绝该权限仍可正常播放并降级为平滑动画。
+- **悬浮窗权限**（`SYSTEM_ALERT_WINDOW`）：仅在主动开启「桌面悬浮胶囊」时需要。
+- **联网说明**：仅用于检查版本更新、LRCLIB 歌词匹配与 iTunes 公开封面搜索，歌词与封面补全可在设置里关闭。
+
+---
+
+## 📜 开源组件与合规声明
+
+- 本应用使用 **AndroidX Media3**（Apache-2.0）、**Jellyfin Media3 FFmpeg Decoder / FFmpeg**（[LGPL-2.1+](https://github.com/jellyfin/jellyfin-androidx-media)）、Coil、OkHttp、Room 等开源组件，详见 [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md)。
+- 在线歌词与封面数据来自第三方公开服务（LRCLIB / iTunes Search API），版权归原权利人所有，仅限个人本地管理与展示使用。
+
+---
+
+## ⬇️ 下载与官方签名校验
+
+1. 打开 **[Releases 最新版本](https://github.com/xfkw/FeiWenPlayer-Releases/releases/latest)** 下载 `FeiWen-v*-android-release.apk`。
+2. 之后有新版本时，App 启动会静默检测（支持“跳过此版本”，直到下个新版本再提醒），也可在 **设置 → 关于与在线更新** 直接下载安装。
+
+官方签名证书 SHA-256 指纹：
+```
+6C02809A63E016898D82789726C7EAB440D826EE53093B664E4D47B71F8BE2AF
+```
+
+---
+
+<div align="center">
+
+**作者：叮咚哥**
+
+</div>
