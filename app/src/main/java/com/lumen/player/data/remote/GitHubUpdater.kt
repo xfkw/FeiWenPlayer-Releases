@@ -9,8 +9,9 @@ import androidx.core.content.FileProvider
 import com.lumen.player.BuildConfig
 import com.lumen.player.security.AppIntegrityGuard
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -46,13 +47,17 @@ data class CustomServerReleaseManifest(
 )
 
 sealed interface UpdateCheckResult {
-    data class UpToDate(val currentVersion: String) : UpdateCheckResult
+    data class UpToDate(
+        val currentVersion: String,
+        val sourceInfo: String = ""
+    ) : UpdateCheckResult
     data class UpdateAvailable(
         val latestVersion: String,
         val releaseNotes: String,
         val htmlUrl: String,
         val apkDownloadUrl: String?,
-        val apkSizeBytes: Long
+        val apkSizeBytes: Long,
+        val sourceInfo: String = ""
     ) : UpdateCheckResult
     data class Error(val message: String) : UpdateCheckResult
 }
@@ -75,8 +80,8 @@ class GitHubUpdater(private val context: Context) {
     }
 
     /**
-     * Checks both GitHub Releases and optional [customServerUrl] concurrently.
-     * Whichever source is reachable and returns valid release metadata is used ("哪个可访问就用哪个").
+     * Races GitHub Releases and [customServerUrl] concurrently and picks whichever valid source
+     * responds with the lowest latency ("哪个延迟低就用哪个").
      */
     suspend fun checkLatestRelease(
         repoSlug: String,
@@ -87,20 +92,44 @@ class GitHubUpdater(private val context: Context) {
             return@withContext checkGitHubOnly(repoSlug)
         }
 
-        coroutineScope {
-            val ghDeferred = async { checkGitHubOnly(repoSlug) }
-            val customDeferred = async { checkCustomServer(cleanCustom) }
+        val customHost = runCatching { Uri.parse(cleanCustom).host }.getOrNull().orEmpty().ifBlank { "备用服务器" }
 
-            val ghRes = ghDeferred.await()
-            if (ghRes is UpdateCheckResult.UpdateAvailable || ghRes is UpdateCheckResult.UpToDate) {
-                return@coroutineScope ghRes
+        coroutineScope {
+            val channel = Channel<UpdateCheckResult>(capacity = 2)
+
+            val ghJob = launch {
+                val startNs = System.nanoTime()
+                val res = checkGitHubOnly(repoSlug)
+                val ms = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1L)
+                channel.send(tagSource(res, "GitHub · ${ms}ms"))
             }
-            val customRes = customDeferred.await()
-            if (customRes is UpdateCheckResult.UpdateAvailable || customRes is UpdateCheckResult.UpToDate) {
-                return@coroutineScope customRes
+
+            val customJob = launch {
+                val startNs = System.nanoTime()
+                val res = checkCustomServer(cleanCustom)
+                val ms = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1L)
+                channel.send(tagSource(res, "$customHost · ${ms}ms"))
             }
-            customRes as? UpdateCheckResult.Error ?: ghRes
+
+            val first = channel.receive()
+            if (first is UpdateCheckResult.UpdateAvailable || first is UpdateCheckResult.UpToDate) {
+                ghJob.cancel()
+                customJob.cancel()
+                return@coroutineScope first
+            }
+
+            val second = channel.receive()
+            if (second is UpdateCheckResult.UpdateAvailable || second is UpdateCheckResult.UpToDate) {
+                return@coroutineScope second
+            }
+            second
         }
+    }
+
+    private fun tagSource(result: UpdateCheckResult, sourceInfo: String): UpdateCheckResult = when (result) {
+        is UpdateCheckResult.UpToDate -> result.copy(sourceInfo = sourceInfo)
+        is UpdateCheckResult.UpdateAvailable -> result.copy(sourceInfo = sourceInfo)
+        is UpdateCheckResult.Error -> result
     }
 
     private fun checkCustomServer(manifestUrl: String): UpdateCheckResult {

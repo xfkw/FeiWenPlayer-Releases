@@ -67,7 +67,7 @@ data class UserPreferences(
     val showLyricsTranslation: Boolean = true,
     val lyricsFontScale: Float = 1.0f,
     val githubRepoSlug: String = "xfkw/FeiWenPlayer-Releases",
-    val customUpdateUrl: String = "",
+    val customUpdateUrl: String = "https://v.exdnd.com/feiwen/version.json",
     val skippedUpdateVersion: String = "",
     val videoListView: Boolean = false,
     val lastRootTab: String = "MUSIC",
@@ -166,7 +166,8 @@ class PreferencesStore(private val context: Context) {
             showLyricsTranslation = prefs[Keys.SHOW_TRANSLATION] ?: true,
             lyricsFontScale = prefs[Keys.LYRICS_FONT_SCALE] ?: 1.0f,
             githubRepoSlug = "xfkw/FeiWenPlayer-Releases",
-            customUpdateUrl = prefs[Keys.CUSTOM_UPDATE_URL] ?: "",
+            customUpdateUrl = prefs[Keys.CUSTOM_UPDATE_URL]?.ifBlank { null }
+                ?: "https://v.exdnd.com/feiwen/version.json",
             skippedUpdateVersion = prefs[Keys.SKIPPED_UPDATE_VERSION] ?: "",
             videoListView = prefs[Keys.VIDEO_LIST_VIEW] ?: false,
             lastRootTab = prefs[Keys.LAST_ROOT_TAB] ?: "MUSIC",

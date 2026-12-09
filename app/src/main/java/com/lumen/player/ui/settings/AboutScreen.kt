@@ -264,7 +264,8 @@ fun AboutScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("${strings.upToDatePrefix} v${result.currentVersion}", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                val via = if (result.sourceInfo.isNotBlank()) " (${result.sourceInfo})" else ""
+                                Text("${strings.upToDatePrefix} v${result.currentVersion}$via", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         }
 
@@ -273,7 +274,8 @@ fun AboutScreen(
                         }
 
                         is UpdateCheckResult.UpdateAvailable -> {
-                            Text("${strings.newVersionFound}: ${result.latestVersion}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            val via = if (result.sourceInfo.isNotBlank()) " · ${result.sourceInfo}" else ""
+                            Text("${strings.newVersionFound}: ${result.latestVersion}$via", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(6.dp))
                             Text(result.releaseNotes, color = Color.White.copy(alpha = 0.72f), fontSize = 12.5.sp)
                             Spacer(Modifier.height(12.dp))
