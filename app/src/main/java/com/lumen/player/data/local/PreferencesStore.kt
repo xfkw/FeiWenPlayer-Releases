@@ -30,6 +30,11 @@ enum class CarCockpitStyle(val labelZh: String) {
     PORSCHE_OBSIDIAN("黑曜石夜驾")
 }
 
+enum class TrackSwitchAnimationStyle {
+    DIRECTIONAL_SLIDE,
+    COVER_FLOW_3D
+}
+
 enum class CarColorPalette(
     val labelZh: String,
     val primaryHex: Long,
@@ -49,6 +54,7 @@ data class UserPreferences(
     val carUiMode: CarUiMode = CarUiMode.AUTO,
     val carCockpitStyle: CarCockpitStyle = CarCockpitStyle.SU7_TESLA_SPLIT,
     val carColorPalette: CarColorPalette = CarColorPalette.ALBUM_ADAPTIVE,
+    val trackSwitchAnim: TrackSwitchAnimationStyle = TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE,
     val carSteerChannelKeys: Boolean = false,
     val hideStatusBar: Boolean = true,
     val showMiniPlayerBar: Boolean = true,
@@ -91,6 +97,7 @@ class PreferencesStore(private val context: Context) {
         val CAR_UI_MODE = stringPreferencesKey("car_ui_mode")
         val CAR_COCKPIT_STYLE = stringPreferencesKey("car_cockpit_style")
         val CAR_COLOR_PALETTE = stringPreferencesKey("car_color_palette")
+        val TRACK_SWITCH_ANIM = stringPreferencesKey("track_switch_anim")
         val CAR_STEER_CHANNEL_KEYS = booleanPreferencesKey("car_steer_channel_keys")
         val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
         val SHOW_MINI_PLAYER_BAR = booleanPreferencesKey("show_mini_player_bar")
@@ -137,6 +144,8 @@ class PreferencesStore(private val context: Context) {
             ?: CarCockpitStyle.SU7_TESLA_SPLIT
         val carPalette = CarColorPalette.entries.firstOrNull { it.name == prefs[Keys.CAR_COLOR_PALETTE] }
             ?: CarColorPalette.ALBUM_ADAPTIVE
+        val trackSwitchAnim = TrackSwitchAnimationStyle.entries.firstOrNull { it.name == prefs[Keys.TRACK_SWITCH_ANIM] }
+            ?: TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE
         val repeatMode = RepeatMode.entries.firstOrNull { it.name == prefs[Keys.REPEAT_MODE] }
             ?: RepeatMode.ALL
         val queueIdsRaw = prefs[Keys.LAST_QUEUE_IDS].orEmpty()
@@ -148,6 +157,7 @@ class PreferencesStore(private val context: Context) {
             carUiMode = carMode,
             carCockpitStyle = cockpitStyle,
             carColorPalette = carPalette,
+            trackSwitchAnim = trackSwitchAnim,
             carSteerChannelKeys = prefs[Keys.CAR_STEER_CHANNEL_KEYS] ?: false,
             hideStatusBar = prefs[Keys.HIDE_STATUS_BAR] ?: true,
             showMiniPlayerBar = prefs[Keys.SHOW_MINI_PLAYER_BAR] ?: true,
@@ -202,6 +212,10 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setCarColorPalette(palette: CarColorPalette) {
         context.dataStore.edit { it[Keys.CAR_COLOR_PALETTE] = palette.name }
+    }
+
+    suspend fun setTrackSwitchAnim(style: TrackSwitchAnimationStyle) {
+        context.dataStore.edit { it[Keys.TRACK_SWITCH_ANIM] = style.name }
     }
 
     suspend fun setCarSteerChannelKeys(enabled: Boolean) {

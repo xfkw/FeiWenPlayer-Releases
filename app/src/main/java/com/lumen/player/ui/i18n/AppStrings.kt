@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.lumen.player.data.local.CarCockpitStyle
 import com.lumen.player.data.local.CarColorPalette
+import com.lumen.player.data.local.TrackSwitchAnimationStyle
 import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.domain.model.LibraryLayoutMode
 import com.lumen.player.domain.model.LibrarySortBy
@@ -459,6 +460,29 @@ data class AppStrings(
             "音楽" -> "このバージョンをスキップ"
             else -> "이 버전 건너뛰기"
         }
+
+    val trackSwitchAnimTitle: String
+        get() = when (tabMusic) {
+            "音乐" -> "切歌封面动效（2套可选）"
+            "Music" -> "Track Switch Animation (2 Styles)"
+            "音楽" -> "曲切り替えアニメーション (2種)"
+            else -> "곡 전환 애니메이션 (2종)"
+        }
+
+    fun trackSwitchAnimName(style: TrackSwitchAnimationStyle): String = when (style) {
+        TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE -> when (tabMusic) {
+            "音乐" -> "方向 3D 滑切"
+            "Music" -> "Directional 3D Slide"
+            "音楽" -> "方向 3D スライド"
+            else -> "방향 3D 슬라이드"
+        }
+        TrackSwitchAnimationStyle.COVER_FLOW_3D -> when (tabMusic) {
+            "音乐" -> "经典 3D 唱片流"
+            "Music" -> "Classic 3D Flow"
+            "音楽" -> "クラシック 3D フロー"
+            else -> "클래식 3D 플로우"
+        }
+    }
 
     val aboutComplianceNotice: String
         get() = when (tabMusic) {

@@ -562,6 +562,7 @@ fun LumenRootScreen(
                         onOpenAbout = { showAbout = true },
                         onSelectLanguage = { lang -> scope.launch { container.preferencesStore.setAppLanguage(lang) } },
                         onSelectTheme = { style -> scope.launch { container.preferencesStore.setThemeStyle(style) } },
+                        onSelectTrackSwitchAnim = { anim -> scope.launch { container.preferencesStore.setTrackSwitchAnim(anim) } },
                         onSelectCarUiMode = { mode -> scope.launch { container.preferencesStore.setCarUiMode(mode) } },
                         onSelectCarCockpitStyle = { style -> scope.launch { container.preferencesStore.setCarCockpitStyle(style) } },
                         onSelectCarColorPalette = { palette -> scope.launch { container.preferencesStore.setCarColorPalette(palette) } },
@@ -685,6 +686,7 @@ fun LumenRootScreen(
                         startInLyricsMode = startInLyricsMode,
                         startWithQueueOpen = startWithQueueOpen,
                         useVinylMode = prefs.useVinylMode,
+                        trackSwitchAnim = prefs.trackSwitchAnim,
                         playCount = playbackState.currentItem?.id?.let { playCountMap[it] } ?: 0,
                         topSafePadding = cutoutSpec.safeTopDp + 4.dp,
                         onCollapse = {

@@ -53,6 +53,7 @@ import com.lumen.player.BuildConfig
 import com.lumen.player.data.local.CarCockpitStyle
 import com.lumen.player.data.local.CarColorPalette
 import com.lumen.player.data.local.CarUiMode
+import com.lumen.player.data.local.TrackSwitchAnimationStyle
 import com.lumen.player.data.local.UserPreferences
 import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.ui.components.bouncyClickable
@@ -68,6 +69,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeStyle) -> Unit,
+    onSelectTrackSwitchAnim: (TrackSwitchAnimationStyle) -> Unit,
     onSelectCarUiMode: (CarUiMode) -> Unit,
     onSelectCarCockpitStyle: (CarCockpitStyle) -> Unit,
     onSelectCarColorPalette: (CarColorPalette) -> Unit,
@@ -198,6 +200,33 @@ fun SettingsScreen(
                                 if (selected) {
                                     Text(strings.currentBadge, color = tokens.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Text(strings.trackSwitchAnimTitle, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        TrackSwitchAnimationStyle.entries.forEach { animStyle ->
+                            val selected = animStyle == prefs.trackSwitchAnim
+                            Box(
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .bouncyClickable { onSelectTrackSwitchAnim(animStyle) }
+                                    .padding(horizontal = 14.dp, vertical = 7.dp)
+                            ) {
+                                Text(
+                                    text = strings.trackSwitchAnimName(animStyle),
+                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
+                                    fontSize = 12.5.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                )
                             }
                         }
                     }

@@ -10,6 +10,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -91,6 +95,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lumen.player.data.local.TrackSwitchAnimationStyle
 import com.lumen.player.domain.model.LyricCandidate
 import com.lumen.player.domain.model.RepeatMode
 import com.lumen.player.player.PlaybackUiState
@@ -113,6 +118,7 @@ fun NowPlayingSheet(
     startInLyricsMode: Boolean,
     startWithQueueOpen: Boolean,
     useVinylMode: Boolean,
+    trackSwitchAnim: TrackSwitchAnimationStyle = TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE,
     playCount: Int,
     topSafePadding: Dp,
     onCollapse: () -> Unit,
@@ -142,6 +148,22 @@ fun NowPlayingSheet(
     var showInfoAndLyricsSheet by remember { mutableStateOf(false) }
     var showTimerEqSheet by remember { mutableStateOf(false) }
     var dragDownOffset by remember { mutableFloatStateOf(0f) }
+
+    var prevIndex by remember { mutableStateOf(state.currentIndex) }
+    var switchDirection by remember { mutableStateOf(1) }
+    LaunchedEffect(state.currentIndex) {
+        if (state.currentIndex != prevIndex) {
+            switchDirection = if (state.currentIndex > prevIndex || (prevIndex > 2 && state.currentIndex == 0)) 1 else -1
+            prevIndex = state.currentIndex
+        }
+    }
+
+    val prevItem = if (state.queue.size > 1) {
+        state.queue.getOrNull(if (state.currentIndex > 0) state.currentIndex - 1 else state.queue.lastIndex)
+    } else null
+    val nextItem = if (state.queue.size > 1) {
+        state.queue.getOrNull(if (state.currentIndex < state.queue.lastIndex) state.currentIndex + 1 else 0)
+    } else null
 
     Box(
         modifier = Modifier
@@ -315,10 +337,31 @@ fun NowPlayingSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         AnimatedContent(
-                            targetState = isLyricsMode,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            targetState = Triple(isLyricsMode, if (isLyricsMode) "" else item.id, useVinylMode),
+                            transitionSpec = {
+                                val lyricsChanged = targetState.first != initialState.first
+                                if (lyricsChanged) {
+                                    fadeIn(tween(240)) togetherWith fadeOut(tween(200))
+                                } else {
+                                    val dir = if (switchDirection >= 0) 1 else -1
+                                    (slideInHorizontally(
+                                        animationSpec = spring(dampingRatio = 0.82f, stiffness = 340f),
+                                        initialOffsetX = { w -> dir * (w / 2) }
+                                    ) + scaleIn(
+                                        initialScale = 0.86f,
+                                        animationSpec = tween(260)
+                                    ) + fadeIn(tween(240))) togetherWith
+                                        (slideOutHorizontally(
+                                            animationSpec = tween(220),
+                                            targetOffsetX = { w -> -dir * (w / 2) }
+                                        ) + scaleOut(
+                                            targetScale = 0.86f,
+                                            animationSpec = tween(220)
+                                        ) + fadeOut(tween(180)))
+                                }
+                            },
                             label = "coverOrLyrics"
-                        ) { lyricsActive ->
+                        ) { (lyricsActive, _, vinylActive) ->
                             if (lyricsActive) {
                                 SyncedLyricsView(
                                     lyricsDoc = state.lyricsDoc,
@@ -331,17 +374,24 @@ fun NowPlayingSheet(
                                     onLineClick = onSeekTo,
                                     onOpenManualSearch = { showInfoAndLyricsSheet = true }
                                 )
-                            } else if (useVinylMode) {
+                            } else if (vinylActive) {
                                 VinylStageCard(
                                     artworkUri = item.artworkUri,
                                     isVideo = item.isVideo,
                                     isPlaying = state.isPlaying,
                                     ambientColor = state.fluidPalette.accent,
+                                    showCoverFlow = trackSwitchAnim == TrackSwitchAnimationStyle.COVER_FLOW_3D,
+                                    prevArtworkUri = prevItem?.artworkUri,
+                                    prevIsVideo = prevItem?.isVideo ?: false,
+                                    nextArtworkUri = nextItem?.artworkUri,
+                                    nextIsVideo = nextItem?.isVideo ?: false,
                                     onSwipeNext = {
+                                        switchDirection = 1
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onNext()
                                     },
                                     onSwipePrev = {
+                                        switchDirection = -1
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onPrev()
                                     }
@@ -353,11 +403,18 @@ fun NowPlayingSheet(
                                     isPlaying = state.isPlaying,
                                     ambientColor = state.fluidPalette.accent,
                                     useHaloRing = tokens.useHaloRing,
+                                    showCoverFlow = trackSwitchAnim == TrackSwitchAnimationStyle.COVER_FLOW_3D,
+                                    prevArtworkUri = prevItem?.artworkUri,
+                                    prevIsVideo = prevItem?.isVideo ?: false,
+                                    nextArtworkUri = nextItem?.artworkUri,
+                                    nextIsVideo = nextItem?.isVideo ?: false,
                                     onSwipeNext = {
+                                        switchDirection = 1
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onNext()
                                     },
                                     onSwipePrev = {
+                                        switchDirection = -1
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onPrev()
                                     }
@@ -809,6 +866,11 @@ private fun CoverStageCard(
     isPlaying: Boolean,
     ambientColor: Color,
     useHaloRing: Boolean,
+    showCoverFlow: Boolean,
+    prevArtworkUri: String?,
+    prevIsVideo: Boolean,
+    nextArtworkUri: String?,
+    nextIsVideo: Boolean,
     onSwipeNext: () -> Unit,
     onSwipePrev: () -> Unit
 ) {
@@ -818,10 +880,17 @@ private fun CoverStageCard(
         label = "coverBreath"
     )
     var dragX by remember { mutableFloatStateOf(0f) }
+    val smoothDragX by animateFloatAsState(
+        targetValue = dragX,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f),
+        label = "coverSpringDrag"
+    )
+    val dragProgress = (smoothDragX / 220f).coerceIn(-1f, 1f)
 
     Box(
         modifier = Modifier
-            .size(312.dp)
+            .fillMaxWidth()
+            .height(312.dp)
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragX = 0f },
@@ -835,6 +904,43 @@ private fun CoverStageCard(
             },
         contentAlignment = Alignment.Center
     ) {
+        if (showCoverFlow) {
+            LumenArtwork(
+                artworkUri = prevArtworkUri,
+                isVideo = prevIsVideo,
+                cornerRadius = 18.dp,
+                modifier = Modifier
+                    .size(210.dp)
+                    .graphicsLayer {
+                        val p = dragProgress.coerceAtLeast(0f)
+                        translationX = -178.dp.toPx() + smoothDragX * 0.65f
+                        rotationY = 30f * (1f - p * 0.7f)
+                        scaleX = 0.72f + p * 0.2f
+                        scaleY = 0.72f + p * 0.2f
+                        alpha = (0.55f + p * 0.35f).coerceIn(0.2f, 0.9f)
+                        cameraDistance = 12f * density
+                    }
+                    .clickable(onClick = onSwipePrev)
+            )
+            LumenArtwork(
+                artworkUri = nextArtworkUri,
+                isVideo = nextIsVideo,
+                cornerRadius = 18.dp,
+                modifier = Modifier
+                    .size(210.dp)
+                    .graphicsLayer {
+                        val p = (-dragProgress).coerceAtLeast(0f)
+                        translationX = 178.dp.toPx() + smoothDragX * 0.65f
+                        rotationY = -30f * (1f - p * 0.7f)
+                        scaleX = 0.72f + p * 0.2f
+                        scaleY = 0.72f + p * 0.2f
+                        alpha = (0.55f + p * 0.35f).coerceIn(0.2f, 0.9f)
+                        cameraDistance = 12f * density
+                    }
+                    .clickable(onClick = onSwipeNext)
+            )
+        }
+
         if (useHaloRing) {
             Box(
                 modifier = Modifier
@@ -858,12 +964,13 @@ private fun CoverStageCard(
             isVideo = isVideo,
             cornerRadius = 22.dp,
             modifier = Modifier
-                .size(284.dp)
+                .size(if (showCoverFlow) 254.dp else 284.dp)
                 .graphicsLayer {
-                    scaleX = coverScale
-                    scaleY = coverScale
-                    translationX = (dragX * 0.42f).coerceIn(-80f, 80f)
-                    rotationY = (dragX / 16f).coerceIn(-16f, 16f)
+                    val centerDrop = kotlin.math.abs(dragProgress) * 0.14f
+                    scaleX = (coverScale - centerDrop).coerceAtLeast(0.7f)
+                    scaleY = (coverScale - centerDrop).coerceAtLeast(0.7f)
+                    translationX = (smoothDragX * 0.48f).coerceIn(-110f, 110f)
+                    rotationY = (smoothDragX / 13f).coerceIn(-22f, 22f)
                     cameraDistance = 12f * density
                 }
                 .shadow(
@@ -882,11 +989,22 @@ private fun VinylStageCard(
     isVideo: Boolean,
     isPlaying: Boolean,
     ambientColor: Color,
+    showCoverFlow: Boolean = false,
+    prevArtworkUri: String? = null,
+    prevIsVideo: Boolean = false,
+    nextArtworkUri: String? = null,
+    nextIsVideo: Boolean = false,
     onSwipeNext: () -> Unit,
     onSwipePrev: () -> Unit
 ) {
     var vinylAngle by remember { mutableFloatStateOf(0f) }
     var dragX by remember { mutableFloatStateOf(0f) }
+    val smoothDragX by animateFloatAsState(
+        targetValue = dragX,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 360f),
+        label = "vinylSpringDrag"
+    )
+    val dragProgress = (smoothDragX / 220f).coerceIn(-1f, 1f)
 
     // Continuous smooth rotation that pauses cleanly in-place without snapping back
     LaunchedEffect(isPlaying) {
@@ -911,7 +1029,8 @@ private fun VinylStageCard(
 
     Box(
         modifier = Modifier
-            .size(312.dp)
+            .fillMaxWidth()
+            .height(312.dp)
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragX = 0f },
@@ -925,13 +1044,51 @@ private fun VinylStageCard(
             },
         contentAlignment = Alignment.Center
     ) {
+        if (showCoverFlow) {
+            LumenArtwork(
+                artworkUri = prevArtworkUri,
+                isVideo = prevIsVideo,
+                cornerRadius = 999.dp,
+                modifier = Modifier
+                    .size(196.dp)
+                    .graphicsLayer {
+                        val p = dragProgress.coerceAtLeast(0f)
+                        translationX = -176.dp.toPx() + smoothDragX * 0.65f
+                        rotationY = 28f * (1f - p * 0.7f)
+                        scaleX = 0.72f + p * 0.2f
+                        scaleY = 0.72f + p * 0.2f
+                        alpha = (0.52f + p * 0.35f).coerceIn(0.2f, 0.9f)
+                        cameraDistance = 12f * density
+                    }
+                    .clickable(onClick = onSwipePrev)
+            )
+            LumenArtwork(
+                artworkUri = nextArtworkUri,
+                isVideo = nextIsVideo,
+                cornerRadius = 999.dp,
+                modifier = Modifier
+                    .size(196.dp)
+                    .graphicsLayer {
+                        val p = (-dragProgress).coerceAtLeast(0f)
+                        translationX = 176.dp.toPx() + smoothDragX * 0.65f
+                        rotationY = -28f * (1f - p * 0.7f)
+                        scaleX = 0.72f + p * 0.2f
+                        scaleY = 0.72f + p * 0.2f
+                        alpha = (0.52f + p * 0.35f).coerceIn(0.2f, 0.9f)
+                        cameraDistance = 12f * density
+                    }
+                    .clickable(onClick = onSwipeNext)
+            )
+        }
         // Rotating Vinyl Record
         Box(
             modifier = Modifier
-                .size(276.dp)
+                .size(if (showCoverFlow) 246.dp else 276.dp)
                 .graphicsLayer {
                     rotationZ = vinylAngle
-                    translationX = (dragX * 0.35f).coerceIn(-60f, 60f)
+                    translationX = (smoothDragX * 0.45f).coerceIn(-100f, 100f)
+                    rotationY = (smoothDragX / 15f).coerceIn(-18f, 18f)
+                    cameraDistance = 12f * density
                 }
                 .shadow(24.dp, CircleShape, ambientColor = ambientColor, spotColor = ambientColor)
                 .clip(CircleShape)
