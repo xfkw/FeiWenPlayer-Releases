@@ -694,6 +694,7 @@ fun LumenRootScreen(
                         trackSwitchAnim = prefs.trackSwitchAnim,
                         enableEffects = prefs.enablePlayerEffects,
                         rhythmStyle = prefs.vinylRhythmStyle,
+                        onSelectRhythmStyle = { style -> scope.launch { container.preferencesStore.setVinylRhythmStyle(style) } },
                         enableWhispers = prefs.enableMilestoneWhispers,
                         enableLoveEgg = prefs.enableLoveEasterEgg,
                         enableHaptic = prefs.enableHapticFeedback,
@@ -747,6 +748,7 @@ fun LumenRootScreen(
                         player = playerControllerInstance,
                         state = playbackState,
                         isInPipMode = isInPipMode,
+                        isCarMode = isCarMode,
                         restoreHideStatusBar = prefs.hideStatusBar,
                         onBack = { container.playerController.switchVideoToBackgroundAudio() },
                         onSwitchToBackgroundAudio = { container.playerController.switchVideoToBackgroundAudio() },
@@ -756,6 +758,8 @@ fun LumenRootScreen(
                         onNextVideo = { container.playerController.seekToNext() },
                         onSeekTo = { container.playerController.seekTo(it) },
                         onSetSpeed = { container.playerController.setPlaybackSpeed(it) },
+                        onToggleShuffle = { container.playerController.setShuffleEnabled(!playbackState.shuffleEnabled) },
+                        onCycleRepeat = { container.playerController.cycleRepeatMode() },
                         onSelectTrack = { type, opt -> container.playerController.selectTrackOption(type, opt) }
                     )
                 }

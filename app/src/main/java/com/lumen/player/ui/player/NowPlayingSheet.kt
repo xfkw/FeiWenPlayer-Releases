@@ -137,6 +137,7 @@ fun NowPlayingSheet(
     trackSwitchAnim: TrackSwitchAnimationStyle = TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE,
     enableEffects: Boolean = true,
     rhythmStyle: VinylRhythmStyle = VinylRhythmStyle.PULSE_AURA,
+    onSelectRhythmStyle: (VinylRhythmStyle) -> Unit = {},
     enableWhispers: Boolean = true,
     enableLoveEgg: Boolean = true,
     enableHaptic: Boolean = true,
@@ -364,6 +365,34 @@ fun NowPlayingSheet(
                                             Icon(Icons.Rounded.Album, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
                                             Spacer(Modifier.width(4.dp))
                                             Text(if (useVinylMode) strings.vinylMode else strings.coverMode, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                        }
+                                    }
+
+                                    // 胶片四周律动特效切换小按钮
+                                    if (enableEffects) {
+                                        val rhythmShortLabel = when (rhythmStyle) {
+                                            VinylRhythmStyle.PULSE_AURA -> "光环"
+                                            VinylRhythmStyle.RADIAL_BARS -> "频谱"
+                                            VinylRhythmStyle.LIQUID_RIBBON -> "丝带"
+                                            VinylRhythmStyle.BEAT_STARDUST -> "星尘"
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CircleShape)
+                                                .background(Color.White.copy(alpha = 0.12f))
+                                                .border(0.6.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                                                .bouncyClickable {
+                                                    val entries = VinylRhythmStyle.entries
+                                                    val next = entries[(entries.indexOf(rhythmStyle) + 1) % entries.size]
+                                                    onSelectRhythmStyle(next)
+                                                }
+                                                .padding(horizontal = 9.dp, vertical = 4.dp)
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(Icons.Rounded.GraphicEq, contentDescription = "切换律动特效", tint = tokens.accent, modifier = Modifier.size(13.dp))
+                                                Spacer(Modifier.width(3.dp))
+                                                Text(rhythmShortLabel, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                            }
                                         }
                                     }
 

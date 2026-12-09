@@ -63,6 +63,9 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PictureInPictureAlt
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Subtitles
@@ -112,6 +115,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.lumen.player.domain.model.MediaItemModel
+import com.lumen.player.domain.model.RepeatMode
 import com.lumen.player.player.PlaybackUiState
 import com.lumen.player.player.TrackOption
 import com.lumen.player.ui.components.bouncyClickable
@@ -136,6 +140,7 @@ fun VideoPlayerScreen(
     player: MediaController?,
     state: PlaybackUiState,
     isInPipMode: Boolean,
+    isCarMode: Boolean = false,
     restoreHideStatusBar: Boolean,
     onBack: () -> Unit,
     onSwitchToBackgroundAudio: () -> Unit,
@@ -145,6 +150,8 @@ fun VideoPlayerScreen(
     onNextVideo: () -> Unit,
     onSeekTo: (Long) -> Unit,
     onSetSpeed: (Float) -> Unit,
+    onToggleShuffle: () -> Unit = {},
+    onCycleRepeat: () -> Unit = {},
     onSelectTrack: (Int, TrackOption?) -> Unit
 ) {
     val context = LocalContext.current
@@ -742,8 +749,8 @@ fun VideoPlayerScreen(
                         }
                     }
 
-                    // CENTER FLOATING PLAYBACK TRANSPORT (-10s / PlayPause / +10s)
-                    if (activeDragHud == null && !isFastForwarding) {
+                    // CENTER FLOATING PLAYBACK TRANSPORT (-10s / PlayPause / +10s): 仅车机模式保留大图标，手机/平板端保持画面纯净
+                    if (isCarMode && activeDragHud == null && !isFastForwarding) {
                         Row(
                             modifier = Modifier.align(Alignment.Center),
                             horizontalArrangement = Arrangement.spacedBy(32.dp),
@@ -935,6 +942,27 @@ fun VideoPlayerScreen(
                                         )
                                     }
 
+                                    if (!isCarMode) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(34.dp)
+                                                .clip(CircleShape)
+                                                .background(tokens.accent.copy(alpha = 0.24f))
+                                                .bouncyClickable(hapticFeedback = true) {
+                                                    onTogglePlayPause()
+                                                    interactionNonce++
+                                                },
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Icon(
+                                                imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                                contentDescription = strings.playOrPause,
+                                                tint = Color.White,
+                                                modifier = Modifier.size(20.dp)
+                                            )
+                                        }
+                                    }
+
                                     Box(
                                         modifier = Modifier
                                             .size(32.dp)
@@ -951,6 +979,55 @@ fun VideoPlayerScreen(
                                             contentDescription = strings.nextVideo,
                                             tint = Color.White.copy(alpha = if (canSwitchQueue) 0.92f else 0.32f),
                                             modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+
+                                    val isRepeatActive = state.repeatMode != RepeatMode.OFF
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (state.shuffleEnabled) tokens.accent.copy(alpha = 0.24f)
+                                                else Color.White.copy(alpha = 0.10f)
+                                            )
+                                            .bouncyClickable(hapticFeedback = true) {
+                                                onToggleShuffle()
+                                                interactionNonce++
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Shuffle,
+                                            contentDescription = if (state.shuffleEnabled) "随机播放，已开启" else "随机播放，已关闭",
+                                            tint = if (state.shuffleEnabled) tokens.accent else Color.White.copy(alpha = 0.65f),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isRepeatActive) tokens.accent.copy(alpha = 0.24f)
+                                                else Color.White.copy(alpha = 0.10f)
+                                            )
+                                            .bouncyClickable(hapticFeedback = true) {
+                                                onCycleRepeat()
+                                                interactionNonce++
+                                            },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = if (state.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                                            contentDescription = when (state.repeatMode) {
+                                                RepeatMode.ALL -> "列表循环"
+                                                RepeatMode.ONE -> "单曲循环"
+                                                RepeatMode.OFF -> "顺序播放"
+                                            },
+                                            tint = if (isRepeatActive) tokens.accent else Color.White.copy(alpha = 0.65f),
+                                            modifier = Modifier.size(16.dp)
                                         )
                                     }
 

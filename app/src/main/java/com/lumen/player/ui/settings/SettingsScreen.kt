@@ -248,46 +248,12 @@ fun SettingsScreen(
                         checked = prefs.enablePlayerEffects,
                         onCheckedChange = onTogglePlayerEffects
                     )
-                    if (prefs.enablePlayerEffects) {
-                        Spacer(Modifier.height(10.dp))
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            VinylRhythmStyle.entries.forEach { style ->
-                                val selected = style == prefs.vinylRhythmStyle
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CircleShape)
-                                        .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
-                                        .bouncyClickable { onSelectVinylRhythmStyle(style) }
-                                        .padding(horizontal = 14.dp, vertical = 7.dp)
-                                ) {
-                                    Text(
-                                        text = style.labelZh,
-                                        color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
-                                        fontSize = 12.5.sp,
-                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                    }
                     Spacer(Modifier.height(8.dp))
                     ToggleRow(
                         title = strings.toggleWhispersLabel,
                         subtitle = "1 / 3 / 5 / 10 / 20 / 50 / 100",
                         checked = prefs.enableMilestoneWhispers,
                         onCheckedChange = onToggleMilestoneWhispers
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    ToggleRow(
-                        title = strings.toggleLoveEggLabel,
-                        subtitle = "5x ≤ 300ms",
-                        checked = prefs.enableLoveEasterEgg,
-                        onCheckedChange = onToggleLoveEasterEgg
                     )
                     Spacer(Modifier.height(8.dp))
                     ToggleRow(
