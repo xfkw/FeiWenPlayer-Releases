@@ -24,8 +24,8 @@ enum class CarUiMode {
 }
 
 enum class CarCockpitStyle(val labelZh: String) {
-    SU7_TESLA_SPLIT("流光双栏 · SU7/特斯拉"),
-    PORSCHE_OBSIDIAN("黑曜石夜驾 · 保时捷")
+    SU7_TESLA_SPLIT("流光双栏"),
+    PORSCHE_OBSIDIAN("黑曜石夜驾")
 }
 
 enum class CarColorPalette(

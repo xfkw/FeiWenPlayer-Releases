@@ -105,11 +105,11 @@ data class FluidPalette(
 }
 
 enum class AppThemeStyle(val displayName: String, val subtitle: String) {
-    IPOD_MINIMAL("iPod 极简", "纯黑精工随身听 · 玫瑰红"),
-    APPLE_LIQUID_GLASS("Apple 液态玻璃", "高折射悬浮胶囊 · 极光模糊"),
-    GOOGLE_M3("Google Material 3", "动态暖调取色 · 波浪几何"),
-    MICROSOFT_FLUENT("Microsoft Fluent 2", "Mica 云母 · Acrylic 1px高光"),
-    BYTEDANCE_SODA("ByteDance 汽水风", "纯黑高对比 · 电光青律动")
+    IPOD_MINIMAL("经典随身听", "纯黑精工极简 · 玫瑰红"),
+    APPLE_LIQUID_GLASS("液态玻璃", "高折射悬浮胶囊 · 极光模糊"),
+    GOOGLE_M3("动态暖调", "自适应暖色 · 波浪几何"),
+    MICROSOFT_FLUENT("云母高光", "磨砂云母 · 1px 细腻高光"),
+    BYTEDANCE_SODA("电光霓虹", "纯黑高对比 · 电光青律动")
 }
 
 enum class IslandState {

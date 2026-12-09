@@ -131,59 +131,6 @@ class OnlineMetadataClient {
             .map { it.toCandidate() }
     }
 
-    suspend fun searchNetEaseLyrics(query: String, targetDurationMs: Long = 0L): List<LyricCandidate> =
-        withContext(Dispatchers.IO) {
-            if (query.isBlank()) return@withContext emptyList()
-            val searchUrl = "https://music.163.com/api/search/get?s=${encode(query.trim())}&type=1&offset=0&limit=6"
-            val searchBody = executeGet(
-                searchUrl,
-                headers = mapOf(
-                    "Referer" to "https://music.163.com/",
-                    "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36"
-                )
-            ) ?: return@withContext emptyList()
-
-            val songs = runCatching {
-                json.decodeFromString<NetEaseSearchResponse>(searchBody).result?.songs.orEmpty()
-            }.getOrDefault(emptyList())
-
-            val sortedSongs = if (targetDurationMs > 0L) {
-                songs.sortedBy { kotlin.math.abs(it.duration - targetDurationMs) }
-            } else {
-                songs
-            }
-
-            val candidates = mutableListOf<LyricCandidate>()
-            for (song in sortedSongs.take(4)) {
-                val lyricUrl = "https://music.163.com/api/song/lyric?id=${song.id}&lv=1&tv=1"
-                val lyricBody = executeGet(
-                    lyricUrl,
-                    headers = mapOf(
-                        "Referer" to "https://music.163.com/",
-                        "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36"
-                    )
-                ) ?: continue
-
-                val lyricResp = runCatching { json.decodeFromString<NetEaseLyricResponse>(lyricBody) }.getOrNull()
-                    ?: continue
-                val mainLrc = lyricResp.lrc?.lyric?.takeIf { it.isNotBlank() } ?: continue
-                val transLrc = lyricResp.tlyric?.lyric?.takeIf { it.isNotBlank() }
-
-                candidates += LyricCandidate(
-                    id = "netease_${song.id}",
-                    title = song.name,
-                    artist = song.artists.joinToString(" / ") { it.name }.ifBlank { "未知艺术家" },
-                    album = song.album?.name.orEmpty(),
-                    durationSec = song.duration / 1000.0,
-                    source = if (transLrc != null) "网易云 · 双语" else "网易云",
-                    syncedLrc = mainLrc,
-                    plainLyrics = null,
-                    translatedLrc = transLrc
-                )
-            }
-            candidates
-        }
-
     suspend fun fetchItunesTrackInfo(title: String, artist: String): OnlineTrackInfo? =
         withContext(Dispatchers.IO) {
             val cleanTitle = cleanQuery(title)
@@ -197,45 +144,11 @@ class OnlineMetadataClient {
                 runCatching { json.decodeFromString<ItunesSearchResponse>(it) }.getOrNull()?.results?.firstOrNull()
             }
             if (hit != null && !hit.artworkUrl100.isNullOrBlank()) {
-                return@withContext OnlineTrackInfo(
+                OnlineTrackInfo(
                     artworkUrl = hit.artworkUrl100.replace("100x100bb", "600x600bb"),
                     albumName = hit.collectionName,
                     releaseYear = hit.releaseDate?.take(4),
                     genre = hit.primaryGenreName
-                )
-            }
-
-            // Fallback to NetEase album picUrl via song detail if iTunes misses or times out
-            val neSearchUrl = "https://music.163.com/api/search/get?s=${encode(term)}&type=1&offset=0&limit=2"
-            val neSearchBody = executeGet(
-                neSearchUrl,
-                headers = mapOf(
-                    "Referer" to "https://music.163.com/",
-                    "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36"
-                )
-            ) ?: return@withContext null
-            val firstSongId = runCatching {
-                json.decodeFromString<NetEaseSearchResponse>(neSearchBody).result?.songs?.firstOrNull()?.id
-            }.getOrNull() ?: return@withContext null
-
-            val detailBody = executeGet(
-                "https://music.163.com/api/song/detail/?id=$firstSongId&ids=[$firstSongId]",
-                headers = mapOf(
-                    "Referer" to "https://music.163.com/",
-                    "User-Agent" to "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36"
-                )
-            ) ?: return@withContext null
-
-            val picMatch = Regex(""""picUrl"\s*:\s*"(https?:[^"]+)"""").find(detailBody)?.groupValues?.get(1)
-                ?.replace("http://", "https://")
-            val albumMatch = runCatching {
-                json.decodeFromString<NetEaseSearchResponse>(neSearchBody).result?.songs?.firstOrNull()?.album?.name
-            }.getOrNull()
-
-            if (!picMatch.isNullOrBlank()) {
-                OnlineTrackInfo(
-                    artworkUrl = "$picMatch?param=600y600",
-                    albumName = albumMatch
                 )
             } else {
                 null

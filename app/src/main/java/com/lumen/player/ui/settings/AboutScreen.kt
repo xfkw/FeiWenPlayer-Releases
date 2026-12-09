@@ -383,10 +383,10 @@ fun AboutScreen(
                     Text(strings.openSourceCreditsTitle, color = tokens.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "AndroidX Media3 · Jellyfin FFmpeg Decoder · Jetpack Compose · Coil · Room · LRCLIB · OkHttp",
+                        text = "AndroidX Media3 (Apache-2.0) · Jellyfin FFmpeg Decoder / FFmpeg (LGPL-2.1+, https://github.com/jellyfin/jellyfin-androidx-media) · Jetpack Compose · Coil · Room · OkHttp · LRCLIB\n\n隐私与版权说明：本应用仅在本地播放用户自有音视频文件；车机模式音频频谱仅读取播放会话 FFT 数据，不录制外部环境音。在线歌词与封面由第三方公开服务（LRCLIB / iTunes Search）提供，版权归原权利人所有。",
                         color = Color.White.copy(alpha = 0.65f),
-                        fontSize = 12.5.sp,
-                        lineHeight = 19.sp
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp
                     )
                 }
             }

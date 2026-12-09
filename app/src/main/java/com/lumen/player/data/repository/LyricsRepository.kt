@@ -53,7 +53,7 @@ class LyricsRepository(
             return emptyDoc(item.id)
         }
 
-        // L2a: 优先 LRCLIB 精准匹配
+        // L2: 从开放歌词库 LRCLIB 匹配同步或纯文本歌词
         val durationSec = (item.durationMs / 1000L).toInt()
         val lrcLibHit = remoteClient.fetchLrcLibExact(
             title = item.title,
@@ -62,18 +62,8 @@ class LyricsRepository(
             durationSec = durationSec
         )
 
-        val likelyCjk = containsCjk(item.title) || containsCjk(item.artist)
-
-        // 若是中文/日韩曲目或 LRCLIB 未命中，回退或补充查询网易云（含翻译）
-        val netEaseHit = if (lrcLibHit == null || !lrcLibHit.isSynced || likelyCjk) {
-            val q = buildSearchQuery(item)
-            remoteClient.searchNetEaseLyrics(q, item.durationMs).firstOrNull()
-        } else null
-
         val chosen: LyricCandidate? = when {
-            netEaseHit != null && !netEaseHit.translatedLrc.isNullOrBlank() -> netEaseHit
             lrcLibHit != null && lrcLibHit.isSynced -> lrcLibHit
-            netEaseHit != null -> netEaseHit
             lrcLibHit != null -> lrcLibHit
             else -> remoteClient.searchLrcLib(buildSearchQuery(item)).firstOrNull()
         }
@@ -103,9 +93,7 @@ class LyricsRepository(
     }
 
     suspend fun searchCandidates(query: String, durationMs: Long): List<LyricCandidate> {
-        val lrcLib = remoteClient.searchLrcLib(query)
-        val netEase = remoteClient.searchNetEaseLyrics(query, durationMs)
-        return netEase + lrcLib
+        return remoteClient.searchLrcLib(query)
     }
 
     suspend fun applyCandidate(mediaId: String, candidate: LyricCandidate): LyricsDocument {
