@@ -35,6 +35,13 @@ enum class TrackSwitchAnimationStyle {
     COVER_FLOW_3D
 }
 
+enum class VinylRhythmStyle(val labelZh: String, val labelEn: String) {
+    PULSE_AURA("霓虹脉冲光环", "Pulse Aura"),
+    RADIAL_BARS("360° 放射频谱柱", "Radial Bars"),
+    LIQUID_RIBBON("流体声波丝带", "Liquid Ribbon"),
+    BEAT_STARDUST("星尘脉冲粒子环", "Beat Stardust")
+}
+
 enum class CarColorPalette(
     val labelZh: String,
     val primaryHex: Long,
@@ -86,6 +93,7 @@ data class UserPreferences(
     val playbackSpeed: Float = 1.0f,
     val equalizerPresetIndex: Int = 0,
     val enablePlayerEffects: Boolean = true,
+    val vinylRhythmStyle: VinylRhythmStyle = VinylRhythmStyle.PULSE_AURA,
     val enableMilestoneWhispers: Boolean = true,
     val enableLoveEasterEgg: Boolean = true,
     val enableHapticFeedback: Boolean = true,
@@ -133,6 +141,7 @@ class PreferencesStore(private val context: Context) {
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val EQUALIZER_PRESET = intPreferencesKey("equalizer_preset")
         val ENABLE_PLAYER_EFFECTS = booleanPreferencesKey("enable_player_effects")
+        val VINYL_RHYTHM_STYLE = stringPreferencesKey("vinyl_rhythm_style")
         val ENABLE_MILESTONE_WHISPERS = booleanPreferencesKey("enable_milestone_whispers")
         val ENABLE_LOVE_EASTER_EGG = booleanPreferencesKey("enable_love_easter_egg")
         val ENABLE_HAPTIC_FEEDBACK = booleanPreferencesKey("enable_haptic_feedback")
@@ -156,6 +165,8 @@ class PreferencesStore(private val context: Context) {
             ?: CarColorPalette.ALBUM_ADAPTIVE
         val trackSwitchAnim = TrackSwitchAnimationStyle.entries.firstOrNull { it.name == prefs[Keys.TRACK_SWITCH_ANIM] }
             ?: TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE
+        val vinylRhythmStyle = VinylRhythmStyle.entries.firstOrNull { it.name == prefs[Keys.VINYL_RHYTHM_STYLE] }
+            ?: VinylRhythmStyle.PULSE_AURA
         val repeatMode = RepeatMode.entries.firstOrNull { it.name == prefs[Keys.REPEAT_MODE] }
             ?: RepeatMode.ALL
         val queueIdsRaw = prefs[Keys.LAST_QUEUE_IDS].orEmpty()
@@ -200,6 +211,7 @@ class PreferencesStore(private val context: Context) {
             playbackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
             equalizerPresetIndex = prefs[Keys.EQUALIZER_PRESET] ?: 0,
             enablePlayerEffects = prefs[Keys.ENABLE_PLAYER_EFFECTS] ?: true,
+            vinylRhythmStyle = vinylRhythmStyle,
             enableMilestoneWhispers = prefs[Keys.ENABLE_MILESTONE_WHISPERS] ?: true,
             enableLoveEasterEgg = prefs[Keys.ENABLE_LOVE_EASTER_EGG] ?: true,
             enableHapticFeedback = prefs[Keys.ENABLE_HAPTIC_FEEDBACK] ?: true,
@@ -383,6 +395,10 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setEnablePlayerEffects(enabled: Boolean) {
         context.dataStore.edit { it[Keys.ENABLE_PLAYER_EFFECTS] = enabled }
+    }
+
+    suspend fun setVinylRhythmStyle(style: VinylRhythmStyle) {
+        context.dataStore.edit { it[Keys.VINYL_RHYTHM_STYLE] = style.name }
     }
 
     suspend fun setEnableMilestoneWhispers(enabled: Boolean) {

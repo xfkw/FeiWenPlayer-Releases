@@ -23,8 +23,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -60,6 +62,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -193,7 +196,29 @@ fun LibraryScreen(
     }
 
     val listState = rememberLazyListState()
+    val gridState = rememberLazyGridState()
     val coroutineScope = rememberCoroutineScope()
+    var didStartupCenterScroll by rememberSaveable { mutableStateOf(false) }
+
+    // 每次启动软件时，将上次最后播放的曲目在歌曲列表居中显示
+    LaunchedEffect(filteredAndSorted, currentMediaId, layoutMode, didStartupCenterScroll) {
+        if (didStartupCenterScroll || filteredAndSorted.isEmpty() || currentMediaId == null) return@LaunchedEffect
+        val idx = filteredAndSorted.indexOfFirst { it.id == currentMediaId }
+        if (idx < 0) return@LaunchedEffect
+        kotlinx.coroutines.delay(100L)
+        if (layoutMode == LibraryLayoutMode.GRID) {
+            val viewportH = gridState.layoutInfo.viewportSize.height
+            val itemH = gridState.layoutInfo.visibleItemsInfo.firstOrNull()?.size?.height ?: 360
+            val centerOffset = -((viewportH - itemH) / 2).coerceAtLeast(0)
+            gridState.scrollToItem(idx, scrollOffset = centerOffset)
+        } else {
+            val viewportH = listState.layoutInfo.viewportSize.height
+            val itemH = listState.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: 180
+            val centerOffset = -((viewportH - itemH) / 2).coerceAtLeast(0)
+            listState.scrollToItem(idx, scrollOffset = centerOffset)
+        }
+        didStartupCenterScroll = true
+    }
 
     Column(
         modifier = modifier
@@ -523,6 +548,7 @@ fun LibraryScreen(
                 }
             } else if (layoutMode == LibraryLayoutMode.GRID) {
                 LazyVerticalGrid(
+                    state = gridState,
                     columns = GridCells.Fixed(2),
                     contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottomContentPadding),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),

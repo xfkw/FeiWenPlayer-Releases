@@ -55,6 +55,7 @@ import com.lumen.player.data.local.CarColorPalette
 import com.lumen.player.data.local.CarUiMode
 import com.lumen.player.data.local.TrackSwitchAnimationStyle
 import com.lumen.player.data.local.UserPreferences
+import com.lumen.player.data.local.VinylRhythmStyle
 import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.i18n.AppLanguage
@@ -71,6 +72,7 @@ fun SettingsScreen(
     onSelectTheme: (AppThemeStyle) -> Unit,
     onSelectTrackSwitchAnim: (TrackSwitchAnimationStyle) -> Unit,
     onTogglePlayerEffects: (Boolean) -> Unit,
+    onSelectVinylRhythmStyle: (VinylRhythmStyle) -> Unit,
     onToggleMilestoneWhispers: (Boolean) -> Unit,
     onToggleLoveEasterEgg: (Boolean) -> Unit,
     onToggleHapticFeedback: (Boolean) -> Unit,
@@ -242,10 +244,37 @@ fun SettingsScreen(
                 SectionCard(title = strings.sectionEffectsTitle) {
                     ToggleRow(
                         title = strings.toggleEffectsLabel,
-                        subtitle = "Visualizer FFT 60–250Hz",
+                        subtitle = "4 套胶片律动特效 · 免权限驱动",
                         checked = prefs.enablePlayerEffects,
                         onCheckedChange = onTogglePlayerEffects
                     )
+                    if (prefs.enablePlayerEffects) {
+                        Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            VinylRhythmStyle.entries.forEach { style ->
+                                val selected = style == prefs.vinylRhythmStyle
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                        .bouncyClickable { onSelectVinylRhythmStyle(style) }
+                                        .padding(horizontal = 14.dp, vertical = 7.dp)
+                                ) {
+                                    Text(
+                                        text = style.labelZh,
+                                        color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
+                                        fontSize = 12.5.sp,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+                                    )
+                                }
+                            }
+                        }
+                    }
                     Spacer(Modifier.height(8.dp))
                     ToggleRow(
                         title = strings.toggleWhispersLabel,

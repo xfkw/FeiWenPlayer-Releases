@@ -111,6 +111,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.data.local.TrackSwitchAnimationStyle
+import com.lumen.player.data.local.VinylRhythmStyle
 import com.lumen.player.domain.model.LyricCandidate
 import com.lumen.player.domain.model.RepeatMode
 import com.lumen.player.player.PlaybackUiState
@@ -135,6 +136,7 @@ fun NowPlayingSheet(
     useVinylMode: Boolean,
     trackSwitchAnim: TrackSwitchAnimationStyle = TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE,
     enableEffects: Boolean = true,
+    rhythmStyle: VinylRhythmStyle = VinylRhythmStyle.PULSE_AURA,
     enableWhispers: Boolean = true,
     enableLoveEgg: Boolean = true,
     enableHaptic: Boolean = true,
@@ -191,11 +193,41 @@ fun NowPlayingSheet(
             ) == 0f
         }.getOrDefault(false)
     }
-    val bassEnergy = rememberBassEnergy(
+    val rhythm = rememberAudioRhythm(
         isPlaying = state.isPlaying,
         enabled = enableEffects,
         reduceMotion = reduceMotion
     )
+    var shakeX by remember { mutableFloatStateOf(0f) }
+    var shakeY by remember { mutableFloatStateOf(0f) }
+    var shakeRot by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(loveTriggerNonce) {
+        if (loveTriggerNonce <= 0L) {
+            shakeX = 0f
+            shakeY = 0f
+            shakeRot = 0f
+            return@LaunchedEffect
+        }
+        if (enableHaptic) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+        val startNs = System.nanoTime()
+        val durationMs = 720L
+        while (true) {
+            val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+            if (elapsedMs >= durationMs) break
+            val progress = elapsedMs.toFloat() / durationMs.toFloat()
+            val decay = (1f - progress) * (1f - progress)
+            val t = elapsedMs * 0.085f
+            shakeX = sin(t * 2.1f) * 34f * decay
+            shakeY = kotlin.math.cos(t * 2.7f) * 24f * decay
+            shakeRot = sin(t * 1.6f) * 2.6f * decay
+            androidx.compose.runtime.withFrameNanos { }
+        }
+        shakeX = 0f
+        shakeY = 0f
+        shakeRot = 0f
+    }
     val isVeteranTrack = playCount > 10
 
     LaunchedEffect(item.id, playCount, enableWhispers) {
@@ -236,6 +268,11 @@ fun NowPlayingSheet(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.65f))
+            .graphicsLayer {
+                translationX = shakeX
+                translationY = shakeY
+                rotationZ = shakeRot
+            }
     ) {
         Column(
             modifier = Modifier
@@ -413,7 +450,8 @@ fun NowPlayingSheet(
                     ) {
                         if (enableEffects && !isLyricsMode) {
                             VinylOuterRhythmHalo(
-                                bassEnergy = bassEnergy,
+                                rhythm = rhythm,
+                                rhythmStyle = rhythmStyle,
                                 isPlaying = state.isPlaying,
                                 isVeteranTrack = isVeteranTrack,
                                 baseColor = state.fluidPalette.accent,
