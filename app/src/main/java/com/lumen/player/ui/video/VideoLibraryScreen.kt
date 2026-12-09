@@ -30,9 +30,11 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DriveFileRenameOutline
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.FolderDelete
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -71,8 +73,10 @@ fun VideoLibraryScreen(
     currentMediaId: String?,
     isPlaying: Boolean,
     isScanning: Boolean,
+    isListView: Boolean,
     topPadding: Dp,
     bottomContentPadding: Dp,
+    onToggleListView: () -> Unit,
     onPlayVideo: (MediaItemModel, List<MediaItemModel>) -> Unit,
     onPlayVideoAsAudio: (MediaItemModel, List<MediaItemModel>) -> Unit,
     onEditVideo: (MediaItemModel) -> Unit,
@@ -166,6 +170,21 @@ fun VideoLibraryScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
+                }
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.09f))
+                        .bouncyClickable(onClick = onToggleListView),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isListView) Icons.Rounded.GridView else Icons.AutoMirrored.Rounded.ViewList,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(18.dp)
+                    )
                 }
                 RefreshScanButton(
                     isScanning = isScanning,
@@ -293,6 +312,142 @@ fun VideoLibraryScreen(
                                 tint = Color(0xFFFF5E6C).copy(alpha = 0.85f),
                                 modifier = Modifier.size(19.dp)
                             )
+                        }
+                    }
+                }
+            }
+        } else if (isListView) {
+            LazyColumn(
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottomContentPadding),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(displayVideos, key = { it.id }) { video ->
+                    val isCurrent = video.id == currentMediaId
+                    var menuExpanded by remember(video.id) { mutableStateOf(false) }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(tokens.cardCornerRadius))
+                            .background(if (isCurrent) tokens.surfaceElevated else tokens.surfaceCard)
+                            .border(
+                                width = if (isCurrent) 1.2.dp else 0.6.dp,
+                                color = if (isCurrent) tokens.accent else tokens.cardBorder,
+                                shape = RoundedCornerShape(tokens.cardCornerRadius)
+                            )
+                            .clickable { onPlayVideo(video, displayVideos) }
+                            .padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(92.dp)
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                        ) {
+                            LumenArtwork(
+                                artworkUri = video.artworkUri,
+                                isVideo = true,
+                                cornerRadius = 10.dp,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .padding(4.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(Color.Black.copy(alpha = 0.72f))
+                                    .padding(horizontal = 4.dp, vertical = 1.dp)
+                            ) {
+                                Text(formatTimeMs(video.durationMs), color = Color.White, fontSize = 9.5.sp)
+                            }
+                        }
+
+                        Spacer(Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (isCurrent) {
+                                    WaveformIndicator(
+                                        isPlaying = isPlaying,
+                                        color = tokens.accent,
+                                        barWidth = 2.dp,
+                                        maxHeight = 10.dp
+                                    )
+                                }
+                                Text(
+                                    text = video.title,
+                                    color = if (isCurrent) tokens.accent else Color.White,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                text = "${video.formatBadge} · ${video.folderName}",
+                                color = Color.White.copy(alpha = 0.56f),
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        IconButton(
+                            onClick = { onPlayVideoAsAudio(video, displayVideos) },
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Headphones,
+                                contentDescription = strings.bgListenAudio,
+                                tint = Color.White.copy(alpha = 0.72f),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+
+                        Box {
+                            IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(30.dp)) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = strings.more,
+                                    tint = Color.White.copy(alpha = 0.65f),
+                                    modifier = Modifier.size(17.dp)
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = menuExpanded,
+                                onDismissRequest = { menuExpanded = false },
+                                containerColor = Color(0xFF1A1D26)
+                            ) {
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Rounded.Headphones, contentDescription = null, tint = tokens.accent) },
+                                    text = { Text(strings.bgListenAudio, color = Color.White) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onPlayVideoAsAudio(video, displayVideos)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null, tint = tokens.accent) },
+                                    text = { Text(strings.editRenameMenu, color = Color.White) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onEditVideo(video)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    leadingIcon = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = Color(0xFFFF5E6C)) },
+                                    text = { Text(strings.deleteVideoMenu, color = Color(0xFFFF5E6C)) },
+                                    onClick = {
+                                        menuExpanded = false
+                                        onDeleteVideo(video)
+                                    }
+                                )
+                            }
                         }
                     }
                 }

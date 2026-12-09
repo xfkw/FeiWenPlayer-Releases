@@ -117,9 +117,8 @@ fun LumenRootScreen(
     onEnterPip: () -> Unit,
     onGlobalIslandSettingChanged: (Boolean) -> Unit
 ) {
-    val prefs by container.preferencesStore.preferences.collectAsState(
-        initial = com.lumen.player.data.local.UserPreferences()
-    )
+    val prefsOrNull by container.preferencesStore.preferences.collectAsState(initial = null)
+    val prefs = prefsOrNull ?: return
     val audioItems by container.mediaRepository.audioItems.collectAsState(initial = emptyList())
     val videoItems by container.mediaRepository.videoItems.collectAsState(initial = emptyList())
     val isScanning by container.mediaRepository.isScanning.collectAsState()
@@ -136,7 +135,11 @@ fun LumenRootScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val strings = remember(prefs.appLanguage) { resolveAppStrings(prefs.appLanguage) }
 
-    var activeTab by remember { mutableStateOf(RootTab.MUSIC) }
+    var activeTab by remember {
+        mutableStateOf(
+            RootTab.entries.firstOrNull { it.name == prefs.lastRootTab } ?: RootTab.MUSIC
+        )
+    }
     var showSettings by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var startInLyricsMode by remember { mutableStateOf(false) }
@@ -153,12 +156,22 @@ fun LumenRootScreen(
     var startupUpdateHint by remember { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
 
+    // Restore last played audio/video + position + queue once media library is available
+    LaunchedEffect(hasStoragePermission, audioItems.size, videoItems.size) {
+        if (hasStoragePermission && (audioItems.isNotEmpty() || videoItems.isNotEmpty())) {
+            container.playerController.restoreLastPlaybackIfNeeded(audioItems + videoItems)
+        }
+    }
+
     // Silent startup version check (only for direct GitHub distribution): prompt if a newer non-skipped version exists
     LaunchedEffect(Unit) {
         if (!BuildConfig.ENABLE_SELF_UPDATE) return@LaunchedEffect
         delay(1200)
         val savedPrefs = container.preferencesStore.preferences.first()
-        val result = container.gitHubUpdater.checkLatestRelease(savedPrefs.githubRepoSlug)
+        val result = container.gitHubUpdater.checkLatestRelease(
+            repoSlug = savedPrefs.githubRepoSlug,
+            customServerUrl = savedPrefs.customUpdateUrl
+        )
         if (result is UpdateCheckResult.UpdateAvailable) {
             val normLatest = result.latestVersion.trim().removePrefix("v").removePrefix("V").lowercase()
             val normSkipped = savedPrefs.skippedUpdateVersion.trim().removePrefix("v").removePrefix("V").lowercase()
@@ -402,11 +415,18 @@ fun LumenRootScreen(
                                         currentMediaId = playbackState.currentItem?.id,
                                         isPlaying = playbackState.isPlaying,
                                         isScanning = isScanning,
+                                        isListView = prefs.videoListView,
                                         topPadding = contentTopPad,
                                         bottomContentPadding = listBottomPadding,
+                                        onToggleListView = {
+                                            scope.launch { container.preferencesStore.setVideoListView(!prefs.videoListView) }
+                                        },
                                         onPlayVideo = { video, list ->
                                             if (video.id == playbackState.currentItem?.id) {
                                                 container.playerController.openVideoScreen()
+                                                if (!playbackState.isPlaying) {
+                                                    container.playerController.togglePlayPause()
+                                                }
                                             } else {
                                                 container.playerController.playMedia(video, list)
                                             }
@@ -501,7 +521,10 @@ fun LumenRootScreen(
                                     Column(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(12.dp))
-                                            .bouncyClickable { activeTab = tab }
+                                            .bouncyClickable {
+                                                activeTab = tab
+                                                scope.launch { container.preferencesStore.setLastRootTab(tab.name) }
+                                            }
                                             .padding(horizontal = 24.dp, vertical = 5.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
@@ -602,6 +625,9 @@ fun LumenRootScreen(
                         prefs = prefs,
                         updater = container.gitHubUpdater,
                         topSafePadding = cutoutSpec.safeTopDp,
+                        onSaveCustomUpdateUrl = { url ->
+                            scope.launch { container.preferencesStore.setCustomUpdateUrl(url) }
+                        },
                         onBack = { showAbout = false }
                     )
                 }

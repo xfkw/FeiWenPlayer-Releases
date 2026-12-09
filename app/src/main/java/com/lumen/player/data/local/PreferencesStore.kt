@@ -5,12 +5,14 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.domain.model.LibraryLayoutMode
 import com.lumen.player.domain.model.LibrarySortBy
+import com.lumen.player.domain.model.RepeatMode
 import com.lumen.player.ui.i18n.AppLanguage
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -65,7 +67,18 @@ data class UserPreferences(
     val showLyricsTranslation: Boolean = true,
     val lyricsFontScale: Float = 1.0f,
     val githubRepoSlug: String = "xfkw/FeiWenPlayer-Releases",
+    val customUpdateUrl: String = "",
     val skippedUpdateVersion: String = "",
+    val videoListView: Boolean = false,
+    val lastRootTab: String = "MUSIC",
+    val lastMediaId: String = "",
+    val lastMediaIsVideo: Boolean = false,
+    val lastQueueIds: List<String> = emptyList(),
+    val lastPositionMs: Long = 0L,
+    val repeatMode: RepeatMode = RepeatMode.ALL,
+    val shuffleEnabled: Boolean = false,
+    val playbackSpeed: Float = 1.0f,
+    val equalizerPresetIndex: Int = 0,
     val authorName: String = "叮咚哥",
     val authorBio: String = "独立开发者 · 专注极简高颜值本地音视频体验"
 )
@@ -96,6 +109,17 @@ class PreferencesStore(private val context: Context) {
         val SHOW_TRANSLATION = booleanPreferencesKey("show_translation")
         val LYRICS_FONT_SCALE = floatPreferencesKey("lyrics_font_scale")
         val SKIPPED_UPDATE_VERSION = stringPreferencesKey("skipped_update_version")
+        val CUSTOM_UPDATE_URL = stringPreferencesKey("custom_update_url")
+        val VIDEO_LIST_VIEW = booleanPreferencesKey("video_list_view")
+        val LAST_ROOT_TAB = stringPreferencesKey("last_root_tab")
+        val LAST_MEDIA_ID = stringPreferencesKey("last_media_id")
+        val LAST_MEDIA_IS_VIDEO = booleanPreferencesKey("last_media_is_video")
+        val LAST_QUEUE_IDS = stringPreferencesKey("last_queue_ids")
+        val LAST_POSITION_MS = longPreferencesKey("last_position_ms")
+        val REPEAT_MODE = stringPreferencesKey("repeat_mode")
+        val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
+        val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
+        val EQUALIZER_PRESET = intPreferencesKey("equalizer_preset")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -113,6 +137,10 @@ class PreferencesStore(private val context: Context) {
             ?: CarCockpitStyle.SU7_TESLA_SPLIT
         val carPalette = CarColorPalette.entries.firstOrNull { it.name == prefs[Keys.CAR_COLOR_PALETTE] }
             ?: CarColorPalette.ALBUM_ADAPTIVE
+        val repeatMode = RepeatMode.entries.firstOrNull { it.name == prefs[Keys.REPEAT_MODE] }
+            ?: RepeatMode.ALL
+        val queueIdsRaw = prefs[Keys.LAST_QUEUE_IDS].orEmpty()
+        val queueIds = if (queueIdsRaw.isBlank()) emptyList() else queueIdsRaw.split('\n').filter { it.isNotBlank() }
 
         UserPreferences(
             appLanguage = language,
@@ -138,7 +166,18 @@ class PreferencesStore(private val context: Context) {
             showLyricsTranslation = prefs[Keys.SHOW_TRANSLATION] ?: true,
             lyricsFontScale = prefs[Keys.LYRICS_FONT_SCALE] ?: 1.0f,
             githubRepoSlug = "xfkw/FeiWenPlayer-Releases",
+            customUpdateUrl = prefs[Keys.CUSTOM_UPDATE_URL] ?: "",
             skippedUpdateVersion = prefs[Keys.SKIPPED_UPDATE_VERSION] ?: "",
+            videoListView = prefs[Keys.VIDEO_LIST_VIEW] ?: false,
+            lastRootTab = prefs[Keys.LAST_ROOT_TAB] ?: "MUSIC",
+            lastMediaId = prefs[Keys.LAST_MEDIA_ID] ?: "",
+            lastMediaIsVideo = prefs[Keys.LAST_MEDIA_IS_VIDEO] ?: false,
+            lastQueueIds = queueIds,
+            lastPositionMs = prefs[Keys.LAST_POSITION_MS] ?: 0L,
+            repeatMode = repeatMode,
+            shuffleEnabled = prefs[Keys.SHUFFLE_ENABLED] ?: false,
+            playbackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
+            equalizerPresetIndex = prefs[Keys.EQUALIZER_PRESET] ?: 0,
             authorName = "叮咚哥",
             authorBio = "独立开发者 · 专注极简高颜值本地音视频体验"
         )
@@ -264,5 +303,51 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setSkippedUpdateVersion(version: String) {
         context.dataStore.edit { it[Keys.SKIPPED_UPDATE_VERSION] = version }
+    }
+
+    suspend fun setCustomUpdateUrl(url: String) {
+        context.dataStore.edit { it[Keys.CUSTOM_UPDATE_URL] = url.trim() }
+    }
+
+    suspend fun setVideoListView(listView: Boolean) {
+        context.dataStore.edit { it[Keys.VIDEO_LIST_VIEW] = listView }
+    }
+
+    suspend fun setLastRootTab(tab: String) {
+        context.dataStore.edit { it[Keys.LAST_ROOT_TAB] = tab }
+    }
+
+    suspend fun savePlaybackState(
+        mediaId: String,
+        isVideo: Boolean,
+        queueIds: List<String>,
+        positionMs: Long
+    ) {
+        context.dataStore.edit {
+            it[Keys.LAST_MEDIA_ID] = mediaId
+            it[Keys.LAST_MEDIA_IS_VIDEO] = isVideo
+            it[Keys.LAST_QUEUE_IDS] = queueIds.take(500).joinToString("\n")
+            it[Keys.LAST_POSITION_MS] = positionMs.coerceAtLeast(0L)
+        }
+    }
+
+    suspend fun savePlaybackPosition(positionMs: Long) {
+        context.dataStore.edit { it[Keys.LAST_POSITION_MS] = positionMs.coerceAtLeast(0L) }
+    }
+
+    suspend fun setRepeatModePref(mode: RepeatMode) {
+        context.dataStore.edit { it[Keys.REPEAT_MODE] = mode.name }
+    }
+
+    suspend fun setShuffleEnabledPref(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.SHUFFLE_ENABLED] = enabled }
+    }
+
+    suspend fun setPlaybackSpeedPref(speed: Float) {
+        context.dataStore.edit { it[Keys.PLAYBACK_SPEED] = speed }
+    }
+
+    suspend fun setEqualizerPresetPref(index: Int) {
+        context.dataStore.edit { it[Keys.EQUALIZER_PRESET] = index }
     }
 }

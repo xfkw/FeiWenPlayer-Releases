@@ -99,6 +99,8 @@ class PlayerController(
     private var trackEnhancementJob: Job? = null
     private var sleepTimerJob: Job? = null
     private var equalizer: Equalizer? = null
+    private var hasAttemptedRestore = false
+    private var lastPositionPersistAtMs = 0L
 
     init {
         connectController()
@@ -116,7 +118,24 @@ class PlayerController(
                     controller = mc
                     _controllerFlow.value = mc
                     attachListener(mc)
-                    mc.repeatMode = Player.REPEAT_MODE_ALL
+                    scope.launch {
+                        val saved = preferencesStore.preferences.first()
+                        mc.repeatMode = when (saved.repeatMode) {
+                            RepeatMode.ALL -> Player.REPEAT_MODE_ALL
+                            RepeatMode.ONE -> Player.REPEAT_MODE_ONE
+                            RepeatMode.OFF -> Player.REPEAT_MODE_OFF
+                        }
+                        mc.shuffleModeEnabled = saved.shuffleEnabled
+                        mc.setPlaybackSpeed(saved.playbackSpeed.coerceIn(0.5f, 3.0f))
+                        _uiState.update {
+                            it.copy(
+                                repeatMode = saved.repeatMode,
+                                shuffleEnabled = saved.shuffleEnabled,
+                                playbackSpeed = saved.playbackSpeed.coerceIn(0.5f, 3.0f),
+                                equalizerPresetIndex = saved.equalizerPresetIndex
+                            )
+                        }
+                    }
                     pendingPlay?.let { (pItem, pQueue) ->
                         pendingPlay = null
                         playMedia(pItem, pQueue)
@@ -149,6 +168,10 @@ class PlayerController(
                 }
                 if (matched != null) {
                     onActiveTrackChanged(matched)
+                    val queueIds = _uiState.value.queue.map { it.id }
+                    scope.launch {
+                        preferencesStore.savePlaybackState(matched.id, matched.isVideo, queueIds, 0L)
+                    }
                 }
             }
 
@@ -188,6 +211,13 @@ class PlayerController(
                         }
                     }
                     syncGlobalIslandBridge()
+                    if (_uiState.value.isPlaying) {
+                        val now = System.currentTimeMillis()
+                        if (now - lastPositionPersistAtMs >= 4000L) {
+                            lastPositionPersistAtMs = now
+                            scope.launch { preferencesStore.savePlaybackPosition(pos) }
+                        }
+                    }
                 }
                 delay(if (_uiState.value.isPlaying) 200L else 600L)
             }
@@ -204,10 +234,53 @@ class PlayerController(
         }
     }
 
+    fun restoreLastPlaybackIfNeeded(allMedia: List<MediaItemModel>) {
+        if (hasAttemptedRestore || _uiState.value.currentItem != null || allMedia.isEmpty()) return
+        hasAttemptedRestore = true
+        scope.launch {
+            val saved = preferencesStore.preferences.first()
+            if (saved.lastMediaId.isBlank()) return@launch
+            val byId = allMedia.associateBy { it.id }
+            val lastItem = byId[saved.lastMediaId] ?: return@launch
+            val restoredQueue = saved.lastQueueIds.mapNotNull { byId[it] }
+                .ifEmpty { listOf(lastItem) }
+            val startIdx = restoredQueue.indexOfFirst { it.id == lastItem.id }.coerceAtLeast(0)
+            val targetPos = saved.lastPositionMs.coerceIn(0L, (lastItem.durationMs - 1000L).coerceAtLeast(0L))
+
+            val mc = controller ?: return@launch
+            if (mc.mediaItemCount > 0 || _uiState.value.currentItem != null) return@launch
+
+            mc.setMediaItems(restoredQueue.map { toMedia3Item(it) }, startIdx, targetPos)
+            mc.prepare()
+            mc.pause()
+
+            _uiState.update {
+                it.copy(
+                    queue = restoredQueue,
+                    currentIndex = startIdx,
+                    currentItem = restoredQueue[startIdx],
+                    positionMs = targetPos,
+                    durationMs = restoredQueue[startIdx].durationMs,
+                    isPlaying = false,
+                    isVideoScreenVisible = false,
+                    islandState = if (it.islandState == IslandState.HIDDEN) IslandState.COMPACT else it.islandState
+                )
+            }
+            onActiveTrackChanged(restoredQueue[startIdx])
+        }
+    }
+
     override fun playMedia(item: MediaItemModel, queue: List<MediaItemModel>) {
         val mc = controller
         if (mc == null) {
             pendingPlay = item to queue
+            return
+        }
+        // If user taps the exact restored paused video/item, resume from its saved breakpoint
+        val current = _uiState.value.currentItem
+        if (current != null && current.id == item.id && !mc.isPlaying && mc.mediaItemCount > 0 && item.isVideo && _uiState.value.positionMs > 1500L) {
+            mc.play()
+            openVideoScreen()
             return
         }
         val effectiveQueue = if (queue.isEmpty()) listOf(item) else queue
@@ -232,7 +305,16 @@ class PlayerController(
                 lastError = null
             )
         }
-        onActiveTrackChanged(effectiveQueue[startIdx])
+        val active = effectiveQueue[startIdx]
+        onActiveTrackChanged(active)
+        scope.launch {
+            preferencesStore.savePlaybackState(
+                mediaId = active.id,
+                isVideo = active.isVideo,
+                queueIds = effectiveQueue.map { it.id },
+                positionMs = 0L
+            )
+        }
     }
 
     private fun toMedia3Item(item: MediaItemModel): MediaItem {
@@ -330,13 +412,21 @@ class PlayerController(
 
     override fun togglePlayPause() {
         val mc = controller ?: return
-        if (mc.isPlaying) mc.pause() else mc.play()
+        if (mc.isPlaying) {
+            mc.pause()
+            val pos = mc.currentPosition.coerceAtLeast(0L)
+            scope.launch { preferencesStore.savePlaybackPosition(pos) }
+        } else {
+            mc.play()
+        }
     }
 
     override fun seekTo(positionMs: Long) {
         val mc = controller ?: return
-        mc.seekTo(positionMs.coerceAtLeast(0L))
-        _uiState.update { it.copy(positionMs = positionMs) }
+        val clamped = positionMs.coerceAtLeast(0L)
+        mc.seekTo(clamped)
+        _uiState.update { it.copy(positionMs = clamped) }
+        scope.launch { preferencesStore.savePlaybackPosition(clamped) }
     }
 
     override fun seekToNext() {
@@ -397,6 +487,7 @@ class PlayerController(
             RepeatMode.OFF -> Player.REPEAT_MODE_OFF
         }
         _uiState.update { it.copy(repeatMode = mode) }
+        scope.launch { preferencesStore.setRepeatModePref(mode) }
     }
 
     fun cycleRepeatMode() {
@@ -412,12 +503,14 @@ class PlayerController(
         val mc = controller ?: return
         mc.shuffleModeEnabled = enabled
         _uiState.update { it.copy(shuffleEnabled = enabled) }
+        scope.launch { preferencesStore.setShuffleEnabledPref(enabled) }
     }
 
     override fun setPlaybackSpeed(speed: Float) {
         val mc = controller ?: return
         mc.setPlaybackSpeed(speed)
         _uiState.update { it.copy(playbackSpeed = speed) }
+        scope.launch { preferencesStore.setPlaybackSpeedPref(speed) }
     }
 
     fun setIslandState(state: IslandState) {
@@ -507,6 +600,7 @@ class PlayerController(
 
     fun setEqualizerPreset(index: Int) {
         _uiState.update { it.copy(equalizerPresetIndex = index) }
+        scope.launch { preferencesStore.setEqualizerPresetPref(index) }
         val sessionId = PlaybackSessionBridge.audioSessionId.value
         if (sessionId > 0) {
             applyEqualizerPreset(index, sessionId)

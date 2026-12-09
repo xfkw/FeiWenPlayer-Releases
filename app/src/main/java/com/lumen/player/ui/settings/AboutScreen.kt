@@ -42,7 +42,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -76,6 +79,7 @@ fun AboutScreen(
     prefs: UserPreferences,
     updater: GitHubUpdater,
     topSafePadding: Dp,
+    onSaveCustomUpdateUrl: (String) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
@@ -91,6 +95,8 @@ fun AboutScreen(
     var downloadProgress by remember { mutableFloatStateOf(0f) }
     var downloadedApk by remember { mutableStateOf<File?>(null) }
     var installHint by remember { mutableStateOf<String?>(null) }
+    var customUrlInput by remember(prefs.customUpdateUrl) { mutableStateOf(prefs.customUpdateUrl) }
+    var customUrlSavedToast by remember { mutableStateOf(false) }
 
     val spin = rememberInfiniteTransition(label = "logoGlow")
     val glowAngle by spin.animateFloat(
@@ -343,7 +349,7 @@ fun AboutScreen(
                                     isChecking = true
                                     downloadedApk = null
                                     installHint = null
-                                    checkResult = updater.checkLatestRelease(prefs.githubRepoSlug)
+                                    checkResult = updater.checkLatestRelease(prefs.githubRepoSlug, prefs.customUpdateUrl)
                                     isChecking = false
                                 }
                             }
@@ -365,6 +371,46 @@ fun AboutScreen(
                             Icon(Icons.Rounded.Refresh, contentDescription = null, tint = tokens.onAccent, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(strings.checkUpdateBtn, color = tokens.onAccent, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        text = "备用更新源（自有服务器 JSON 地址，GitHub 无法访问时自动切换）",
+                        color = Color.White.copy(alpha = 0.72f),
+                        fontSize = 12.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = customUrlInput,
+                            onValueChange = {
+                                customUrlInput = it
+                                customUrlSavedToast = false
+                            },
+                            singleLine = true,
+                            placeholder = {
+                                Text("https://example.com/feiwen/version.json", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.35f))
+                            },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White.copy(alpha = 0.88f),
+                                focusedBorderColor = tokens.accent,
+                                unfocusedBorderColor = Color.White.copy(alpha = 0.2f)
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(
+                            onClick = {
+                                onSaveCustomUpdateUrl(customUrlInput.trim())
+                                customUrlSavedToast = true
+                            }
+                        ) {
+                            Text(if (customUrlSavedToast) "已保存" else strings.save, color = tokens.accent, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }

@@ -9,6 +9,8 @@ import androidx.core.content.FileProvider
 import com.lumen.player.BuildConfig
 import com.lumen.player.security.AppIntegrityGuard
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -34,6 +36,15 @@ data class GitHubRelease(
     val assets: List<GitHubAsset> = emptyList()
 )
 
+@Serializable
+data class CustomServerReleaseManifest(
+    val version: String = "",
+    val releaseNotes: String = "",
+    val apkUrl: String = "",
+    val apkSizeBytes: Long = 0L,
+    val htmlUrl: String = ""
+)
+
 sealed interface UpdateCheckResult {
     data class UpToDate(val currentVersion: String) : UpdateCheckResult
     data class UpdateAvailable(
@@ -49,8 +60,8 @@ sealed interface UpdateCheckResult {
 class GitHubUpdater(private val context: Context) {
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(20, TimeUnit.SECONDS)
         .build()
 
     private val noRedirectClient = client.newBuilder()
@@ -63,10 +74,77 @@ class GitHubUpdater(private val context: Context) {
         isLenient = true
     }
 
-    suspend fun checkLatestRelease(repoSlug: String): UpdateCheckResult = withContext(Dispatchers.IO) {
+    /**
+     * Checks both GitHub Releases and optional [customServerUrl] concurrently.
+     * Whichever source is reachable and returns valid release metadata is used ("哪个可访问就用哪个").
+     */
+    suspend fun checkLatestRelease(
+        repoSlug: String,
+        customServerUrl: String = ""
+    ): UpdateCheckResult = withContext(Dispatchers.IO) {
+        val cleanCustom = customServerUrl.trim()
+        if (cleanCustom.isBlank()) {
+            return@withContext checkGitHubOnly(repoSlug)
+        }
+
+        coroutineScope {
+            val ghDeferred = async { checkGitHubOnly(repoSlug) }
+            val customDeferred = async { checkCustomServer(cleanCustom) }
+
+            val ghRes = ghDeferred.await()
+            if (ghRes is UpdateCheckResult.UpdateAvailable || ghRes is UpdateCheckResult.UpToDate) {
+                return@coroutineScope ghRes
+            }
+            val customRes = customDeferred.await()
+            if (customRes is UpdateCheckResult.UpdateAvailable || customRes is UpdateCheckResult.UpToDate) {
+                return@coroutineScope customRes
+            }
+            customRes as? UpdateCheckResult.Error ?: ghRes
+        }
+    }
+
+    private fun checkCustomServer(manifestUrl: String): UpdateCheckResult {
+        if (!manifestUrl.startsWith("https://", ignoreCase = true) &&
+            !manifestUrl.startsWith("http://", ignoreCase = true)
+        ) {
+            return UpdateCheckResult.Error("自定义服务器地址需以 http:// 或 https:// 开头")
+        }
+        val req = Request.Builder()
+            .url(manifestUrl)
+            .header("Accept", "application/json")
+            .header("User-Agent", "FeiWenPlayer/${BuildConfig.VERSION_NAME}")
+            .build()
+        return runCatching {
+            client.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    return@runCatching UpdateCheckResult.Error("备用服务器响应异常 (${resp.code})")
+                }
+                val body = resp.body?.string().orEmpty()
+                val manifest = json.decodeFromString<CustomServerReleaseManifest>(body)
+                if (manifest.version.isBlank()) {
+                    return@runCatching UpdateCheckResult.Error("备用服务器返回缺少 version 字段")
+                }
+                if (isNewerVersion(manifest.version, BuildConfig.VERSION_NAME)) {
+                    UpdateCheckResult.UpdateAvailable(
+                        latestVersion = manifest.version,
+                        releaseNotes = manifest.releaseNotes.ifBlank { "来自备用服务器的新版本 ${manifest.version}" },
+                        htmlUrl = manifest.htmlUrl.ifBlank { manifest.apkUrl },
+                        apkDownloadUrl = manifest.apkUrl.takeIf { it.isNotBlank() },
+                        apkSizeBytes = manifest.apkSizeBytes
+                    )
+                } else {
+                    UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
+                }
+            }
+        }.getOrElse { err ->
+            UpdateCheckResult.Error("备用服务器连接失败：${err.localizedMessage ?: "未知错误"}")
+        }
+    }
+
+    private fun checkGitHubOnly(repoSlug: String): UpdateCheckResult {
         val cleanSlug = repoSlug.trim().trim('/')
         if (!cleanSlug.contains("/")) {
-            return@withContext UpdateCheckResult.Error("仓库格式应为 owner/repo")
+            return UpdateCheckResult.Error("仓库格式应为 owner/repo")
         }
         val url = "https://api.github.com/repos/$cleanSlug/releases/latest"
         val req = Request.Builder()
@@ -75,13 +153,13 @@ class GitHubUpdater(private val context: Context) {
             .header("User-Agent", "FeiWenPlayer/${BuildConfig.VERSION_NAME}")
             .build()
 
-        runCatching {
+        return runCatching {
             client.newCall(req).execute().use { resp ->
                 if (resp.isSuccessful) {
                     val body = resp.body?.string().orEmpty()
                     val release = json.decodeFromString<GitHubRelease>(body)
                     val latestTag = release.tagName.ifBlank { release.name }
-                    return@withContext if (isNewerVersion(latestTag, BuildConfig.VERSION_NAME)) {
+                    return@runCatching if (isNewerVersion(latestTag, BuildConfig.VERSION_NAME)) {
                         val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
                         UpdateCheckResult.UpdateAvailable(
                             latestVersion = latestTag,
@@ -95,7 +173,7 @@ class GitHubUpdater(private val context: Context) {
                     }
                 }
                 if (resp.code == 404) {
-                    return@withContext UpdateCheckResult.Error("未找到 Release（请先在 GitHub 发布版本）")
+                    return@runCatching UpdateCheckResult.Error("未找到 Release（请先在 GitHub 发布版本）")
                 }
                 // api.github.com unauthenticated 403 rate limit or 429: fall back to github.com web release redirect
                 checkLatestViaWeb(cleanSlug)
