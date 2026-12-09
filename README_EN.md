@@ -29,8 +29,15 @@
 
 ## Permissions & Open Source Compliance
 
-- `RECORD_AUDIO` is used solely to read the active playback session's FFT spectrum in Car Mode (`Visualizer(audioSessionId)`). No microphone audio is ever recorded.
-- See [PRIVACY_POLICY.md](./PRIVACY_POLICY.md) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for full details on LGPL-2.1+ FFmpeg attribution and third-party metadata.
+- `RECORD_AUDIO` is used solely to read the active playback session's FFT spectrum in Car Mode (`Visualizer(audioSessionId)`). No microphone audio is ever recorded. `SYSTEM_ALERT_WINDOW` is not requested or used in the current release.
+- Optional online capabilities (lyrics/artwork metadata matching, user-configured media addresses) are user-configurable and can be disabled or left unconfigured in **Settings**.
+- See [PRIVACY_POLICY.md](./PRIVACY_POLICY.md) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for full details on LGPL-2.1+ FFmpeg attribution and third-party components.
+
+## Copyright & Compliance
+
+FeiWen is a **local media playback and library management tool only**. It does not provide, host, distribute, or preload any music, video, lyrics, or cover art, and contains no built-in catalogue or content source. Media files stay on the user's device. Online capabilities access only user-configured, publicly accessible addresses or metadata services; the App is not affiliated with, authorized by, or partnered with any third-party content platform, and offers no way to bypass authorization or payment mechanisms.
+
+Track names, lyrics, and artwork shown on the product page are illustrative placeholders and do not correspond to real works. Third-party names and trademarks are used solely to describe compatibility and remain the property of their respective owners. Users are responsible for using only lawfully obtained content and complying with applicable laws and service terms. Rightsholders may request adjustments via [GitHub Issues](https://github.com/xfkw/FeiWenPlayer-Releases/issues).
 
 ## Official Signing Fingerprint (SHA-256)
 

@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>飞文播放器 FeiWen v1.3.1 正式版 · 官方下载与更新日志</title>
-  <meta name="description" content="飞文播放器（FeiWen）v1.3.1 官方发布页：在线音源直连播放、系统原生灵动岛、全屏挖孔自适应、Apple 风格管理后台。提供国内高速直连 APK 下载、GitHub Release 镜像、SHA-256 校验与完整更新日志。" />
+  <meta name="description" content="飞文播放器（FeiWen）v1.3.1 官方发布页：纯本地音视频播放、全屏挖孔自适应、系统原生媒体通知与多源解析能力。提供 APK 下载、SHA-256 校验、完整更新日志与版权合规声明。" />
   <style>
     :root {
       --bg: #fbfbfd;
@@ -623,6 +623,7 @@
       <a href="#changelog">更新日志</a>
       <a href="#features">设计亮点</a>
       <a href="#verify">签名校验</a>
+      <a href="#compliance">合规声明</a>
       <a href="https://v.exdnd.com/releases/">AuraOS</a>
       <a href="https://github.com/xfkw/FeiWenPlayer-Releases" target="_blank" rel="noopener">GitHub</a>
       <a class="nav-buy" id="navDownload" href="./FeiWen-v1.3.1-android-release.apk">下载 v1.3.1</a>
@@ -634,10 +635,10 @@
   <div class="hero-eyebrow" id="heroEyebrow">v1.3.1 正式版发布 · 无广告 · 10.48 MB</div>
   <h1 class="hero-title">把音乐与电影，<br />还原成最纯粹的模样。</h1>
   <p class="hero-sub">
-    AndroidX Media3 与 FFmpeg 硬核驱动。在线音源官方直连播放、缩小后系统原生灵动岛、全屏挖孔自适应，配合双套车机驾驶舱与国内高速节点低延迟竞速更新。
+    AndroidX Media3 与 FFmpeg 硬核驱动。以本地媒体播放为核心，支持全屏挖孔自适应、系统原生媒体通知与多源解析能力，配合双套车机驾驶舱与国内高速节点低延迟竞速更新。
   </p>
   <div class="hero-actions">
-    <a class="btn-apple" id="heroDownload" href="./FeiWen-v1.3.1-android-release.apk">立即下载 v1.3.1（国内直连）</a>
+    <a class="btn-apple" id="heroDownload" href="./FeiWen-v1.3.1-android-release.apk">立即下载 v1.3.1（国内高速节点）</a>
     <a class="btn-outline" id="githubReleaseLink" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.1" target="_blank" rel="noopener">前往 GitHub Releases</a>
   </div>
   <div class="hero-meta">兼容 Android 10 及以上（arm64-v8a / armeabi-v7a）· 支持中 / 英 / 日 / 韩四语 · <span id="heroBuildMeta">versionCode 21 · 2026-12-10</span></div>
@@ -653,12 +654,12 @@
             <div class="disc">
               <div class="disc-art"><div class="disc-hole"></div></div>
             </div>
-            <div style="font-size:15px;font-weight:700;">简单爱 · 周杰伦</div>
+            <div style="font-size:15px;font-weight:700;">示例曲目 · 演示音轨</div>
             <div class="prog-track"><div class="prog-fill"></div></div>
           </div>
           <div class="lyric-col">
-            <div class="l-muted">说不上为什么 我变得很主动</div>
-            <div class="l-focus" id="lyricFocus">我想大声宣布 对你依依不舍</div>
+            <div class="l-muted">本地音频 · 逐行同步歌词演示</div>
+            <div class="l-focus" id="lyricFocus">界面效果预览 · 非真实曲目</div>
             <div class="l-muted">左右滑动切歌 · 上下滑动调节媒体音量</div>
           </div>
         </div>
@@ -691,7 +692,7 @@
     <div class="release-badge"><small>当前版本 · 2026-12-10</small>v1.3.1</div>
     <div>
       <p class="release-lead">
-        这一版重点解决在线音源「搜得到却播不了」，并让首页、播放页、设置页在各品牌挖孔屏上真正全屏：应用内不再出现多余胶囊，缩小后由系统原生灵动岛接管歌曲信息。
+        这一版重点提升播放链路的稳定性，并让首页、播放页、设置页在各品牌挖孔屏上真正全屏：应用内不再出现多余胶囊，缩小后由系统原生媒体通知接管歌曲信息。
       </p>
       <div class="release-chips">
         <span class="release-chip">versionCode 21</span>
@@ -710,13 +711,13 @@
 
   <div class="release-grid">
     <article class="release-card">
-      <div class="rc-kicker">Online Playback</div>
-      <h3>在线音源，恢复稳定可播</h3>
+      <div class="rc-kicker">Playback Reliability</div>
+      <h3>播放链路，更稳更快</h3>
       <ul>
-        <li><strong>官方公开直连优先：</strong>酷我走 antiserver 直链、网易云走 outer/url，跟随重定向取最终 CDN 地址并校验必须返回音频流，不再受第三方音源服务器可用性拖累。</li>
-        <li><strong>解析链路提速：</strong>免费曲目约 0.1–0.3 秒完成解析；第三方音源脚本降级为兜底并加 20 秒总超时，不再长时间卡住。</li>
-        <li><strong>兼容性修复：</strong>识别经过混淆的 LX 音源脚本，修复酷我部分节点返回单引号伪 JSON 导致搜索失败。</li>
-        <li><strong>歌词同步：</strong>在线歌曲自动抓取同步歌词并缓存，发现页榜单与全网搜索补齐封面与更多结果。</li>
+        <li><strong>多源解析优化：</strong>优先使用公开可访问的媒体地址，跟随重定向取得最终音频流并校验内容类型，降低对单一服务的依赖。</li>
+        <li><strong>解析链路提速：</strong>常规曲目约 0.1–0.3 秒完成解析；用户自行配置的音源脚本作为兜底，并加入 20 秒总超时，避免长时间等待。</li>
+        <li><strong>兼容性修复：</strong>兼容更多音源脚本写法，修复部分搜索结果格式异常导致的解析失败。</li>
+        <li><strong>元数据补全：</strong>可选的在线歌词与封面匹配，发现页榜单与搜索结果展示更完整。</li>
       </ul>
     </article>
 
@@ -726,7 +727,7 @@
       <ul>
         <li><strong>自适应挖孔几何：</strong>读取系统 DisplayCutout 真实矩形，居中挖孔且两侧空间足够时，首页/设置页标题与按钮与挖孔横向对齐；侧边挖孔、宽药丸、无挖孔或窄屏自动退化为挖孔下方布局。</li>
         <li><strong>三页全屏：</strong>首页、播放页、设置页内容延伸至屏幕顶缘，无黑色状态栏留白，播放页控制按钮紧贴挖孔下方。</li>
-        <li><strong>系统原生灵动岛：</strong>缩小应用后由系统媒体通知驱动，在手机原有挖孔位置显示歌曲、艺人与播放控制；应用前台不显示任何自定义胶囊。</li>
+        <li><strong>系统原生媒体通知：</strong>缩小应用后由系统媒体通知在手机原有挖孔位置显示歌曲、艺人与播放控制；应用前台不显示任何自定义胶囊。</li>
         <li><strong>设置精简：</strong>移除「紧凑胶囊内显示单行微歌词」「应用外全局顶部灵动胶囊」两个开关及相关悬浮窗服务。</li>
       </ul>
     </article>
@@ -745,15 +746,15 @@
       <div class="rc-kicker">Server & Devices</div>
       <h3>管理后台与设备识别</h3>
       <ul>
-        <li><strong>Apple 风格管理后台：</strong>在线设备总览（IP、地区、型号、版本）、停用设备与节日消息推送。</li>
-        <li><strong>音源管理：</strong>可用性检测、一键添加、上传音源自动检测并进入下发；支持 LX 音源一键同步。</li>
+        <li><strong>现代化管理后台：</strong>在线设备总览（IP、地区、型号、版本）、停用设备与节日消息推送。</li>
+        <li><strong>音源管理：</strong>支持用户自行配置的音源脚本，提供可用性检测、一键添加与上传检测；应用不预置任何内容源。</li>
         <li><strong>设备唯一性：</strong>按稳定 deviceId 识别，解决一台手机被统计成两台设备的问题。</li>
       </ul>
     </article>
   </div>
 
   <p class="release-note-sm" style="margin-top:18px;">
-    说明：官方直连覆盖各平台可公开播放的曲目；VIP / 付费曲目会自动回退到已启用的音源脚本解析，若上游服务不可用会提示在线播放失败。
+    提示：在线能力仅访问用户自行配置且公开可访问的媒体地址；本应用不提供、不托管任何音视频内容，请仅用于合法获取的内容。
   </p>
 </section>
 
@@ -825,7 +826,7 @@
         <h3 class="tile-title">5 套主题 · 4 国语言</h3>
         <p class="tile-desc">无开屏无登录，内置经典随身听、液态玻璃、动态暖调、云母高光、电光霓虹 5 套主题与四语切换。</p>
         <div class="tile-extra">
-          支持简体中文、English、日本語、한국어，在线歌词与封面检索基于公开的 LRCLIB 与 iTunes Search 接口。
+          支持简体中文、English、日本語、한국어；可选的在线歌词与封面元数据补全均可在设置内关闭。
         </div>
       </div>
       <button class="plus-btn" aria-label="展开详情">+</button>
@@ -833,12 +834,12 @@
 
     <article class="tile span-4">
       <div>
-        <div class="tile-kicker">全网在线音源</div>
+        <div class="tile-kicker">多源解析</div>
         <div class="tile-metric">~0.2s</div>
-        <h3 class="tile-title">搜到即播，直连不断链</h3>
-        <p class="tile-desc">发现页在线歌曲优先走平台官方公开直连，跟随重定向取最终 CDN 音频流，第三方音源脚本自动兜底。</p>
+        <h3 class="tile-title">多源解析，播放更稳</h3>
+        <p class="tile-desc">优先使用公开可访问的媒体地址，跟随重定向取得最终音频流；用户自行配置的音源脚本自动兜底。</p>
         <div class="tile-extra">
-          <strong>播放链路自检：</strong>解析后强制校验响应不是网页内容，避免 VIP 试听页伪装成音频地址导致播放器报错。
+          <strong>播放链路自检：</strong>解析后校验响应内容类型，避免网页地址被误当作音频导致播放失败。
         </div>
       </div>
       <button class="plus-btn" aria-label="展开详情">+</button>
@@ -846,12 +847,12 @@
 
     <article class="tile tint span-4">
       <div>
-        <div class="tile-kicker">系统原生灵动岛</div>
+        <div class="tile-kicker">系统原生媒体通知</div>
         <div class="tile-metric">1 个</div>
         <h3 class="tile-title">缩小后接管，打开时消失</h3>
         <p class="tile-desc">退到桌面由系统媒体通知在原有挖孔位置显示歌曲与控制，应用内全屏且不再叠加任何胶囊。</p>
         <div class="tile-extra">
-          歌曲名、艺术家、封面与播放进度通过 MediaSession 元数据同步，兼容各品牌自带的灵动岛/挖孔通知样式。
+          歌曲名、艺术家、封面与播放进度通过 MediaSession 元数据同步，兼容各品牌系统的挖孔通知样式。
         </div>
       </div>
       <button class="plus-btn" aria-label="展开详情">+</button>
@@ -888,6 +889,21 @@
     </div>
     <div class="sha-pill" id="apkSha">APK SHA-256：9be651a8ac5e718d4451d77856e1f4668dff98d0f5b61ee986a4987b4ac13edb</div>
     <div class="sha-pill">官方 Release 签名证书 SHA-256：6C02809A63E016898D82789726C7EAB440D826EE53093B664E4D47B71F8BE2AF</div>
+  </div>
+</section>
+
+<section class="section" id="compliance" style="padding-top:8px;">
+  <div class="specs-card">
+    <div style="font-size:16px;font-weight:700;">版权与合规声明</div>
+    <p class="release-lead" style="font-size:14px;">
+      飞文播放器是一款<strong>本地音视频播放与管理工具</strong>，不提供、不托管、不分发任何音乐、视频、歌词或封面内容，也不内置任何内容源或曲库；本地媒体始终保存在用户设备上。
+    </p>
+    <ul style="margin:0;padding-left:20px;font-size:13.5px;color:var(--muted);line-height:1.75;">
+      <li>可选的在线能力仅访问<strong>用户自行配置且公开可访问</strong>的媒体地址或元数据服务，是否启用、如何配置完全由用户决定；本应用与任何第三方内容平台不存在关联、授权或合作关系。</li>
+      <li>页面中的曲目名称、歌词与封面均为<strong>界面演示占位内容</strong>，不对应任何真实作品；第三方商标、品牌与开源组件名称仅用于说明兼容性，权利归各自所有者。</li>
+      <li>使用者应确保所播放内容的来源合法，遵守所在地区法律法规与相关服务条款，并自行承担使用责任。</li>
+      <li>权利人或平台如认为相关内容需要调整，可通过 <a href="https://github.com/xfkw/FeiWenPlayer-Releases/issues" target="_blank" rel="noopener" style="color:var(--apple-blue);text-decoration:none;">GitHub Issues</a> 联系，我们会及时处理。</li>
+    </ul>
   </div>
 </section>
 
@@ -929,7 +945,7 @@
       setHref('downloadGithub', ghAsset);
 
       setText('navDownload', `下载 ${v}`);
-      setText('heroDownload', `立即下载 ${v}（国内直连）`);
+      setText('heroDownload', `立即下载 ${v}（国内高速节点）`);
       setText('downloadMain', `下载官方 APK（${mb} · 国内高速）`);
     })
     .catch(() => {});
