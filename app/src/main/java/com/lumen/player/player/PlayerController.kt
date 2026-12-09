@@ -52,6 +52,7 @@ data class TrackOption(
 data class PlaybackUiState(
     val currentItem: MediaItemModel? = null,
     val queue: List<MediaItemModel> = emptyList(),
+    val originalQueueBackup: List<MediaItemModel> = emptyList(),
     val currentIndex: Int = -1,
     val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
@@ -499,10 +500,86 @@ class PlayerController(
         setRepeatMode(next)
     }
 
+    fun resumePlaying() {
+        val mc = controller ?: return
+        if (!mc.isPlaying) mc.play()
+    }
+
+    fun moveQueueItem(fromIndex: Int, toIndex: Int) {
+        val mc = controller ?: return
+        val q = _uiState.value.queue.toMutableList()
+        if (fromIndex !in q.indices || toIndex !in q.indices || fromIndex == toIndex) return
+        val moved = q.removeAt(fromIndex)
+        q.add(toIndex, moved)
+        mc.moveMediaItem(fromIndex, toIndex)
+        val newCurIdx = mc.currentMediaItemIndex
+        _uiState.update { it.copy(queue = q, currentIndex = newCurIdx) }
+    }
+
+    fun removeQueueItem(index: Int) {
+        val mc = controller ?: return
+        val q = _uiState.value.queue.toMutableList()
+        if (index !in q.indices || q.size <= 1) return
+        val removingCurrent = index == _uiState.value.currentIndex
+        if (removingCurrent) {
+            val nextIdx = if (index + 1 < q.size) index + 1 else 0
+            mc.seekTo(nextIdx, 0L)
+        }
+        q.removeAt(index)
+        mc.removeMediaItem(index)
+        val newCurIdx = mc.currentMediaItemIndex.coerceIn(0, q.lastIndex.coerceAtLeast(0))
+        _uiState.update {
+            it.copy(
+                queue = q,
+                currentIndex = newCurIdx,
+                currentItem = q.getOrNull(newCurIdx)
+            )
+        }
+    }
+
     override fun setShuffleEnabled(enabled: Boolean) {
         val mc = controller ?: return
-        mc.shuffleModeEnabled = enabled
-        _uiState.update { it.copy(shuffleEnabled = enabled) }
+        val currentQueue = _uiState.value.queue
+        val currentItem = _uiState.value.currentItem
+        if (enabled && currentQueue.size > 1) {
+            val backup = _uiState.value.originalQueueBackup.ifEmpty { currentQueue }
+            val others = currentQueue.filter { it.id != currentItem?.id }.shuffled()
+            val shuffledQueue = if (currentItem != null) listOf(currentItem) + others else currentQueue.shuffled()
+            val pos = mc.currentPosition.coerceAtLeast(0L)
+            val wasPlaying = mc.isPlaying
+            mc.shuffleModeEnabled = false // We manage true visible shuffled order directly
+            mc.setMediaItems(shuffledQueue.map { toMedia3Item(it) }, 0, pos)
+            mc.prepare()
+            if (wasPlaying) mc.play()
+            _uiState.update {
+                it.copy(
+                    shuffleEnabled = true,
+                    originalQueueBackup = backup,
+                    queue = shuffledQueue,
+                    currentIndex = 0
+                )
+            }
+        } else if (!enabled && _uiState.value.originalQueueBackup.isNotEmpty()) {
+            val restored = _uiState.value.originalQueueBackup
+            val newIdx = restored.indexOfFirst { it.id == currentItem?.id }.coerceAtLeast(0)
+            val pos = mc.currentPosition.coerceAtLeast(0L)
+            val wasPlaying = mc.isPlaying
+            mc.shuffleModeEnabled = false
+            mc.setMediaItems(restored.map { toMedia3Item(it) }, newIdx, pos)
+            mc.prepare()
+            if (wasPlaying) mc.play()
+            _uiState.update {
+                it.copy(
+                    shuffleEnabled = false,
+                    originalQueueBackup = emptyList(),
+                    queue = restored,
+                    currentIndex = newIdx
+                )
+            }
+        } else {
+            mc.shuffleModeEnabled = enabled
+            _uiState.update { it.copy(shuffleEnabled = enabled) }
+        }
         scope.launch { preferencesStore.setShuffleEnabledPref(enabled) }
     }
 

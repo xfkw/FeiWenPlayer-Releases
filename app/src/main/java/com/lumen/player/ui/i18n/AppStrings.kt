@@ -491,6 +491,62 @@ data class AppStrings(
             "音楽" -> "AndroidX Media3 (Apache-2.0) · Jellyfin FFmpeg Decoder / FFmpeg (LGPL-2.1+, https://github.com/jellyfin/jellyfin-androidx-media) · Jetpack Compose · Coil · Room · OkHttp · LRCLIB\n\nプライバシーと著作権：ローカル保存された個人メディアのみを再生します。車載FFTビジュアライザーは再生セッションのスペクトルのみを取得し、マイク音声の録音は行いません。オンライン歌詞・ジャケットは LRCLIB / iTunes Search から取得され、権利は各著作権者に帰属します。"
             else -> "AndroidX Media3 (Apache-2.0) · Jellyfin FFmpeg Decoder / FFmpeg (LGPL-2.1+, https://github.com/jellyfin/jellyfin-androidx-media) · Jetpack Compose · Coil · Room · OkHttp · LRCLIB\n\n개인정보 및 저작권 안내: 기기 내 로컬 미디어만 재생합니다. 차량용 FFT 비주얼라이저는 재생 세션의 주파수만 읽으며 외부 마이크 녹음을 하지 않습니다. 온라인 가사 및 커버는 LRCLIB / iTunes Search에서 제공되며 저작권은 원저작권자에게 있습니다."
         }
+
+    val sectionEffectsTitle: String
+        get() = when (tabMusic) {
+            "音乐" -> "播放页交互与动效开关"
+            "Music" -> "Player Effects & Feedback"
+            "音楽" -> "再生画面エフェクト設定"
+            else -> "재생 화면 효과 및 피드백"
+        }
+
+    val toggleEffectsLabel: String
+        get() = when (tabMusic) {
+            "音乐" -> "胶片外层节奏呼吸光环"
+            "Music" -> "Rhythm Halo Around Disc"
+            "音楽" -> "ジャケット外周リズム光輪"
+            else -> "디스크 외곽 리듬 헤일로"
+        }
+
+    val toggleWhispersLabel: String
+        get() = when (tabMusic) {
+            "音乐" -> "播放次数里程碑与陪伴话语"
+            "Music" -> "Milestone & Companion Whispers"
+            "音楽" -> "再生回数マイルストーンメッセージ"
+            else -> "재생 횟수 마일스톤 메시지"
+        }
+
+    val toggleLoveEggLabel: String
+        get() = when (tabMusic) {
+            "音乐" -> "连点 5 次「飞月寻敏」LOVE 彩蛋"
+            "Music" -> "5-Tap 「FeiYueXunMin」 LOVE Egg"
+            "音楽" -> "5回連打「飛月尋敏」LOVE演出"
+            else -> "5연타 「비월심민」 LOVE 이펙트"
+        }
+
+    val toggleHapticLabel: String
+        get() = when (tabMusic) {
+            "音乐" -> "按钮与手势轻触觉反馈"
+            "Music" -> "Button & Gesture Haptic Feedback"
+            "音楽" -> "ボタン・ジェスチャー触覚フィードバック"
+            else -> "버튼 및 제스처 햅틱 피드백"
+        }
+
+    val queueNoMoreTracks: String
+        get() = when (tabMusic) {
+            "音乐" -> "队列中没有更多歌曲"
+            "Music" -> "No more tracks in queue"
+            "音楽" -> "キューにこれ以上曲がありません"
+            else -> "대기열에 더 이상 곡이 없습니다"
+        }
+
+    val queueExitShuffleToSort: String
+        get() = when (tabMusic) {
+            "音乐" -> "退出随机播放后可排序"
+            "Music" -> "Turn off shuffle to reorder queue"
+            "音楽" -> "シャッフル解除後に並び替え可能"
+            else -> "셔플 해제 후 순서를 변경할 수 있습니다"
+        }
 }
 
 val ZhAppStrings = AppStrings(

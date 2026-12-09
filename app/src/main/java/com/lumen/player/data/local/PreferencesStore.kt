@@ -85,6 +85,11 @@ data class UserPreferences(
     val shuffleEnabled: Boolean = false,
     val playbackSpeed: Float = 1.0f,
     val equalizerPresetIndex: Int = 0,
+    val enablePlayerEffects: Boolean = true,
+    val enableMilestoneWhispers: Boolean = true,
+    val enableLoveEasterEgg: Boolean = true,
+    val enableHapticFeedback: Boolean = true,
+    val announcedMilestones: Set<String> = emptySet(),
     val authorName: String = "叮咚哥",
     val authorBio: String = "独立开发者 · 专注极简高颜值本地音视频体验"
 )
@@ -127,6 +132,11 @@ class PreferencesStore(private val context: Context) {
         val SHUFFLE_ENABLED = booleanPreferencesKey("shuffle_enabled")
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val EQUALIZER_PRESET = intPreferencesKey("equalizer_preset")
+        val ENABLE_PLAYER_EFFECTS = booleanPreferencesKey("enable_player_effects")
+        val ENABLE_MILESTONE_WHISPERS = booleanPreferencesKey("enable_milestone_whispers")
+        val ENABLE_LOVE_EASTER_EGG = booleanPreferencesKey("enable_love_easter_egg")
+        val ENABLE_HAPTIC_FEEDBACK = booleanPreferencesKey("enable_haptic_feedback")
+        val ANNOUNCED_MILESTONES = stringSetPreferencesKey("announced_milestones")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
@@ -189,6 +199,11 @@ class PreferencesStore(private val context: Context) {
             shuffleEnabled = prefs[Keys.SHUFFLE_ENABLED] ?: false,
             playbackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
             equalizerPresetIndex = prefs[Keys.EQUALIZER_PRESET] ?: 0,
+            enablePlayerEffects = prefs[Keys.ENABLE_PLAYER_EFFECTS] ?: true,
+            enableMilestoneWhispers = prefs[Keys.ENABLE_MILESTONE_WHISPERS] ?: true,
+            enableLoveEasterEgg = prefs[Keys.ENABLE_LOVE_EASTER_EGG] ?: true,
+            enableHapticFeedback = prefs[Keys.ENABLE_HAPTIC_FEEDBACK] ?: true,
+            announcedMilestones = prefs[Keys.ANNOUNCED_MILESTONES] ?: emptySet(),
             authorName = "叮咚哥",
             authorBio = "独立开发者 · 专注极简高颜值本地音视频体验"
         )
@@ -364,5 +379,28 @@ class PreferencesStore(private val context: Context) {
 
     suspend fun setEqualizerPresetPref(index: Int) {
         context.dataStore.edit { it[Keys.EQUALIZER_PRESET] = index }
+    }
+
+    suspend fun setEnablePlayerEffects(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.ENABLE_PLAYER_EFFECTS] = enabled }
+    }
+
+    suspend fun setEnableMilestoneWhispers(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.ENABLE_MILESTONE_WHISPERS] = enabled }
+    }
+
+    suspend fun setEnableLoveEasterEgg(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.ENABLE_LOVE_EASTER_EGG] = enabled }
+    }
+
+    suspend fun setEnableHapticFeedback(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.ENABLE_HAPTIC_FEEDBACK] = enabled }
+    }
+
+    suspend fun markMilestoneAnnounced(key: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[Keys.ANNOUNCED_MILESTONES] ?: emptySet()
+            prefs[Keys.ANNOUNCED_MILESTONES] = current + key
+        }
     }
 }

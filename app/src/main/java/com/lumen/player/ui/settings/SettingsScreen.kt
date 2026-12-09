@@ -70,6 +70,10 @@ fun SettingsScreen(
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (AppThemeStyle) -> Unit,
     onSelectTrackSwitchAnim: (TrackSwitchAnimationStyle) -> Unit,
+    onTogglePlayerEffects: (Boolean) -> Unit,
+    onToggleMilestoneWhispers: (Boolean) -> Unit,
+    onToggleLoveEasterEgg: (Boolean) -> Unit,
+    onToggleHapticFeedback: (Boolean) -> Unit,
     onSelectCarUiMode: (CarUiMode) -> Unit,
     onSelectCarCockpitStyle: (CarCockpitStyle) -> Unit,
     onSelectCarColorPalette: (CarColorPalette) -> Unit,
@@ -230,6 +234,39 @@ fun SettingsScreen(
                             }
                         }
                     }
+                }
+            }
+
+            // Player Effects & Interactive Feedback Toggles
+            item {
+                SectionCard(title = strings.sectionEffectsTitle) {
+                    ToggleRow(
+                        title = strings.toggleEffectsLabel,
+                        subtitle = "Visualizer FFT 60–250Hz",
+                        checked = prefs.enablePlayerEffects,
+                        onCheckedChange = onTogglePlayerEffects
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    ToggleRow(
+                        title = strings.toggleWhispersLabel,
+                        subtitle = "1 / 3 / 5 / 10 / 20 / 50 / 100",
+                        checked = prefs.enableMilestoneWhispers,
+                        onCheckedChange = onToggleMilestoneWhispers
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    ToggleRow(
+                        title = strings.toggleLoveEggLabel,
+                        subtitle = "5x ≤ 300ms",
+                        checked = prefs.enableLoveEasterEgg,
+                        onCheckedChange = onToggleLoveEasterEgg
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    ToggleRow(
+                        title = strings.toggleHapticLabel,
+                        subtitle = "HapticFeedback",
+                        checked = prefs.enableHapticFeedback,
+                        onCheckedChange = onToggleHapticFeedback
+                    )
                 }
             }
 

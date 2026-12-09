@@ -20,6 +20,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +42,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -60,17 +64,23 @@ import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -89,6 +99,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -119,11 +132,18 @@ fun NowPlayingSheet(
     startWithQueueOpen: Boolean,
     useVinylMode: Boolean,
     trackSwitchAnim: TrackSwitchAnimationStyle = TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE,
+    enableEffects: Boolean = true,
+    enableWhispers: Boolean = true,
+    enableLoveEgg: Boolean = true,
+    enableHaptic: Boolean = true,
+    announcedMilestones: Set<String> = emptySet(),
+    onMarkMilestoneAnnounced: (String) -> Unit = {},
     playCount: Int,
     topSafePadding: Dp,
     onCollapse: () -> Unit,
     onToggleVinylMode: () -> Unit,
     onTogglePlayPause: () -> Unit,
+    onResumePlaying: () -> Unit = {},
     onNext: () -> Unit,
     onPrev: () -> Unit,
     onSeekTo: (Long) -> Unit,
@@ -131,6 +151,9 @@ fun NowPlayingSheet(
     onToggleShuffle: () -> Unit,
     onCycleRepeat: () -> Unit,
     onPlayQueueIndex: (Int) -> Unit,
+    onRemoveQueueItem: (Int) -> Unit = {},
+    onMoveQueueItem: (Int, Int) -> Unit = { _, _ -> },
+    onUndoShuffle: () -> Unit = {},
     onSearchLyrics: (String) -> Unit,
     onApplyLyricCandidate: (LyricCandidate) -> Unit,
     onShiftLyricsOffset: (Long) -> Unit,
@@ -148,6 +171,48 @@ fun NowPlayingSheet(
     var showInfoAndLyricsSheet by remember { mutableStateOf(false) }
     var showTimerEqSheet by remember { mutableStateOf(false) }
     var dragDownOffset by remember { mutableFloatStateOf(0f) }
+
+    val context = LocalContext.current
+    val sheetSnackbarHost = remember { SnackbarHostState() }
+    val tapController = remember { VinylInteractionController() }
+    var loveTriggerNonce by remember { mutableLongStateOf(0L) }
+    var discCenterInOverlay by remember { mutableStateOf(Offset.Zero) }
+    var discRadiusPx by remember { mutableFloatStateOf(300f) }
+    var activeWhisper by remember { mutableStateOf<String?>(null) }
+
+    val reduceMotion = remember(context) {
+        runCatching {
+            android.provider.Settings.Global.getFloat(
+                context.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f
+            ) == 0f
+        }.getOrDefault(false)
+    }
+    val bassEnergy = rememberBassEnergy(
+        isPlaying = state.isPlaying,
+        enabled = enableEffects,
+        reduceMotion = reduceMotion
+    )
+    val isVeteranTrack = playCount > 10
+
+    LaunchedEffect(item.id, playCount, enableWhispers) {
+        if (!enableWhispers) {
+            activeWhisper = null
+            return@LaunchedEffect
+        }
+        val resolved = resolveCompanionWhisper(item.id, playCount, announcedMilestones)
+        if (resolved != null) {
+            val (line, markKey) = resolved
+            if (loveTriggerNonce > 0L) kotlinx.coroutines.delay(2600L)
+            activeWhisper = line
+            if (markKey != null) onMarkMilestoneAnnounced(markKey)
+            kotlinx.coroutines.delay(3400L)
+            if (activeWhisper == line) activeWhisper = null
+        } else {
+            activeWhisper = null
+        }
+    }
 
     var prevIndex by remember { mutableStateOf(state.currentIndex) }
     var switchDirection by remember { mutableStateOf(1) }
@@ -333,9 +398,30 @@ fun NowPlayingSheet(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxWidth(),
+                            .fillMaxWidth()
+                            .onGloballyPositioned { coords ->
+                                val pos = coords.positionInRoot()
+                                discCenterInOverlay = Offset(
+                                    x = pos.x + coords.size.width / 2f,
+                                    y = pos.y + coords.size.height / 2f
+                                )
+                                discRadiusPx = (minOf(coords.size.width, coords.size.height) * 0.42f).coerceAtLeast(120f)
+                            },
                         contentAlignment = Alignment.Center
                     ) {
+                        if (enableEffects && !isLyricsMode) {
+                            VinylOuterRhythmHalo(
+                                bassEnergy = bassEnergy,
+                                isPlaying = state.isPlaying,
+                                isVeteranTrack = isVeteranTrack,
+                                baseColor = state.fluidPalette.accent,
+                                veteranColor = Color(0xFFFFD166),
+                                reduceMotion = reduceMotion,
+                                vinylDiameterDp = if (useVinylMode) 276.dp else 284.dp,
+                                modifier = Modifier.size(348.dp)
+                            )
+                        }
+
                         AnimatedContent(
                             targetState = Triple(isLyricsMode, if (isLyricsMode) "" else item.id, useVinylMode),
                             transitionSpec = {
@@ -387,13 +473,22 @@ fun NowPlayingSheet(
                                     nextIsVideo = nextItem?.isVideo ?: false,
                                     onSwipeNext = {
                                         switchDirection = 1
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        if (enableHaptic) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onNext()
                                     },
                                     onSwipePrev = {
                                         switchDirection = -1
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        if (enableHaptic) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onPrev()
+                                    },
+                                    onDiscTap = {
+                                        tapController.onDiscTap(
+                                            loveEggEnabled = enableLoveEgg,
+                                            isCurrentlyPlaying = state.isPlaying,
+                                            onTogglePlayPause = onTogglePlayPause,
+                                            onResumePlaying = onResumePlaying,
+                                            onTriggerFeiYueLove = { loveTriggerNonce = System.currentTimeMillis() }
+                                        )
                                     }
                                 )
                             } else {
@@ -410,15 +505,65 @@ fun NowPlayingSheet(
                                     nextIsVideo = nextItem?.isVideo ?: false,
                                     onSwipeNext = {
                                         switchDirection = 1
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        if (enableHaptic) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onNext()
                                     },
                                     onSwipePrev = {
                                         switchDirection = -1
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        if (enableHaptic) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         onPrev()
+                                    },
+                                    onDiscTap = {
+                                        tapController.onDiscTap(
+                                            loveEggEnabled = enableLoveEgg,
+                                            isCurrentlyPlaying = state.isPlaying,
+                                            onTogglePlayPause = onTogglePlayPause,
+                                            onResumePlaying = onResumePlaying,
+                                            onTriggerFeiYueLove = { loveTriggerNonce = System.currentTimeMillis() }
+                                        )
                                     }
                                 )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (isVeteranTrack && !isLyricsMode) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color(0xFFFFD166).copy(alpha = 0.22f))
+                                        .border(0.7.dp, Color(0xFFFFD166).copy(alpha = 0.65f), CircleShape)
+                                        .padding(horizontal = 10.dp, vertical = 3.dp)
+                                ) {
+                                    Text(
+                                        text = "老友 · 第 $playCount 次",
+                                        color = Color(0xFFFFE599),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                            activeWhisper?.let { msg ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color.Black.copy(alpha = 0.62f))
+                                        .border(0.6.dp, Color.White.copy(alpha = 0.2f), CircleShape)
+                                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                                ) {
+                                    Text(
+                                        text = msg,
+                                        color = Color.White.copy(alpha = 0.92f),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
                             }
                         }
                     }
@@ -446,19 +591,30 @@ fun NowPlayingSheet(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            IconButton(onClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onToggleFavorite()
-                            }) {
-                                Icon(
-                                    imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                    contentDescription = "收藏",
-                                    tint = if (isFavorite) tokens.accent else Color.White.copy(alpha = 0.8f),
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
+                            FavoriteHeartButton(
+                                isFavorite = isFavorite,
+                                snackbarHostState = sheetSnackbarHost,
+                                hapticEnabled = enableHaptic,
+                                addedText = "已加入收藏",
+                                removedText = "已取消收藏",
+                                onToggle = onToggleFavorite
+                            )
                         }
                         Spacer(Modifier.height(10.dp))
+                    }
+
+                    SnackbarHost(
+                        hostState = sheetSnackbarHost,
+                        modifier = Modifier.fillMaxWidth()
+                    ) { data ->
+                        Snackbar(
+                            containerColor = Color(0xFF1D2230).copy(alpha = 0.94f),
+                            contentColor = Color.White,
+                            shape = CircleShape,
+                            modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                        ) {
+                            Text(data.visuals.message, fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                        }
                     }
 
                     val duration = state.durationMs.coerceAtLeast(1L)
@@ -514,14 +670,16 @@ fun NowPlayingSheet(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        IconButton(onClick = onToggleShuffle) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shuffle,
-                                contentDescription = "随机播放",
-                                tint = if (state.shuffleEnabled) tokens.accent else Color.White.copy(alpha = 0.55f),
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
+                        ControlButton(
+                            icon = Icons.Rounded.Shuffle,
+                            active = state.shuffleEnabled,
+                            contentDescriptionText = if (state.shuffleEnabled) "随机播放，已开启" else "随机播放，已关闭",
+                            snackbarHostState = sheetSnackbarHost,
+                            feedbackMessage = if (!state.shuffleEnabled) "已开启随机播放" else "已关闭随机播放",
+                            activeTint = tokens.accent,
+                            hapticEnabled = enableHaptic,
+                            onClick = onToggleShuffle
+                        )
 
                         Box(
                             modifier = Modifier
@@ -564,15 +722,27 @@ fun NowPlayingSheet(
                             Icon(Icons.Rounded.SkipNext, contentDescription = "下一曲", tint = Color.White, modifier = Modifier.size(36.dp))
                         }
 
-                        IconButton(onClick = onCycleRepeat) {
-                            val icon = if (state.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = "循环模式",
-                                tint = if (state.repeatMode == RepeatMode.OFF) Color.White.copy(alpha = 0.55f) else tokens.accent,
-                                modifier = Modifier.size(22.dp)
-                            )
+                        val repeatIcon = if (state.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
+                        val nextRepeatText = when (state.repeatMode) {
+                            RepeatMode.ALL -> "单曲循环"
+                            RepeatMode.ONE -> "顺序播放"
+                            RepeatMode.OFF -> "列表循环"
                         }
+                        val currentRepeatDesc = when (state.repeatMode) {
+                            RepeatMode.ALL -> "列表循环"
+                            RepeatMode.ONE -> "单曲循环"
+                            RepeatMode.OFF -> "顺序播放"
+                        }
+                        ControlButton(
+                            icon = repeatIcon,
+                            active = state.repeatMode != RepeatMode.OFF,
+                            contentDescriptionText = "循环模式：$currentRepeatDesc",
+                            snackbarHostState = sheetSnackbarHost,
+                            feedbackMessage = nextRepeatText,
+                            activeTint = tokens.accent,
+                            hapticEnabled = enableHaptic,
+                            onClick = onCycleRepeat
+                        )
                     }
 
                     Spacer(Modifier.height(10.dp))
@@ -623,58 +793,172 @@ fun NowPlayingSheet(
                 }
             }
         }
+
+        // 5-Tap 「飞月寻敏」 + LOVE Fullscreen Overlay (non-blocking pointer layer)
+        if (loveTriggerNonce > 0L && enableLoveEgg) {
+            LoveFullScreenOverlay(
+                triggerNonce = loveTriggerNonce,
+                discCenter = discCenterInOverlay,
+                discRadiusPx = discRadiusPx,
+                reduceMotion = reduceMotion,
+                onFinished = { loveTriggerNonce = 0L }
+            )
+        }
     }
 
     if (showQueueSheet) {
+        val upcomingIndexed = remember(state.queue, state.currentIndex) {
+            state.queue.mapIndexedNotNull { idx, qItem ->
+                if (idx == state.currentIndex) null else idx to qItem
+            }
+        }
+        val modeBadge = when {
+            state.repeatMode == RepeatMode.ONE -> "单曲循环"
+            state.shuffleEnabled -> "随机播放中"
+            state.repeatMode == RepeatMode.ALL -> "列表循环"
+            else -> "顺序播放"
+        }
+
         ModalBottomSheet(
             onDismissRequest = { showQueueSheet = false },
             containerColor = Color(0xFF14161D),
             contentColor = Color.White
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                Text("${strings.playQueue} (${state.queue.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(12.dp))
-                LazyColumn(modifier = Modifier.height(380.dp)) {
-                    itemsIndexed(state.queue, key = { idx, q -> "${idx}_${q.id}" }) { idx, qItem ->
-                        val isCurrent = idx == state.currentIndex
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (isCurrent) Color.White.copy(alpha = 0.08f) else Color.Transparent)
-                                .clickable {
-                                    onPlayQueueIndex(idx)
-                                    showQueueSheet = false
-                                }
-                                .padding(horizontal = 10.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            LumenArtwork(qItem.artworkUri, qItem.isVideo, cornerRadius = 8.dp, modifier = Modifier.size(44.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("${strings.playQueue} (${state.queue.size})", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    if (state.shuffleEnabled && state.originalQueueBackup.isNotEmpty()) {
+                        TextButton(onClick = onUndoShuffle) {
+                            Text("撤销打乱", color = tokens.accent, fontSize = 12.5.sp)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+
+                // Pinned Current Track Highlight Card (Deduplicated from upcoming list below)
+                AnimatedContent(
+                    targetState = item,
+                    transitionSpec = { fadeIn(tween(220)) togetherWith fadeOut(tween(180)) },
+                    label = "pinnedQueueCurrent"
+                ) { pinned ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.White.copy(alpha = 0.09f))
+                            .border(0.8.dp, tokens.accent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                            .padding(12.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            LumenArtwork(pinned.artworkUri, pinned.isVideo, cornerRadius = 10.dp, modifier = Modifier.size(48.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = qItem.title,
-                                    color = if (isCurrent) tokens.accent else Color.White,
-                                    fontSize = 14.5.sp,
-                                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${qItem.artist} · ${qItem.formatBadge}",
-                                    color = Color.White.copy(alpha = 0.58f),
-                                    fontSize = 12.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text("正在播放", color = tokens.accent, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                    Text("· $modeBadge", color = Color.White.copy(alpha = 0.6f), fontSize = 10.5.sp)
+                                }
+                                Text(pinned.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(pinned.artist, color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            IconButton(onClick = onTogglePlayPause) {
+                                Icon(
+                                    imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    tint = Color.White
                                 )
                             }
-                            if (isCurrent) {
-                                WaveformIndicator(isPlaying = state.isPlaying, color = tokens.accent)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        val qDur = state.durationMs.coerceAtLeast(1L)
+                        LinearProgressIndicator(
+                            progress = { (state.positionMs.toFloat() / qDur.toFloat()).coerceIn(0f, 1f) },
+                            color = tokens.accent,
+                            trackColor = Color.White.copy(alpha = 0.14f),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .clip(CircleShape)
+                        )
+                    }
+                }
+
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 10.dp),
+                    color = Color.White.copy(alpha = 0.08f)
+                )
+
+                if (upcomingIndexed.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(140.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(strings.queueNoMoreTracks, color = Color.White.copy(alpha = 0.52f), fontSize = 13.5.sp)
+                    }
+                } else {
+                    LazyColumn(modifier = Modifier.height(320.dp)) {
+                        itemsIndexed(upcomingIndexed, key = { _, pair -> pair.second.id }) { posInUpcoming, (realIdx, qItem) ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { onPlayQueueIndex(realIdx) }
+                                    .padding(horizontal = 8.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                LumenArtwork(qItem.artworkUri, qItem.isVideo, cornerRadius = 8.dp, modifier = Modifier.size(42.dp))
+                                Spacer(Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = qItem.title,
+                                        color = Color.White,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${qItem.artist} · ${qItem.formatBadge}",
+                                        color = Color.White.copy(alpha = 0.55f),
+                                        fontSize = 11.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (!state.shuffleEnabled) {
+                                    if (posInUpcoming > 0) {
+                                        IconButton(
+                                            onClick = { onMoveQueueItem(realIdx, upcomingIndexed[posInUpcoming - 1].first) },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.ArrowUpward, contentDescription = null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                    if (posInUpcoming < upcomingIndexed.lastIndex) {
+                                        IconButton(
+                                            onClick = { onMoveQueueItem(realIdx, upcomingIndexed[posInUpcoming + 1].first) },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Rounded.ArrowDownward, contentDescription = null, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { onRemoveQueueItem(realIdx) },
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = Color.White.copy(alpha = 0.45f), modifier = Modifier.size(16.dp))
+                                }
                             }
                         }
                     }
                 }
-                Spacer(Modifier.height(18.dp))
+                Spacer(Modifier.height(16.dp))
             }
         }
     }
@@ -872,7 +1156,8 @@ private fun CoverStageCard(
     nextArtworkUri: String?,
     nextIsVideo: Boolean,
     onSwipeNext: () -> Unit,
-    onSwipePrev: () -> Unit
+    onSwipePrev: () -> Unit,
+    onDiscTap: () -> Unit
 ) {
     val coverScale by animateFloatAsState(
         targetValue = if (isPlaying) 1.0f else 0.82f,
@@ -891,6 +1176,9 @@ private fun CoverStageCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(312.dp)
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { onDiscTap() })
+            }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragX = 0f },
@@ -995,9 +1283,15 @@ private fun VinylStageCard(
     nextArtworkUri: String? = null,
     nextIsVideo: Boolean = false,
     onSwipeNext: () -> Unit,
-    onSwipePrev: () -> Unit
+    onSwipePrev: () -> Unit,
+    onDiscTap: () -> Unit
 ) {
     var vinylAngle by remember { mutableFloatStateOf(0f) }
+    val angularSpeed by animateFloatAsState(
+        targetValue = if (isPlaying) 45f else 0f, // 8s per revolution with smooth spin-down/up
+        animationSpec = tween(durationMillis = 650),
+        label = "vinylSpinSpeed"
+    )
     var dragX by remember { mutableFloatStateOf(0f) }
     val smoothDragX by animateFloatAsState(
         targetValue = dragX,
@@ -1006,15 +1300,13 @@ private fun VinylStageCard(
     )
     val dragProgress = (smoothDragX / 220f).coerceIn(-1f, 1f)
 
-    // Continuous smooth rotation that pauses cleanly in-place without snapping back
-    LaunchedEffect(isPlaying) {
-        if (!isPlaying) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         var lastNs = 0L
         while (true) {
             withFrameNanos { frameNs ->
-                if (lastNs != 0L) {
+                if (lastNs != 0L && angularSpeed > 0.05f) {
                     val dt = ((frameNs - lastNs) / 1_000_000_000f).coerceAtMost(0.05f)
-                    vinylAngle = (vinylAngle + dt * 32f) % 360f
+                    vinylAngle = (vinylAngle + dt * angularSpeed) % 360f
                 }
                 lastNs = frameNs
             }
@@ -1031,6 +1323,9 @@ private fun VinylStageCard(
         modifier = Modifier
             .fillMaxWidth()
             .height(312.dp)
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { onDiscTap() })
+            }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragX = 0f },

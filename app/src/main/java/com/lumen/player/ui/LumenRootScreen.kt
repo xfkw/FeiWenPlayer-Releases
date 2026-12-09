@@ -563,6 +563,10 @@ fun LumenRootScreen(
                         onSelectLanguage = { lang -> scope.launch { container.preferencesStore.setAppLanguage(lang) } },
                         onSelectTheme = { style -> scope.launch { container.preferencesStore.setThemeStyle(style) } },
                         onSelectTrackSwitchAnim = { anim -> scope.launch { container.preferencesStore.setTrackSwitchAnim(anim) } },
+                        onTogglePlayerEffects = { en -> scope.launch { container.preferencesStore.setEnablePlayerEffects(en) } },
+                        onToggleMilestoneWhispers = { en -> scope.launch { container.preferencesStore.setEnableMilestoneWhispers(en) } },
+                        onToggleLoveEasterEgg = { en -> scope.launch { container.preferencesStore.setEnableLoveEasterEgg(en) } },
+                        onToggleHapticFeedback = { en -> scope.launch { container.preferencesStore.setEnableHapticFeedback(en) } },
                         onSelectCarUiMode = { mode -> scope.launch { container.preferencesStore.setCarUiMode(mode) } },
                         onSelectCarCockpitStyle = { style -> scope.launch { container.preferencesStore.setCarCockpitStyle(style) } },
                         onSelectCarColorPalette = { palette -> scope.launch { container.preferencesStore.setCarColorPalette(palette) } },
@@ -687,6 +691,14 @@ fun LumenRootScreen(
                         startWithQueueOpen = startWithQueueOpen,
                         useVinylMode = prefs.useVinylMode,
                         trackSwitchAnim = prefs.trackSwitchAnim,
+                        enableEffects = prefs.enablePlayerEffects,
+                        enableWhispers = prefs.enableMilestoneWhispers,
+                        enableLoveEgg = prefs.enableLoveEasterEgg,
+                        enableHaptic = prefs.enableHapticFeedback,
+                        announcedMilestones = prefs.announcedMilestones,
+                        onMarkMilestoneAnnounced = { key ->
+                            scope.launch { container.preferencesStore.markMilestoneAnnounced(key) }
+                        },
                         playCount = playbackState.currentItem?.id?.let { playCountMap[it] } ?: 0,
                         topSafePadding = cutoutSpec.safeTopDp + 4.dp,
                         onCollapse = {
@@ -697,6 +709,7 @@ fun LumenRootScreen(
                             scope.launch { container.preferencesStore.setUseVinylMode(!prefs.useVinylMode) }
                         },
                         onTogglePlayPause = { container.playerController.togglePlayPause() },
+                        onResumePlaying = { container.playerController.resumePlaying() },
                         onNext = { container.playerController.seekToNext() },
                         onPrev = { container.playerController.seekToPrevious() },
                         onSeekTo = { container.playerController.seekTo(it) },
@@ -710,6 +723,9 @@ fun LumenRootScreen(
                         },
                         onCycleRepeat = { container.playerController.cycleRepeatMode() },
                         onPlayQueueIndex = { idx -> container.playerController.playAtIndex(idx) },
+                        onRemoveQueueItem = { idx -> container.playerController.removeQueueItem(idx) },
+                        onMoveQueueItem = { from, to -> container.playerController.moveQueueItem(from, to) },
+                        onUndoShuffle = { container.playerController.setShuffleEnabled(false) },
                         onSearchLyrics = { q -> container.playerController.searchLyricsCandidates(q) },
                         onApplyLyricCandidate = { cand -> container.playerController.applyLyricCandidate(cand) },
                         onShiftLyricsOffset = { delta -> container.playerController.shiftLyricsOffset(delta) },
