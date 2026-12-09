@@ -358,7 +358,7 @@ fun CarPlayCockpitScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "飞文",
+                                text = strings.appName,
                                 color = Color.White.copy(alpha = 0.56f),
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
@@ -643,6 +643,7 @@ private fun CarQuickModePills(
     onToggleStyle: () -> Unit,
     onCyclePalette: () -> Unit
 ) {
+    val strings = LocalAppStrings.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -654,7 +655,7 @@ private fun CarQuickModePills(
                 .padding(horizontal = 12.dp, vertical = 5.dp)
         ) {
             Text(
-                text = if (cockpitStyle == CarCockpitStyle.SU7_TESLA_SPLIT) "流光双栏 ⇄" else "黑曜夜驾 ⇄",
+                text = "${strings.carStyleName(cockpitStyle)} ⇄",
                 color = Color.White.copy(alpha = 0.88f),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium
@@ -675,7 +676,7 @@ private fun CarQuickModePills(
                     .background(Color(colorPalette.primaryHex))
             )
             Text(
-                text = colorPalette.labelZh,
+                text = strings.carPaletteName(colorPalette),
                 color = Color.White.copy(alpha = 0.88f),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Medium
@@ -846,7 +847,7 @@ private fun PorscheObsidianStage(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = item?.title ?: "飞文 · FeiWen",
+                    text = item?.title ?: LocalAppStrings.current.appTagline,
                     color = Color.White,
                     fontSize = 27.sp,
                     fontWeight = FontWeight.Bold,
@@ -1111,7 +1112,7 @@ private fun AppleAlignedPlayerDeck(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = item?.title ?: "飞文 · FeiWen",
+                        text = item?.title ?: LocalAppStrings.current.appTagline,
                         color = Color.White,
                         fontSize = 18.sp,
                         fontWeight = FontWeight.Bold,
@@ -1261,7 +1262,7 @@ private fun AppleLyricsStagePanel(
         ) {
             if (lines.isEmpty()) {
                 Text(
-                    text = playbackState.currentItem?.title ?: "飞文 · FeiWen",
+                    text = playbackState.currentItem?.title ?: strings.appTagline,
                     color = Color.White.copy(alpha = 0.88f),
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,

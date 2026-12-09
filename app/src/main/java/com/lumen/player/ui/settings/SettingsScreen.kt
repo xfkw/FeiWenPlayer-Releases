@@ -292,7 +292,7 @@ fun SettingsScreen(
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text("车机布局风格（2套）", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Text(strings.carCockpitStyleTitle, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
@@ -310,7 +310,7 @@ fun SettingsScreen(
                                     .padding(horizontal = 14.dp, vertical = 7.dp)
                             ) {
                                 Text(
-                                    text = style.labelZh,
+                                    text = strings.carStyleName(style),
                                     color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
                                     fontSize = 12.5.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
@@ -320,7 +320,7 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    Text("车机配色方案", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Text(strings.carPaletteTitle, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
@@ -346,7 +346,7 @@ fun SettingsScreen(
                                         .background(Color(palette.primaryHex))
                                 )
                                 Text(
-                                    text = palette.labelZh,
+                                    text = strings.carPaletteName(palette),
                                     color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium

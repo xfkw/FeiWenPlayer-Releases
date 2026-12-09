@@ -138,7 +138,10 @@ class OnlineMetadataClient {
             val term = listOf(cleanTitle, cleanArtist).filter { it.isNotBlank() }.joinToString(" ")
             if (term.isBlank()) return@withContext null
 
-            val url = "https://itunes.apple.com/search?term=${encode(term)}&entity=song&limit=3&country=CN"
+            val countryCode = java.util.Locale.getDefault().country
+                .takeIf { it.length == 2 && it.all(Char::isLetter) }
+                ?: "US"
+            val url = "https://itunes.apple.com/search?term=${encode(term)}&entity=song&limit=3&country=$countryCode"
             val body = executeGet(url)
             val hit = body?.let {
                 runCatching { json.decodeFromString<ItunesSearchResponse>(it) }.getOrNull()?.results?.firstOrNull()

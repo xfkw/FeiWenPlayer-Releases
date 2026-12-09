@@ -153,8 +153,9 @@ fun LumenRootScreen(
     var startupUpdateHint by remember { mutableStateOf<String?>(null) }
     val uriHandler = LocalUriHandler.current
 
-    // Silent startup version check: only prompt if a newer non-skipped version exists
+    // Silent startup version check (only for direct GitHub distribution): prompt if a newer non-skipped version exists
     LaunchedEffect(Unit) {
+        if (!BuildConfig.ENABLE_SELF_UPDATE) return@LaunchedEffect
         delay(1200)
         val savedPrefs = container.preferencesStore.preferences.first()
         val result = container.gitHubUpdater.checkLatestRelease(savedPrefs.githubRepoSlug)
@@ -855,7 +856,7 @@ fun LumenRootScreen(
                         text = {
                             Column {
                                 Text(
-                                    text = "当前版本 v${BuildConfig.VERSION_NAME}",
+                                    text = strings.currentVersionLabel(BuildConfig.VERSION_NAME),
                                     color = Color.White.copy(alpha = 0.56f),
                                     fontSize = 12.sp
                                 )
@@ -930,7 +931,7 @@ fun LumenRootScreen(
                                         colors = ButtonDefaults.buttonColors(containerColor = tokens.accent),
                                         shape = CircleShape
                                     ) {
-                                        Text("立即更新", color = tokens.onAccent, fontWeight = FontWeight.SemiBold)
+                                        Text(strings.updateNowBtn, color = tokens.onAccent, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
                                 else -> {
@@ -954,7 +955,7 @@ fun LumenRootScreen(
                                         }
                                     }
                                 ) {
-                                    Text("跳过此版本", color = Color.White.copy(alpha = 0.72f))
+                                    Text(strings.skipVersionBtn, color = Color.White.copy(alpha = 0.72f))
                                 }
                             }
                         }

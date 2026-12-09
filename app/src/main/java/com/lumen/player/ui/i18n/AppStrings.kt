@@ -2,6 +2,8 @@ package com.lumen.player.ui.i18n
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.lumen.player.data.local.CarCockpitStyle
+import com.lumen.player.data.local.CarColorPalette
 import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.domain.model.LibraryLayoutMode
 import com.lumen.player.domain.model.LibrarySortBy
@@ -364,6 +366,107 @@ data class AppStrings(
         AppThemeStyle.MICROSOFT_FLUENT -> themeFluentSub
         AppThemeStyle.BYTEDANCE_SODA -> themeSodaSub
     }
+
+    val carCockpitStyleTitle: String
+        get() = when (tabMusic) {
+            "音乐" -> "车机布局风格（2套）"
+            "Music" -> "Cockpit Layout (2 Styles)"
+            "音楽" -> "コックピットレイアウト (2種)"
+            else -> "콕핏 레이아웃 (2종)"
+        }
+
+    val carPaletteTitle: String
+        get() = when (tabMusic) {
+            "音乐" -> "车机配色方案"
+            "Music" -> "Cockpit Color Palette"
+            "音楽" -> "コックピット配色テーマ"
+            else -> "콕핏 컬러 테마"
+        }
+
+    fun carStyleName(style: CarCockpitStyle): String = when (style) {
+        CarCockpitStyle.SU7_TESLA_SPLIT -> when (tabMusic) {
+            "音乐" -> "流光双栏"
+            "Music" -> "Aurora Split"
+            "音楽" -> "オーロラ2画面"
+            else -> "오로라 스플릿"
+        }
+        CarCockpitStyle.PORSCHE_OBSIDIAN -> when (tabMusic) {
+            "音乐" -> "黑曜石夜驾"
+            "Music" -> "Obsidian Night"
+            "音楽" -> "オブシディアン・ナイト"
+            else -> "옵시디언 나이트"
+        }
+    }
+
+    fun carPaletteName(palette: CarColorPalette): String = when (palette) {
+        CarColorPalette.ALBUM_ADAPTIVE -> when (tabMusic) {
+            "音乐" -> "跟随封面极光"
+            "Music" -> "Album Adaptive"
+            "音楽" -> "ジャケット連動"
+            else -> "앨범 커버 연동"
+        }
+        CarColorPalette.OCEAN_ICE -> when (tabMusic) {
+            "音乐" -> "冰川极光蓝"
+            "Music" -> "Glacier Blue"
+            "音楽" -> "グレイシャーブルー"
+            else -> "글레이셔 블루"
+        }
+        CarColorPalette.OBSIDIAN_AMBER -> when (tabMusic) {
+            "音乐" -> "黑曜石琥珀金"
+            "Music" -> "Obsidian Amber"
+            "音楽" -> "オブシディアン・アンバー"
+            else -> "옵시디언 앰버"
+        }
+        CarColorPalette.AURORA_EMERALD -> when (tabMusic) {
+            "音乐" -> "森境翡翠青"
+            "Music" -> "Aurora Emerald"
+            "音楽" -> "エメラルドオーロラ"
+            else -> "오로라 에메랄드"
+        }
+        CarColorPalette.CRIMSON_PULSE -> when (tabMusic) {
+            "音乐" -> "赛道赤焰红"
+            "Music" -> "Track Crimson"
+            "音楽" -> "クリムゾンパルス"
+            else -> "크림슨 펄스"
+        }
+        CarColorPalette.MONO_SILVER -> when (tabMusic) {
+            "音乐" -> "纯境液态银"
+            "Music" -> "Liquid Silver"
+            "音楽" -> "リキッドシルバー"
+            else -> "리퀴드 실버"
+        }
+    }
+
+    fun currentVersionLabel(ver: String): String = when (tabMusic) {
+        "音乐" -> "当前版本 v$ver"
+        "Music" -> "Current Version v$ver"
+        "音楽" -> "現在のバージョン v$ver"
+        else -> "현재 버전 v$ver"
+    }
+
+    val updateNowBtn: String
+        get() = when (tabMusic) {
+            "音乐" -> "立即更新"
+            "Music" -> "Update Now"
+            "音楽" -> "今すぐ更新"
+            else -> "지금 업데이트"
+        }
+
+    val skipVersionBtn: String
+        get() = when (tabMusic) {
+            "音乐" -> "跳过此版本"
+            "Music" -> "Skip This Version"
+            "音楽" -> "このバージョンをスキップ"
+            else -> "이 버전 건너뛰기"
+        }
+
+    val aboutComplianceNotice: String
+        get() = when (tabMusic) {
+            "音乐" -> "AndroidX Media3 (Apache-2.0) · Jellyfin FFmpeg Decoder / FFmpeg (LGPL-2.1+, https://github.com/jellyfin/jellyfin-androidx-media) · Jetpack Compose · Coil · Room · OkHttp · LRCLIB\n\n隐私与版权说明：本应用仅在本地播放用户自有音视频文件；车机模式音频频谱仅读取播放会话 FFT 数据，不录制外部环境音。在线歌词与封面由第三方公开服务（LRCLIB / iTunes Search）提供，版权归原权利人所有。"
+            "Music" -> "AndroidX Media3 (Apache-2.0) · Jellyfin FFmpeg Decoder / FFmpeg (LGPL-2.1+, https://github.com/jellyfin/jellyfin-androidx-media) · Jetpack Compose · Coil · Room · OkHttp · LRCLIB\n\nPrivacy & Copyright: Plays local user-owned media only. Cockpit FFT visualizer reads active playback session spectrum without recording microphone room audio. Online lyrics/artwork are sourced from LRCLIB / iTunes Search and remain the property of their respective copyright holders."
+            "音楽" -> "AndroidX Media3 (Apache-2.0) · Jellyfin FFmpeg Decoder / FFmpeg (LGPL-2.1+, https://github.com/jellyfin/jellyfin-androidx-media) · Jetpack Compose · Coil · Room · OkHttp · LRCLIB\n\nプライバシーと著作権：ローカル保存された個人メディアのみを再生します。車載FFTビジュアライザーは再生セッションのスペクトルのみを取得し、マイク音声の録音は行いません。オンライン歌詞・ジャケットは LRCLIB / iTunes Search から取得され、権利は各著作権者に帰属します。"
+            else -> "AndroidX Media3 (Apache-2.0) · Jellyfin FFmpeg Decoder / FFmpeg (LGPL-2.1+, https://github.com/jellyfin/jellyfin-androidx-media) · Jetpack Compose · Coil · Room · OkHttp · LRCLIB\n\n개인정보 및 저작권 안내: 기기 내 로컬 미디어만 재생합니다. 차량용 FFT 비주얼라이저는 재생 세션의 주파수만 읽으며 외부 마이크 녹음을 하지 않습니다. 온라인 가사 및 커버는 LRCLIB / iTunes Search에서 제공되며 저작권은 원저작권자에게 있습니다."
+        }
 }
 
 val ZhAppStrings = AppStrings(

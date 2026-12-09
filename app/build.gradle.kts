@@ -42,8 +42,8 @@ android {
         applicationId = "com.lumen.player"
         minSdk = 29
         targetSdk = 34
-        versionCode = 9
-        versionName = "1.0.8"
+        versionCode = 10
+        versionName = "1.0.9"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -68,6 +68,18 @@ android {
                 enableV2Signing = true
                 enableV3Signing = true
             }
+        }
+    }
+
+    flavorDimensions += "channel"
+    productFlavors {
+        create("github") {
+            dimension = "channel"
+            buildConfigField("boolean", "ENABLE_SELF_UPDATE", "true")
+        }
+        create("play") {
+            dimension = "channel"
+            buildConfigField("boolean", "ENABLE_SELF_UPDATE", "false")
         }
     }
 
@@ -205,13 +217,29 @@ fun registerApkSyncTask(
 
 registerApkSyncTask(
     taskName = "syncReleaseApkToArchive",
-    assembleTaskName = "assembleRelease",
-    apkRelPath = "outputs/apk/release/app-release.apk",
+    assembleTaskName = "assembleGithubRelease",
+    apkRelPath = "outputs/apk/github/release/app-github-release.apk",
     suffix = "android-release"
 )
 registerApkSyncTask(
     taskName = "syncDebugApkToArchive",
-    assembleTaskName = "assembleDebug",
-    apkRelPath = "outputs/apk/debug/app-debug.apk",
+    assembleTaskName = "assembleGithubDebug",
+    apkRelPath = "outputs/apk/github/debug/app-github-debug.apk",
     suffix = "android-debug"
 )
+
+val syncPlayAabToArchive = tasks.register("syncPlayAabToArchive") {
+    onlyIf { localArchiveRoot.exists() }
+    doLast {
+        val src = layout.buildDirectory.file("outputs/bundle/playRelease/app-play-release.aab").get().asFile
+        if (src.exists()) {
+            localArchiveDir.mkdirs()
+            val dest = file("$localArchiveDir/FeiWen-v${currentVersionName}-play-release.aab")
+            src.copyTo(dest, overwrite = true)
+            println("Synced AAB to: ${dest.absolutePath}")
+        }
+    }
+}
+tasks.matching { it.name == "bundlePlayRelease" }.configureEach {
+    finalizedBy(syncPlayAabToArchive, syncSourceToArchive)
+}
