@@ -21,6 +21,7 @@ import de.sciss.jump3r.mp3.LameGlobalFlags
 import de.sciss.jump3r.mp3.MPEGMode
 import de.sciss.jump3r.mp3.Parse
 import de.sciss.jump3r.mp3.Presets
+import de.sciss.jump3r.mp3.PsyModel
 import de.sciss.jump3r.mp3.Quantize
 import de.sciss.jump3r.mp3.QuantizePVT
 import de.sciss.jump3r.mp3.Reservoir
@@ -76,13 +77,15 @@ private class Jump3rMp3Encoder(
         val intf = Interface()
         val common = Common()
         val gaud = GetAudio()
+        val psy = PsyModel()
 
         lame.setModules(ga, bs, p, qupvt, qu, vbr, ver, id3, mpg)
+        lame.enc.setModules(bs, psy, qupvt, vbr)
         bs.setModules(ga, mpg, ver, vbr)
         id3.setModules(bs, ver)
         p.setModules(lame)
         qu.setModules(bs, rv, qupvt, tak)
-        qupvt.setModules(tak, rv, lame.enc.psy)
+        qupvt.setModules(tak, rv, psy)
         rv.setModules(bs)
         tak.setModules(qupvt)
         vbr.setModules(lame, bs, ver)
@@ -101,6 +104,7 @@ private class Jump3rMp3Encoder(
             VBR = VbrMode.vbr_off
             bWriteVbrTag = false
         }
+        id3.id3tag_init(gfp)
         val rc = lame.lame_init_params(gfp)
         require(rc >= 0) { "LAME init failed with code $rc" }
     }

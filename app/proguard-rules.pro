@@ -39,6 +39,10 @@
     *** Companion;
 }
 
+# Pure-Java LAME MP3 encoder
+-keep class de.sciss.jump3r.** { *; }
+-dontwarn javax.sound.sampled.**
+
 # OkHttp / Okio / Conscrypt optional platform refs
 -dontwarn okhttp3.**
 -dontwarn okio.**

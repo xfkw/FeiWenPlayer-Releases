@@ -476,6 +476,11 @@ fun LumenRootScreen(
                                         audioItems = audioItems,
                                         topPadding = contentTopPad,
                                         bottomPadding = listBottomPadding,
+                                        onPauseMainPlayback = {
+                                            if (playbackState.isPlaying) {
+                                                container.playerController.togglePlayPause()
+                                            }
+                                        },
                                         onRefreshLibrary = { triggerManualScan() },
                                         onShowMessage = { msg ->
                                             scope.launch { snackbarHostState.showSnackbar(msg) }

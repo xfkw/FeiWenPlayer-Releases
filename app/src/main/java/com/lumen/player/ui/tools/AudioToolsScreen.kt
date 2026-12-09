@@ -104,6 +104,7 @@ fun AudioToolsScreen(
     audioItems: List<MediaItemModel>,
     topPadding: Dp,
     bottomPadding: Dp,
+    onPauseMainPlayback: () -> Unit,
     onRefreshLibrary: () -> Unit,
     onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier
@@ -205,7 +206,9 @@ fun AudioToolsScreen(
                 onShowMessage("已转换 ${savedList.size} 个 MP3，保存至：$dest")
                 if (isBatchMode) selectedVideoIds = emptySet()
             } catch (t: Throwable) {
-                onShowMessage("转换失败：${t.message ?: "未知错误"}")
+                android.util.Log.e("AudioToolsScreen", "Video-to-MP3 failed", t)
+                val detail = t.message?.takeIf { it.isNotBlank() } ?: t.cause?.message ?: t.javaClass.simpleName
+                onShowMessage("转换失败：$detail")
             } finally {
                 isProcessing = false
                 pendingVideos = emptyList()
@@ -243,7 +246,9 @@ fun AudioToolsScreen(
                 onRefreshLibrary()
                 onShowMessage("铃声已保存至：${res.displayPath}")
             } catch (t: Throwable) {
-                onShowMessage("铃声截取失败：${t.message ?: "未知错误"}")
+                android.util.Log.e("AudioToolsScreen", "Ringtone export failed", t)
+                val detail = t.message?.takeIf { it.isNotBlank() } ?: t.cause?.message ?: t.javaClass.simpleName
+                onShowMessage("铃声截取失败：$detail")
             } finally {
                 isProcessing = false
             }
@@ -724,6 +729,7 @@ fun AudioToolsScreen(
                                         previewPlayer = null
                                         isPreviewPlaying = false
                                     } else {
+                                        onPauseMainPlayback()
                                         runCatching {
                                             previewPlayer?.release()
                                             val mp = MediaPlayer().apply {
