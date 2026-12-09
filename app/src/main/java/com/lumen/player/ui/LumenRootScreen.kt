@@ -118,8 +118,7 @@ fun LumenRootScreen(
     hasStoragePermission: Boolean,
     isInPipMode: Boolean,
     onRequestPermissions: () -> Unit,
-    onEnterPip: () -> Unit,
-    onGlobalIslandSettingChanged: (Boolean) -> Unit
+    onEnterPip: () -> Unit
 ) {
     val prefsOrNull by container.preferencesStore.preferences.collectAsState(initial = null)
     val prefs = prefsOrNull ?: return
@@ -246,10 +245,11 @@ fun LumenRootScreen(
             }
             val isFullscreenPlayerOpen = !isCarMode && playbackState.islandState == IslandState.FULLSCREEN && playbackState.currentItem != null
             val isExpandedIsland = !isCarMode && playbackState.islandState == IslandState.EXPANDED && playbackState.currentItem != null
-            val cutoutSpec = rememberCutoutIslandSpec()
-            val hasTopIsland = !isCarMode && playbackState.currentItem != null && playbackState.islandState != IslandState.HIDDEN
-            val safeTopOffset = if (prefs.hideStatusBar && !isCarMode) cutoutSpec.safeTopDp else 0.dp
-            val contentTopPad = safeTopOffset + if (hasTopIsland) 6.dp else 4.dp
+            // 由系统 DisplayCutout 真实矩形推导顶部安全区，所有机型/分辨率/挖孔尺寸自适应
+            val cutoutSpec = rememberCutoutIslandSpec(statusBarVisible = !prefs.hideStatusBar)
+            // 首页不再显示紧凑态顶部胶囊（应用内界面全屏），仅展开态保留顶部卡片
+            val hasTopIsland = isExpandedIsland
+            val contentTopPad = cutoutSpec.headerTotalTopDp + if (hasTopIsland) 6.dp else 0.dp
             val showFloatingMiniBar = !isCarMode &&
                 prefs.showMiniPlayerBar &&
                 playbackState.currentItem != null &&
@@ -322,10 +322,9 @@ fun LumenRootScreen(
                             onOpenSettings = { showSettings = true }
                         )
                     } else {
+                        // 全屏：内容从屏幕顶缘开始，状态栏/挖孔的安全区统一由 cutoutSpec 处理
                         Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .statusBarsPadding()
+                            modifier = Modifier.fillMaxSize()
                         ) {
                         Box(
                             modifier = Modifier
@@ -369,7 +368,7 @@ fun LumenRootScreen(
                                         currentMediaId = playbackState.currentItem?.id,
                                         isPlaying = playbackState.isPlaying,
                                         isScanning = isScanning,
-                                        topPadding = contentTopPad,
+                                        cutoutSpec = cutoutSpec,
                                         bottomContentPadding = listBottomPadding,
                                         onPlaySong = { item, queue ->
                                             if (item.id == playbackState.currentItem?.id) {
@@ -605,7 +604,7 @@ fun LumenRootScreen(
                 ) {
                     SettingsScreen(
                         prefs = prefs,
-                        topSafePadding = cutoutSpec.safeTopDp,
+                        cutoutSpec = cutoutSpec,
                         onBack = { showSettings = false },
                         onOpenAbout = { showAbout = true },
                         enabledPluginCount = installedPlugins.count { it.enabled },
@@ -629,15 +628,6 @@ fun LumenRootScreen(
                             scope.launch {
                                 container.preferencesStore.setMinAudioDurationSec(sec)
                                 container.mediaRepository.refreshLibrary()
-                            }
-                        },
-                        onToggleTopMicroLyrics = { enabled ->
-                            scope.launch { container.preferencesStore.setTopMicroLyrics(enabled) }
-                        },
-                        onToggleGlobalIsland = { enabled ->
-                            scope.launch {
-                                container.preferencesStore.setGlobalIsland(enabled)
-                                onGlobalIslandSettingChanged(enabled)
                             }
                         },
                         onToggleAutoOnlineLyrics = { enabled ->
@@ -712,12 +702,12 @@ fun LumenRootScreen(
                     )
                 }
 
-                // TOP DYNAMIC ISLAND (COMPACT & EXPANDED STATES)
-                if (!isCarMode && !playbackState.isVideoScreenVisible && !showSettings && !showAbout) {
+                // TOP DYNAMIC ISLAND (仅展开态显示，紧凑态胶囊已隐藏以保持首页全屏)
+                if (isExpandedIsland && !playbackState.isVideoScreenVisible && !showSettings && !showAbout) {
                     DynamicTopIsland(
                         playbackState = playbackState,
                         isFavorite = playbackState.currentItem?.id in favoriteIds,
-                        showMicroLyrics = prefs.enableTopMicroLyrics,
+                        showMicroLyrics = false,
                         statusBarHidden = prefs.hideStatusBar,
                         onExpandCompactToCard = { container.playerController.setIslandState(IslandState.EXPANDED) },
                         onCollapseToCompact = { container.playerController.setIslandState(IslandState.COMPACT) },
@@ -777,7 +767,7 @@ fun LumenRootScreen(
                             scope.launch { container.preferencesStore.markMilestoneAnnounced(key) }
                         },
                         playCount = playbackState.currentItem?.id?.let { playCountMap[it] } ?: 0,
-                        topSafePadding = cutoutSpec.safeTopDp + 4.dp,
+                        topSafePadding = cutoutSpec.headerTotalTopDp,
                         onCollapse = {
                             startWithQueueOpen = false
                             container.playerController.setIslandState(IslandState.COMPACT)

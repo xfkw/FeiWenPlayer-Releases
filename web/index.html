@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>飞文播放器 FeiWen v1.3.1 正式版 · 官方下载与更新日志</title>
+  <meta name="description" content="飞文播放器（FeiWen）v1.3.1 官方发布页：在线音源直连播放、系统原生灵动岛、全屏挖孔自适应、Apple 风格管理后台。提供国内高速直连 APK 下载、GitHub Release 镜像、SHA-256 校验与完整更新日志。" />
+  <style>
+    :root {
+      --bg: #fbfbfd;
+      --surface: #f5f5f7;
+      --card: #ffffff;
+      --ink: #1d1d1f;
+      --muted: #6e6e73;
+      --subtle: #86868b;
+      --hairline: rgba(0, 0, 0, 0.08);
+      --apple-blue: #0071e3;
+      --apple-blue-hover: #0077ed;
+      --accent-1: #5ba8ff;
+      --accent-2: #9d7eff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Apple Sticky Translucent Global Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: rgba(251, 251, 253, 0.78);
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.2px;
+      color: var(--ink);
+    }
+    .brand-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #1d1d1f, #434348);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 12.5px;
+    }
+    .nav-links a {
+      color: var(--ink);
+      opacity: 0.78;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+    .nav-links a:hover { opacity: 1; }
+    .nav-buy {
+      background: var(--apple-blue);
+      color: #fff !important;
+      opacity: 1 !important;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 500;
+      transition: background 0.2s, transform 0.18s !important;
+    }
+    .nav-buy:hover { background: var(--apple-blue-hover); }
+    .nav-buy:active { transform: scale(0.96); }
+
+    /* Hero Section */
+    .hero {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 64px 22px 48px;
+      text-align: center;
+    }
+    .hero-eyebrow {
+      font-size: 14px;
+      font-weight: 600;
+      color: #bf4800;
+      letter-spacing: -0.01em;
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      color: var(--ink);
+      margin-bottom: 16px;
+    }
+    .hero-sub {
+      max-width: 640px;
+      margin: 0 auto 28px;
+      font-size: clamp(16px, 2vw, 20px);
+      font-weight: 400;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .btn-apple {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: var(--apple-blue);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.2s cubic-bezier(0.28, 0.11, 0.32, 1);
+    }
+    .btn-apple:hover { background: var(--apple-blue-hover); transform: translateY(-1px); }
+    .btn-apple:active { transform: scale(0.97); }
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      border-radius: 999px;
+      background: transparent;
+      border: 1px solid var(--apple-blue);
+      color: var(--apple-blue);
+      font-size: 15px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: background 0.2s, color 0.2s, transform 0.2s;
+    }
+    .btn-outline:hover { background: rgba(0, 113, 227, 0.06); }
+    .btn-outline:active { transform: scale(0.97); }
+    .hero-meta {
+      font-size: 12.5px;
+      color: var(--subtle);
+      margin-bottom: 34px;
+    }
+
+    /* Interactive Apple Product Showcase Hardware Frame */
+    .product-showcase {
+      max-width: 940px;
+      margin: 0 auto;
+    }
+    .hardware-bezel {
+      border-radius: 30px;
+      padding: 10px;
+      background: linear-gradient(145deg, #2b2d34, #121318);
+      box-shadow:
+        0 32px 70px rgba(0, 0, 0, 0.18),
+        0 8px 24px rgba(0, 0, 0, 0.08);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .cockpit-screen {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      background: #06080e;
+      aspect-ratio: 16 / 9;
+      color: #fff;
+      display: flex;
+      padding: 20px 26px;
+      align-items: center;
+      text-align: left;
+      transition: background 0.45s ease;
+    }
+    .cockpit-screen.obsidian { background: #030407; }
+    .cockpit-aurora {
+      position: absolute;
+      inset: -15%;
+      pointer-events: none;
+      transition: opacity 0.45s ease;
+      background:
+        radial-gradient(circle at 25% 32%, color-mix(in srgb, var(--accent-1) 34%, transparent), transparent 55%),
+        radial-gradient(circle at 75% 70%, color-mix(in srgb, var(--accent-2) 26%, transparent), transparent 55%);
+      filter: blur(42px);
+    }
+    .cockpit-screen.obsidian .cockpit-aurora { opacity: 0.42; }
+
+    #waveCanvas {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      width: 100%; height: 36%;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .cockpit-inner {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 42% 1fr;
+      gap: 28px;
+      align-items: center;
+    }
+    .cockpit-inner.obsidian-layout {
+      grid-template-columns: 200px 1fr;
+      gap: 36px;
+      padding: 0 18px;
+    }
+    .disc-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .disc {
+      width: clamp(112px, 16vw, 176px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      padding: 12px;
+      background: repeating-radial-gradient(circle, #151821 0px, #151821 3px, #1f2431 4px, #151821 5px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      display: grid;
+      place-items: center;
+      animation: spin 15s linear infinite;
+    }
+    .disc-art {
+      width: 100%; height: 100%;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-1), var(--accent-2));
+      display: grid;
+      place-items: center;
+      transition: background 0.5s ease;
+    }
+    .disc-hole {
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: #080a0f;
+      border: 2px solid rgba(255, 255, 255, 0.4);
+    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .prog-track {
+      width: 100%; max-width: 240px; height: 4px;
+      border-radius: 999px; background: rgba(255, 255, 255, 0.2);
+      overflow: hidden;
+    }
+    .prog-fill { width: 42%; height: 100%; background: #fff; border-radius: 999px; }
+
+    .lyric-col { display: flex; flex-direction: column; gap: 14px; }
+    .l-muted { font-size: clamp(13px, 1.7vw, 18px); color: rgba(255, 255, 255, 0.34); font-weight: 600; }
+    .l-focus { font-size: clamp(18px, 2.4vw, 26px); color: #fff; font-weight: 700; letter-spacing: -0.02em; }
+
+    /* Apple Style Segmented Controls & Color Swatch Picker Below Product */
+    .apple-controls {
+      margin-top: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .seg-control {
+      display: inline-flex;
+      background: #e8e8ed;
+      padding: 4px;
+      border-radius: 999px;
+      gap: 4px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.24s cubic-bezier(0.28, 0.11, 0.32, 1);
+    }
+    .seg-btn.active {
+      background: #fff;
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    .color-dots {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .c-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.2s;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.22);
+    }
+    .c-dot:hover { transform: scale(1.12); }
+    .c-dot.active::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 2px solid var(--apple-blue);
+    }
+    .color-caption {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Section & Apple-Light Bento Grid */
+    .section {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 56px 22px;
+    }
+    .section-heading {
+      font-size: clamp(28px, 4.2vw, 44px);
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 32px;
+    }
+    .section-heading span { color: var(--muted); }
+
+    .bento {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .tile {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 26px;
+      padding: 30px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.035);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: transform 0.35s cubic-bezier(0.28, 0.11, 0.32, 1), box-shadow 0.35s;
+      opacity: 0;
+      transform: translateY(24px);
+    }
+    .tile.in-view {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .tile:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.07);
+    }
+    .tile.tint { background: var(--surface); border-color: transparent; }
+
+    .span-7 { grid-column: span 7; }
+    .span-5 { grid-column: span 5; }
+    .span-4 { grid-column: span 4; }
+    .span-6 { grid-column: span 6; }
+
+    .tile-kicker {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--apple-blue);
+      margin-bottom: 8px;
+    }
+    .tile-title {
+      font-size: clamp(21px, 2.3vw, 27px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 10px;
+      padding-right: 36px;
+    }
+    .tile-desc {
+      font-size: 14.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .tile-metric {
+      font-size: clamp(42px, 5vw, 58px);
+      font-weight: 700;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    /* Apple "+" Expandable Detail Button & Drawer */
+    .plus-btn {
+      position: absolute;
+      right: 22px;
+      bottom: 22px;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: #1d1d1f;
+      color: #fff;
+      font-size: 20px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: transform 0.28s cubic-bezier(0.28, 0.11, 0.32, 1), background 0.2s;
+    }
+    .plus-btn:hover { background: #333336; }
+    .tile.expanded .plus-btn { transform: rotate(45deg); background: var(--apple-blue); }
+
+    .tile-extra {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 0.38s cubic-bezier(0.28, 0.11, 0.32, 1), opacity 0.28s, margin-top 0.28s;
+      font-size: 13px;
+      color: var(--muted);
+      padding-right: 40px;
+    }
+    .tile.expanded .tile-extra {
+      max-height: 160px;
+      opacity: 1;
+      margin-top: 14px;
+    }
+
+    .tag-cloud {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 16px;
+      padding-right: 38px;
+    }
+    .tag {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.05);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Specs & Signature Footer */
+    .specs-card {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 28px 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sha-pill {
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 12px;
+      background: #fff;
+      border: 1px solid var(--hairline);
+      padding: 12px 14px;
+      border-radius: 12px;
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--hairline);
+      padding: 28px 22px 44px;
+      font-size: 12.5px;
+      color: var(--subtle);
+    }
+    .footer-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    /* v1.3.1 Release & Changelog (Apple light) */
+    .release-hero {
+      background: linear-gradient(135deg, rgba(0, 113, 227, 0.07), rgba(157, 126, 255, 0.11));
+      border: 1px solid rgba(0, 113, 227, 0.14);
+      border-radius: 28px;
+      padding: 34px 36px;
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 30px;
+      align-items: center;
+    }
+    .release-badge {
+      font-size: clamp(38px, 5.4vw, 62px);
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .release-badge small {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--apple-blue);
+      margin-bottom: 8px;
+    }
+    .release-lead { font-size: 15.5px; color: var(--muted); line-height: 1.6; }
+    .release-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .release-chip {
+      font-size: 12px; font-weight: 600; color: var(--ink);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--hairline);
+      border-radius: 999px; padding: 6px 13px;
+    }
+    .release-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+    .release-card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 22px;
+      padding: 24px 26px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+    }
+    .release-card h3 {
+      font-size: 18px; font-weight: 700; letter-spacing: -0.02em;
+      color: var(--ink); margin-bottom: 6px;
+    }
+    .release-card .rc-kicker {
+      font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em;
+      color: var(--apple-blue); text-transform: uppercase; margin-bottom: 10px;
+    }
+    .release-card ul { margin: 12px 0 0; padding-left: 18px; }
+    .release-card li {
+      font-size: 13.5px; color: var(--muted); line-height: 1.65; margin-bottom: 6px;
+    }
+    .release-card li strong { color: var(--ink); font-weight: 600; }
+    .download-strip {
+      margin-top: 22px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    }
+    .download-strip .btn-apple, .download-strip .btn-outline { width: auto; }
+    .release-note-sm { font-size: 12.5px; color: var(--subtle); }
+    .kv-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px; margin-top: 4px;
+    }
+    .kv-item { background: #fff; border: 1px solid var(--hairline); border-radius: 14px; padding: 14px 16px; }
+    .kv-item span { display: block; font-size: 11.5px; color: var(--subtle); margin-bottom: 5px; }
+    .kv-item strong { font-size: 14px; color: var(--ink); font-weight: 650; word-break: break-all; }
+    @media (max-width: 680px) {
+      .release-hero { grid-template-columns: 1fr; padding: 26px 22px; gap: 18px; }
+      .release-grid { grid-template-columns: 1fr; }
+      .release-card { padding: 20px; }
+      .download-strip a { width: 100%; }
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 960px) {
+      .span-7, .span-5, .span-6, .span-4 { grid-column: span 6; }
+      .span-7 { grid-column: span 12; }
+    }
+    @media (max-width: 680px) {
+      .topbar-inner { padding: 10px 16px; }
+      .nav-links a:not(.nav-buy) { display: none; }
+      .hero { padding: 42px 16px 32px; }
+      .hero-actions a { width: 100%; }
+      .cockpit-screen { aspect-ratio: auto; padding: 24px 18px 46px; }
+      .cockpit-inner, .cockpit-inner.obsidian-layout {
+        grid-template-columns: 1fr;
+        text-align: center;
+        gap: 18px;
+        padding: 0;
+      }
+      .lyric-col { align-items: center; }
+      .section { padding: 34px 16px; }
+      .span-7, .span-5, .span-6, .span-4 { grid-column: span 12; }
+      .tile { padding: 24px; border-radius: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-icon">飞</span>
+      <span>飞文播放器 · FeiWen</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#changelog">更新日志</a>
+      <a href="#features">设计亮点</a>
+      <a href="#verify">签名校验</a>
+      <a href="https://v.exdnd.com/releases/">AuraOS</a>
+      <a href="https://github.com/xfkw/FeiWenPlayer-Releases" target="_blank" rel="noopener">GitHub</a>
+      <a class="nav-buy" id="navDownload" href="./FeiWen-v1.3.1-android-release.apk">下载 v1.3.1</a>
+    </nav>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="hero-eyebrow" id="heroEyebrow">v1.3.1 正式版发布 · 无广告 · 10.48 MB</div>
+  <h1 class="hero-title">把音乐与电影，<br />还原成最纯粹的模样。</h1>
+  <p class="hero-sub">
+    AndroidX Media3 与 FFmpeg 硬核驱动。在线音源官方直连播放、缩小后系统原生灵动岛、全屏挖孔自适应，配合双套车机驾驶舱与国内高速节点低延迟竞速更新。
+  </p>
+  <div class="hero-actions">
+    <a class="btn-apple" id="heroDownload" href="./FeiWen-v1.3.1-android-release.apk">立即下载 v1.3.1（国内直连）</a>
+    <a class="btn-outline" id="githubReleaseLink" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.1" target="_blank" rel="noopener">前往 GitHub Releases</a>
+  </div>
+  <div class="hero-meta">兼容 Android 10 及以上（arm64-v8a / armeabi-v7a）· 支持中 / 英 / 日 / 韩四语 · <span id="heroBuildMeta">versionCode 21 · 2026-12-10</span></div>
+
+  <!-- Interactive Apple-style Hardware Preview -->
+  <div class="product-showcase">
+    <div class="hardware-bezel" id="bezel">
+      <div class="cockpit-screen" id="cockpitScreen">
+        <div class="cockpit-aurora"></div>
+        <canvas id="waveCanvas"></canvas>
+        <div class="cockpit-inner" id="cockpitInner">
+          <div class="disc-wrap">
+            <div class="disc">
+              <div class="disc-art"><div class="disc-hole"></div></div>
+            </div>
+            <div style="font-size:15px;font-weight:700;">简单爱 · 周杰伦</div>
+            <div class="prog-track"><div class="prog-fill"></div></div>
+          </div>
+          <div class="lyric-col">
+            <div class="l-muted">说不上为什么 我变得很主动</div>
+            <div class="l-focus" id="lyricFocus">我想大声宣布 对你依依不舍</div>
+            <div class="l-muted">左右滑动切歌 · 上下滑动调节媒体音量</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Apple Segmented Layout Switcher + Color Swatches -->
+    <div class="apple-controls">
+      <div class="seg-control">
+        <button class="seg-btn active" data-layout="split">流光双栏布局</button>
+        <button class="seg-btn" data-layout="obsidian">黑曜石夜驾布局</button>
+      </div>
+      <div class="color-dots" id="colorDots">
+        <button class="c-dot active" data-name="跟随封面极光" data-c1="#5ba8ff" data-c2="#9d7eff" style="background:linear-gradient(135deg,#5ba8ff,#9d7eff)" title="跟随封面极光"></button>
+        <button class="c-dot" data-name="冰川极光蓝" data-c1="#38bdf8" data-c2="#6366f1" style="background:linear-gradient(135deg,#38bdf8,#6366f1)" title="冰川极光蓝"></button>
+        <button class="c-dot" data-name="黑曜石琥珀金" data-c1="#f59e0b" data-c2="#d97706" style="background:linear-gradient(135deg,#f59e0b,#d97706)" title="黑曜石琥珀金"></button>
+        <button class="c-dot" data-name="森境翡翠青" data-c1="#34d399" data-c2="#3b82f6" style="background:linear-gradient(135deg,#34d399,#3b82f6)" title="森境翡翠青"></button>
+        <button class="c-dot" data-name="赛道赤焰红" data-c1="#fb7185" data-c2="#a855f7" style="background:linear-gradient(135deg,#fb7185,#a855f7)" title="赛道赤焰红"></button>
+        <button class="c-dot" data-name="纯境液态银" data-c1="#e2e8f0" data-c2="#94a3b8" style="background:linear-gradient(135deg,#e2e8f0,#94a3b8)" title="纯境液态银"></button>
+      </div>
+      <div class="color-caption" id="colorCaption">当前预览配色：跟随封面极光（点击上方切换布局与配色）</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="changelog">
+  <h2 class="section-heading">v1.3.1 正式版，<span>把体验一次补齐。</span></h2>
+
+  <div class="release-hero">
+    <div class="release-badge"><small>当前版本 · 2026-12-10</small>v1.3.1</div>
+    <div>
+      <p class="release-lead">
+        这一版重点解决在线音源「搜得到却播不了」，并让首页、播放页、设置页在各品牌挖孔屏上真正全屏：应用内不再出现多余胶囊，缩小后由系统原生灵动岛接管歌曲信息。
+      </p>
+      <div class="release-chips">
+        <span class="release-chip">versionCode 21</span>
+        <span class="release-chip">10.48 MB</span>
+        <span class="release-chip">Android 10+</span>
+        <span class="release-chip">无广告 · 无登录</span>
+        <span class="release-chip">官方签名</span>
+      </div>
+      <div class="download-strip">
+        <a class="btn-apple" id="downloadMain" href="./FeiWen-v1.3.1-android-release.apk">下载官方 APK（国内高速）</a>
+        <a class="btn-outline" id="downloadGithub" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/download/v1.3.1/FeiWen-v1.3.1-android-release.apk" target="_blank" rel="noopener">GitHub Release 备用下载</a>
+      </div>
+      <p class="release-note-sm" style="margin-top:12px;">安装前系统会校验证书签名；覆盖安装可直接保留本地歌单、播放进度与全部设置。</p>
+    </div>
+  </div>
+
+  <div class="release-grid">
+    <article class="release-card">
+      <div class="rc-kicker">Online Playback</div>
+      <h3>在线音源，恢复稳定可播</h3>
+      <ul>
+        <li><strong>官方公开直连优先：</strong>酷我走 antiserver 直链、网易云走 outer/url，跟随重定向取最终 CDN 地址并校验必须返回音频流，不再受第三方音源服务器可用性拖累。</li>
+        <li><strong>解析链路提速：</strong>免费曲目约 0.1–0.3 秒完成解析；第三方音源脚本降级为兜底并加 20 秒总超时，不再长时间卡住。</li>
+        <li><strong>兼容性修复：</strong>识别经过混淆的 LX 音源脚本，修复酷我部分节点返回单引号伪 JSON 导致搜索失败。</li>
+        <li><strong>歌词同步：</strong>在线歌曲自动抓取同步歌词并缓存，发现页榜单与全网搜索补齐封面与更多结果。</li>
+      </ul>
+    </article>
+
+    <article class="release-card">
+      <div class="rc-kicker">Full Screen & Island</div>
+      <h3>真全屏，懂每一块挖孔屏</h3>
+      <ul>
+        <li><strong>自适应挖孔几何：</strong>读取系统 DisplayCutout 真实矩形，居中挖孔且两侧空间足够时，首页/设置页标题与按钮与挖孔横向对齐；侧边挖孔、宽药丸、无挖孔或窄屏自动退化为挖孔下方布局。</li>
+        <li><strong>三页全屏：</strong>首页、播放页、设置页内容延伸至屏幕顶缘，无黑色状态栏留白，播放页控制按钮紧贴挖孔下方。</li>
+        <li><strong>系统原生灵动岛：</strong>缩小应用后由系统媒体通知驱动，在手机原有挖孔位置显示歌曲、艺人与播放控制；应用前台不显示任何自定义胶囊。</li>
+        <li><strong>设置精简：</strong>移除「紧凑胶囊内显示单行微歌词」「应用外全局顶部灵动胶囊」两个开关及相关悬浮窗服务。</li>
+      </ul>
+    </article>
+
+    <article class="release-card">
+      <div class="rc-kicker">Visual & Effects</div>
+      <h3>播放页动效，收得更干净</h3>
+      <ul>
+        <li>胶片律动精简为<strong>呼吸灯光环</strong>与<strong>液态丝带</strong>两种风格，跟随音乐能量实时起伏。</li>
+        <li>进度条上方保留<strong>单一动态频谱</strong>，去掉重复堆叠的频谱与冗余装饰。</li>
+        <li>流体渐变背景铺满全屏，四种语言文案同步更新。</li>
+      </ul>
+    </article>
+
+    <article class="release-card">
+      <div class="rc-kicker">Server & Devices</div>
+      <h3>管理后台与设备识别</h3>
+      <ul>
+        <li><strong>Apple 风格管理后台：</strong>在线设备总览（IP、地区、型号、版本）、停用设备与节日消息推送。</li>
+        <li><strong>音源管理：</strong>可用性检测、一键添加、上传音源自动检测并进入下发；支持 LX 音源一键同步。</li>
+        <li><strong>设备唯一性：</strong>按稳定 deviceId 识别，解决一台手机被统计成两台设备的问题。</li>
+      </ul>
+    </article>
+  </div>
+
+  <p class="release-note-sm" style="margin-top:18px;">
+    说明：官方直连覆盖各平台可公开播放的曲目；VIP / 付费曲目会自动回退到已启用的音源脚本解析，若上游服务不可用会提示在线播放失败。
+  </p>
+</section>
+
+<section class="section" id="features">
+  <h2 class="section-heading">重点亮点，<span>一眼看全。</span></h2>
+
+  <div class="bento">
+    <article class="tile tint span-7">
+      <div>
+        <div class="tile-kicker">智能车机驾驶舱</div>
+        <h3 class="tile-title">双布局 × 6 配色，手机横屏绝不误触。</h3>
+        <p class="tile-desc">
+          自动识别车机与大屏平板开启驾驶舱界面；支持左右滑动切歌、上下滑动调节音量、识别封面自动旋转黑胶唱片与底部实时 FFT 频谱光浪。
+        </p>
+        <div class="tile-extra">
+          <strong>技术细节：</strong>基于硬件物理尺寸与 Telephony 特征精准判断设备类型；频谱通过 `Visualizer(audioSessionId)` 仅采集播放会话频率数据，绝不录制麦克风环境音。
+        </div>
+      </div>
+      <button class="plus-btn" aria-label="展开详情">+</button>
+    </article>
+
+    <article class="tile span-5">
+      <div>
+        <div class="tile-kicker">双源最低延迟竞速</div>
+        <div class="tile-metric">ms 级</div>
+        <h3 class="tile-title">GitHub × v.exdnd.com 自动比对测速</h3>
+        <p class="tile-desc">检测更新时并发探测国内节点与 GitHub，谁响应最快用谁下载，安装前强制校验证书签名。</p>
+        <div class="tile-extra">
+          <strong>支持跳过指定版本：</strong>App 启动静默检查更新，点击“跳过此版本”后不再弹窗打扰，直到下个新版本发布再提醒。
+        </div>
+      </div>
+      <button class="plus-btn" aria-label="展开详情">+</button>
+    </article>
+
+    <article class="tile span-4">
+      <div>
+        <div class="tile-kicker">轻巧全能</div>
+        <div class="tile-metric">~10 MB</div>
+        <h3 class="tile-title">内置 FFmpeg 解码</h3>
+        <p class="tile-desc">极小体积内建 Jellyfin FFmpeg 解码器，无需转码直放发烧无损与冷门视频。</p>
+        <div class="tag-cloud">
+          <span class="tag">FLAC</span><span class="tag">APE</span><span class="tag">DSF</span>
+          <span class="tag">MKV</span><span class="tag">RMVB</span>
+        </div>
+        <div class="tile-extra">
+          同时支持音频/视频列表及文件夹分组管理、重命名磁盘文件、画中画小窗与一键转后台纯音频播放。
+        </div>
+      </div>
+      <button class="plus-btn" aria-label="展开详情">+</button>
+    </article>
+
+    <article class="tile tint span-4">
+      <div>
+        <div class="tile-kicker">完整记忆</div>
+        <div class="tile-metric">断点续播</div>
+        <h3 class="tile-title">音视频与设置全记忆</h3>
+        <p class="tile-desc">自动记住最后播放的音频或视频进度、播放队列、循环/随机、倍速、均衡器及视频列表视图。</p>
+        <div class="tile-extra">
+          使用 Jetpack DataStore 异步持久化与零闪烁首帧加载机制，冷启动或车机断电重启后依然精准停留在上次断点。
+        </div>
+      </div>
+      <button class="plus-btn" aria-label="展开详情">+</button>
+    </article>
+
+    <article class="tile span-4">
+      <div>
+        <div class="tile-kicker">全球化设计</div>
+        <div class="tile-metric">0 广告</div>
+        <h3 class="tile-title">5 套主题 · 4 国语言</h3>
+        <p class="tile-desc">无开屏无登录，内置经典随身听、液态玻璃、动态暖调、云母高光、电光霓虹 5 套主题与四语切换。</p>
+        <div class="tile-extra">
+          支持简体中文、English、日本語、한국어，在线歌词与封面检索基于公开的 LRCLIB 与 iTunes Search 接口。
+        </div>
+      </div>
+      <button class="plus-btn" aria-label="展开详情">+</button>
+    </article>
+
+    <article class="tile span-4">
+      <div>
+        <div class="tile-kicker">全网在线音源</div>
+        <div class="tile-metric">~0.2s</div>
+        <h3 class="tile-title">搜到即播，直连不断链</h3>
+        <p class="tile-desc">发现页在线歌曲优先走平台官方公开直连，跟随重定向取最终 CDN 音频流，第三方音源脚本自动兜底。</p>
+        <div class="tile-extra">
+          <strong>播放链路自检：</strong>解析后强制校验响应不是网页内容，避免 VIP 试听页伪装成音频地址导致播放器报错。
+        </div>
+      </div>
+      <button class="plus-btn" aria-label="展开详情">+</button>
+    </article>
+
+    <article class="tile tint span-4">
+      <div>
+        <div class="tile-kicker">系统原生灵动岛</div>
+        <div class="tile-metric">1 个</div>
+        <h3 class="tile-title">缩小后接管，打开时消失</h3>
+        <p class="tile-desc">退到桌面由系统媒体通知在原有挖孔位置显示歌曲与控制，应用内全屏且不再叠加任何胶囊。</p>
+        <div class="tile-extra">
+          歌曲名、艺术家、封面与播放进度通过 MediaSession 元数据同步，兼容各品牌自带的灵动岛/挖孔通知样式。
+        </div>
+      </div>
+      <button class="plus-btn" aria-label="展开详情">+</button>
+    </article>
+
+    <article class="tile span-4">
+      <div>
+        <div class="tile-kicker">挖孔自适应</div>
+        <div class="tile-metric">全机型</div>
+        <h3 class="tile-title">按真实挖孔矩形对齐</h3>
+        <p class="tile-desc">首页与设置页在居中挖孔两侧水平对齐；侧边孔、宽药丸、无孔屏自动改为紧贴挖孔下方。</p>
+        <div class="tile-extra">
+          直接读取系统 DisplayCutout.boundingRects 与状态栏 inset，不写死任何机型数值，横竖屏与不同分辨率自动重算。
+        </div>
+      </div>
+      <button class="plus-btn" aria-label="展开详情">+</button>
+    </article>
+  </div>
+</section>
+
+<section class="section" id="verify" style="padding-top:8px;">
+  <div class="specs-card">
+    <div style="font-size:16px;font-weight:700;">🔒 官方发布校验与接口信息</div>
+    <div class="kv-grid">
+      <div class="kv-item"><span>当前版本</span><strong id="kvVersion">v1.3.1 · versionCode 21</strong></div>
+      <div class="kv-item"><span>安装包大小</span><strong id="kvSize">10.48 MB</strong></div>
+      <div class="kv-item"><span>发布日期</span><strong id="kvDate">2026-12-10</strong></div>
+      <div class="kv-item"><span>最低系统</span><strong>Android 10 (API 29)</strong></div>
+    </div>
+    <div style="font-size:13.5px;color:var(--muted);">
+      更新接口：<a href="./version.json" style="color:var(--apple-blue);text-decoration:none;">https://v.exdnd.com/feiwen/version.json</a> ·
+      开源仓库：<a href="https://github.com/xfkw/FeiWenPlayer-Releases" target="_blank" rel="noopener" style="color:var(--apple-blue);text-decoration:none;">xfkw/FeiWenPlayer-Releases</a> ·
+      <a id="verifyReleaseLink" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.1" target="_blank" rel="noopener" style="color:var(--apple-blue);text-decoration:none;">GitHub Release v1.3.1</a>
+    </div>
+    <div class="sha-pill" id="apkSha">APK SHA-256：9be651a8ac5e718d4451d77856e1f4668dff98d0f5b61ee986a4987b4ac13edb</div>
+    <div class="sha-pill">官方 Release 签名证书 SHA-256：6C02809A63E016898D82789726C7EAB440D826EE53093B664E4D47B71F8BE2AF</div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <span>© 2026 飞文播放器 (FeiWen) · 作者：叮咚哥</span>
+    <div style="display:flex;gap:20px;flex-wrap:wrap;">
+      <a href="https://v.exdnd.com/releases/">AuraOS 大屏云桌面</a>
+      <a href="https://github.com/xfkw/FeiWenPlayer-Releases/blob/main/PRIVACY_POLICY.md" target="_blank" rel="noopener">隐私政策</a>
+      <a href="https://github.com/xfkw/FeiWenPlayer-Releases/blob/main/THIRD_PARTY_NOTICES.md" target="_blank" rel="noopener">开源声明</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  // 1. Live version.json hydration — one manifest drives every download entry
+  fetch('./version.json?_=' + Date.now())
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!data || !data.version) return;
+      const v = data.version;
+      const tag = v.startsWith('v') ? v : 'v' + v;
+      const mb = data.apkSizeBytes ? (data.apkSizeBytes / 1048576).toFixed(2) + ' MB' : '10.48 MB';
+      const ghTag = `https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/${tag}`;
+      const ghAsset = `https://github.com/xfkw/FeiWenPlayer-Releases/releases/download/${tag}/FeiWen-${tag}-android-release.apk`;
+      const setText = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text; };
+      const setHref = (id, href) => { const el = document.getElementById(id); if (el && href) el.href = href; };
+
+      setText('heroEyebrow', `${v} 正式版发布 · 无广告 · ${mb}`);
+      setText('kvVersion', `${v}${data.versionCode ? ' · versionCode ' + data.versionCode : ''}`);
+      setText('kvSize', mb);
+      if (data.releaseDate) setText('kvDate', data.releaseDate);
+      if (data.sha256) setText('apkSha', 'APK SHA-256：' + data.sha256);
+      if (data.versionCode) setText('heroBuildMeta', `versionCode ${data.versionCode} · ${data.releaseDate || '2026-12-10'}`);
+
+      ['heroDownload', 'navDownload', 'downloadMain'].forEach(id => setHref(id, data.apkUrl));
+      setHref('githubReleaseLink', ghTag);
+      setHref('verifyReleaseLink', ghTag);
+      setHref('downloadGithub', ghAsset);
+
+      setText('navDownload', `下载 ${v}`);
+      setText('heroDownload', `立即下载 ${v}（国内直连）`);
+      setText('downloadMain', `下载官方 APK（${mb} · 国内高速）`);
+    })
+    .catch(() => {});
+
+  // 2. Apple-style Interactive Segmented Layout & Color Swatch Picker
+  const screen = document.getElementById('cockpitScreen');
+  const inner = document.getElementById('cockpitInner');
+  const caption = document.getElementById('colorCaption');
+  let waveC1 = 'rgba(91, 168, 255, 0.30)';
+  let waveC2 = 'rgba(157, 126, 255, 0.25)';
+
+  document.querySelectorAll('.seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const isObsidian = btn.dataset.layout === 'obsidian';
+      screen.classList.toggle('obsidian', isObsidian);
+      inner.classList.toggle('obsidian-layout', isObsidian);
+    });
+  });
+
+  function hexRgba(hex, a) {
+    const n = parseInt(hex.replace('#', ''), 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+  }
+
+  document.querySelectorAll('.c-dot').forEach(dot => {
+    dot.addEventListener('click', () => {
+      document.querySelectorAll('.c-dot').forEach(d => d.classList.remove('active'));
+      dot.classList.add('active');
+      document.documentElement.style.setProperty('--accent-1', dot.dataset.c1);
+      document.documentElement.style.setProperty('--accent-2', dot.dataset.c2);
+      waveC1 = hexRgba(dot.dataset.c1, 0.32);
+      waveC2 = hexRgba(dot.dataset.c2, 0.26);
+      caption.textContent = `当前预览配色：${dot.dataset.name}`;
+    });
+  });
+
+  // 3. Apple Scroll-Reveal Animation (IntersectionObserver)
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e, idx) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('in-view'), idx * 55);
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  document.querySelectorAll('.tile').forEach(t => io.observe(t));
+
+  // 4. Apple "+" Expandable Bento Tile Details
+  document.querySelectorAll('.tile').forEach(tile => {
+    const btn = tile.querySelector('.plus-btn');
+    if (btn) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tile.classList.toggle('expanded');
+      });
+    }
+  });
+
+  // 5. Subtle Apple Desktop 3D Perspective Tilt on Hardware Frame
+  const bezel = document.getElementById('bezel');
+  if (window.matchMedia('(pointer: fine)').matches) {
+    bezel.addEventListener('mousemove', (e) => {
+      const r = bezel.getBoundingClientRect();
+      const rx = ((e.clientY - r.top) / r.height - 0.5) * -3.5;
+      const ry = ((e.clientX - r.left) / r.width - 0.5) * 4.5;
+      bezel.style.transform = `perspective(1200px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    });
+    bezel.addEventListener('mouseleave', () => {
+      bezel.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg)';
+    });
+  }
+
+  // 6. Live Bottom Silk Wave inside Preview
+  const canvas = document.getElementById('waveCanvas');
+  const ctx = canvas.getContext('2d');
+  let phase = 0;
+  function resizeWave() {
+    const r = canvas.getBoundingClientRect();
+    canvas.width = Math.max(1, r.width * devicePixelRatio);
+    canvas.height = Math.max(1, r.height * devicePixelRatio);
+  }
+  resizeWave();
+  window.addEventListener('resize', resizeWave);
+
+  function drawWave() {
+    phase += 0.04;
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    for (let l = 0; l < 2; l++) {
+      ctx.beginPath();
+      ctx.moveTo(0, h);
+      for (let i = 0; i <= 40; i++) {
+        const nx = i / 40;
+        const env = Math.sin(nx * Math.PI);
+        const y = h * (l === 0 ? 0.64 : 0.76) + Math.sin(nx * 6 + phase * (l === 0 ? 1 : -1.3)) * h * 0.16 * env;
+        ctx.lineTo(nx * w, y);
+      }
+      ctx.lineTo(w, h);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, 'rgba(255,255,255,0)');
+      g.addColorStop(1, l === 0 ? waveC1 : waveC2);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    requestAnimationFrame(drawWave);
+  }
+  drawWave();
+</script>
+</body>
+</html>

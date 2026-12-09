@@ -195,6 +195,7 @@ data class AudioRhythmSnapshot(
     val bass: Float = 0f,
     val mid: Float = 0f,
     val high: Float = 0f,
+    val bands: List<Float> = emptyList(),
     val visualizerActive: Boolean = false
 )
 
@@ -218,6 +219,7 @@ fun rememberAudioRhythm(
     var fftBass by remember { mutableFloatStateOf(0f) }
     var fftMid by remember { mutableFloatStateOf(0f) }
     var fftHigh by remember { mutableFloatStateOf(0f) }
+    var fftBands by remember { mutableStateOf<List<Float>>(emptyList()) }
     var vizActive by remember { mutableStateOf(false) }
 
     DisposableEffect(audioSessionId, isPlaying, enabled, reduceMotion, hasPerm) {
@@ -247,6 +249,14 @@ fun rememberAudioRhythm(
                             fftBass = bandEnergy(2, (fft.size / 14).coerceIn(5, 16))
                             fftMid = bandEnergy((fft.size / 14).coerceIn(5, 16), (fft.size / 5).coerceIn(18, 64))
                             fftHigh = bandEnergy((fft.size / 5).coerceIn(18, 64), (fft.size / 3).coerceIn(66, 128))
+                            // 细粒度频谱（24 段，对数/线性分频），用于胶片四周齿孔高低起伏
+                            val bandCount = 24
+                            val maxBin = (fft.size / 2 - 1).coerceAtLeast(bandCount)
+                            fftBands = (0 until bandCount).map { b ->
+                                val s = (b * maxBin / bandCount).coerceAtLeast(1)
+                                val e = ((b + 1) * maxBin / bandCount).coerceAtLeast(s + 1)
+                                bandEnergy(s, e)
+                            }
                         }
                     },
                     Visualizer.getMaxCaptureRate() / 2,
@@ -264,6 +274,7 @@ fun rememberAudioRhythm(
             fftBass = 0f
             fftMid = 0f
             fftHigh = 0f
+            fftBands = emptyList()
         }
         onDispose {
             vizActive = false
@@ -277,6 +288,7 @@ fun rememberAudioRhythm(
     var simBass by remember { mutableFloatStateOf(0f) }
     var simMid by remember { mutableFloatStateOf(0f) }
     var simHigh by remember { mutableFloatStateOf(0f) }
+    var simBands by remember { mutableStateOf<List<Float>>(emptyList()) }
 
     LaunchedEffect(isPlaying, enabled, reduceMotion, vizActive) {
         if (!enabled || reduceMotion || !isPlaying || vizActive) {
@@ -284,6 +296,7 @@ fun rememberAudioRhythm(
                 simBass = 0f
                 simMid = 0f
                 simHigh = 0f
+                simBands = emptyList()
             }
             return@LaunchedEffect
         }
@@ -300,6 +313,14 @@ fun rememberAudioRhythm(
                     simBass = (0.18f + 0.80f * kick * swell).coerceIn(0f, 1f)
                     simMid = (0.24f + 0.44f * abs(sin(simTime * 4.8f)) + 0.30f * kick).coerceIn(0f, 1f)
                     simHigh = (0.18f + 0.52f * abs(cos(simTime * 8.9f))).coerceIn(0f, 1f)
+                    // 模拟频谱：随节拍做不规则起伏（比单一正弦更自然，但仍是回退方案）
+                    simBands = (0 until 24).map { b ->
+                        val seed = b * 0.6f
+                        (0.18f +
+                            kick * (0.35f + 0.45f * abs(sin(seed + simTime * 3.1f))) +
+                            0.28f * abs(sin(seed * 1.7f + simTime * (1.4f + b * 0.07f)))
+                        ).coerceIn(0f, 1f)
+                    }
                 }
                 lastNs = ns
             }
@@ -307,25 +328,14 @@ fun rememberAudioRhythm(
     }
 
     return if (vizActive) {
-        AudioRhythmSnapshot(bass = fftBass, mid = fftMid, high = fftHigh, visualizerActive = true)
+        AudioRhythmSnapshot(bass = fftBass, mid = fftMid, high = fftHigh, bands = fftBands, visualizerActive = true)
     } else {
-        AudioRhythmSnapshot(bass = simBass, mid = simMid, high = simHigh, visualizerActive = false)
+        AudioRhythmSnapshot(bass = simBass, mid = simMid, high = simHigh, bands = simBands, visualizerActive = false)
     }
 }
 
-private data class RhythmRipple(var radiusOffsetPx: Float, var alpha: Float)
-private data class RhythmStardust(
-    var x: Float,
-    var y: Float,
-    var vx: Float,
-    var vy: Float,
-    var sizePx: Float,
-    var alpha: Float,
-    val color: Color
-)
-
 /**
- * Outer rhythm visualization anchored around the vinyl disc center with 4 selectable styles.
+ * Outer rhythm visualization anchored around the vinyl disc center with 2 selectable styles.
  */
 @Composable
 fun VinylOuterRhythmHalo(
@@ -342,12 +352,8 @@ fun VinylOuterRhythmHalo(
     var smoothedBass by remember { mutableFloatStateOf(0f) }
     var smoothedMid by remember { mutableFloatStateOf(0f) }
     var smoothedHigh by remember { mutableFloatStateOf(0f) }
+    var smoothedBands by remember { mutableStateOf<List<Float>>(emptyList()) }
     var animTime by remember { mutableFloatStateOf(0f) }
-    var prevBassForBeat by remember { mutableFloatStateOf(0f) }
-    var lastBeatTime by remember { mutableFloatStateOf(-10f) }
-
-    val ripples = remember { mutableListOf<RhythmRipple>() }
-    val stardust = remember { mutableListOf<RhythmStardust>() }
 
     LaunchedEffect(isPlaying, reduceMotion, rhythmStyle) {
         if (reduceMotion) return@LaunchedEffect
@@ -361,6 +367,7 @@ fun VinylOuterRhythmHalo(
                     val targetBass = if (isPlaying) rhythm.bass else 0f
                     val targetMid = if (isPlaying) rhythm.mid else 0f
                     val targetHigh = if (isPlaying) rhythm.high else 0f
+                    val targetBands = if (isPlaying) rhythm.bands else emptyList()
 
                     val attack = 0.42f
                     val decay = 1f - exp(-dt * 7.5f)
@@ -368,49 +375,22 @@ fun VinylOuterRhythmHalo(
                     smoothedMid += (targetMid - smoothedMid) * if (targetMid > smoothedMid) attack else decay
                     smoothedHigh += (targetHigh - smoothedHigh) * if (targetHigh > smoothedHigh) attack else decay
 
-                    // Beat peak detection for ripples & stardust
-                    val isPeak = isPlaying &&
-                        targetBass > 0.56f &&
-                        (targetBass - prevBassForBeat) > 0.14f &&
-                        (animTime - lastBeatTime) > 0.34f
-                    if (isPeak) {
-                        lastBeatTime = animTime
-                        if (rhythmStyle == VinylRhythmStyle.PULSE_AURA) {
-                            ripples.add(RhythmRipple(radiusOffsetPx = 12f, alpha = 0.85f))
-                        } else if (rhythmStyle == VinylRhythmStyle.BEAT_STARDUST) {
-                            repeat(14) { idx ->
-                                val ang = (2f * PI.toFloat() * idx / 14f) + (kotlin.random.Random.nextFloat() - 0.5f) * 0.25f
-                                val spd = 90f + kotlin.random.Random.nextFloat() * 110f
-                                stardust.add(
-                                    RhythmStardust(
-                                        x = cos(ang),
-                                        y = sin(ang),
-                                        vx = cos(ang) * spd,
-                                        vy = sin(ang) * spd,
-                                        sizePx = 4f + kotlin.random.Random.nextFloat() * 5f,
-                                        alpha = 0.95f,
-                                        color = if (idx % 2 == 0) baseColor else Color(0xFFFFD166)
-                                    )
-                                )
+                    // 平滑细粒度频谱 bands（用于胶片齿孔高低起伏）
+                    if (targetBands.isNotEmpty()) {
+                        if (smoothedBands.size != targetBands.size) {
+                            smoothedBands = targetBands
+                        } else {
+                            val bandAttack = 0.55f
+                            val bandDecay = 1f - exp(-dt * 9f)
+                            smoothedBands = targetBands.mapIndexed { i, t ->
+                                val cur = smoothedBands[i]
+                                cur + (t - cur) * if (t > cur) bandAttack else bandDecay
                             }
                         }
-                    }
-                    prevBassForBeat = targetBass
-
-                    for (i in ripples.indices.reversed()) {
-                        val rp = ripples[i]
-                        rp.radiusOffsetPx += dt * (95f + smoothedBass * 55f)
-                        rp.alpha -= dt * 1.15f
-                        if (rp.alpha <= 0f) ripples.removeAt(i)
-                    }
-                    for (i in stardust.indices.reversed()) {
-                        val p = stardust[i]
-                        p.x += p.vx * dt
-                        p.y += p.vy * dt
-                        p.vx *= 0.95f
-                        p.vy *= 0.95f
-                        p.alpha -= dt * 1.15f
-                        if (p.alpha <= 0f) stardust.removeAt(i)
+                    } else if (isPlaying) {
+                        // 保持最后一帧
+                    } else {
+                        smoothedBands = emptyList()
                     }
                 }
                 lastNs = ns
@@ -442,14 +422,17 @@ fun VinylOuterRhythmHalo(
 
         when (rhythmStyle) {
             VinylRhythmStyle.PULSE_AURA -> {
-                val expand = smoothedBass * 18.dp.toPx()
-                val glowRadius = innerR + 30.dp.toPx() + expand
+                // 呼吸灯光环：亮度与半径随音乐做平滑「呼吸」式起伏（慢相位正弦 + 低频能量叠加）
+                val breathe = 0.5f + 0.5f * sin(animTime * 1.7f + smoothedBass * 2.4f)
+                val intensity = (0.28f + 0.62f * breathe + smoothedBass * 0.30f).coerceIn(0.18f, 1f)
+                val expand = (smoothedBass * 10.dp.toPx()) + (breathe * 10.dp.toPx())
+                val glowRadius = innerR + 34.dp.toPx() + expand
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             Color.Transparent,
-                            baseColor.copy(alpha = (0.24f + smoothedBass * 0.42f).coerceAtMost(0.70f)),
-                            secondaryColor.copy(alpha = (0.12f + smoothedBass * 0.22f).coerceAtMost(0.40f)),
+                            baseColor.copy(alpha = intensity * 0.55f),
+                            secondaryColor.copy(alpha = intensity * 0.28f),
                             Color.Transparent
                         ),
                         center = center,
@@ -457,47 +440,18 @@ fun VinylOuterRhythmHalo(
                     ),
                     radius = glowRadius
                 )
+                // 主光环：呼吸式明暗 + 半径微涨
                 drawCircle(
-                    color = baseColor.copy(alpha = (0.42f + smoothedBass * 0.50f).coerceAtMost(0.95f)),
-                    radius = innerR + 8.dp.toPx() + expand * 0.48f,
-                    style = Stroke(width = (3.dp + (smoothedBass * 4f).dp).toPx())
+                    color = baseColor.copy(alpha = (0.30f + intensity * 0.62f).coerceAtMost(0.95f)),
+                    radius = innerR + 8.dp.toPx() + expand * 0.55f,
+                    style = Stroke(width = (2.6f + intensity * 2.6f).dp.toPx())
                 )
-                ripples.forEach { rp ->
-                    drawCircle(
-                        color = baseColor.copy(alpha = rp.alpha * 0.72f),
-                        radius = innerR + 6.dp.toPx() + rp.radiusOffsetPx,
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                }
-            }
-
-            VinylRhythmStyle.RADIAL_BARS -> {
-                val bars = 64
-                val barStartR = innerR + 8.dp.toPx()
-                val maxBarLen = 30.dp.toPx()
-                val barStroke = 2.8.dp.toPx()
-                for (i in 0 until bars) {
-                    val ang = (i.toFloat() / bars) * 2f * PI.toFloat() - PI.toFloat() / 2f + animTime * 0.28f
-                    val wave1 = 0.5f + 0.5f * sin(i * 0.45f + animTime * 7.5f)
-                    val wave2 = 0.5f + 0.5f * cos(i * 0.80f - animTime * 10.5f)
-                    val amp = (0.12f + 0.54f * smoothedBass * wave1 + 0.34f * smoothedMid * wave2).coerceIn(0.08f, 1.15f)
-                    val len = 4.dp.toPx() + amp * maxBarLen
-                    val cosA = cos(ang)
-                    val sinA = sin(ang)
-                    val start = Offset(center.x + cosA * barStartR, center.y + sinA * barStartR)
-                    val end = Offset(center.x + cosA * (barStartR + len), center.y + sinA * (barStartR + len))
-                    drawLine(
-                        brush = Brush.linearGradient(
-                            colors = listOf(baseColor.copy(alpha = 0.92f), secondaryColor.copy(alpha = 0.88f)),
-                            start = start,
-                            end = end
-                        ),
-                        start = start,
-                        end = end,
-                        strokeWidth = barStroke,
-                        cap = StrokeCap.Round
-                    )
-                }
+                // 外层柔光晕：反向呼吸，形成层次
+                drawCircle(
+                    color = secondaryColor.copy(alpha = (0.10f + (1f - breathe) * 0.22f + smoothedBass * 0.16f).coerceAtMost(0.45f)),
+                    radius = innerR + 20.dp.toPx() + expand * 0.8f,
+                    style = Stroke(width = 1.6.dp.toPx())
+                )
             }
 
             VinylRhythmStyle.LIQUID_RIBBON -> {
@@ -524,24 +478,6 @@ fun VinylOuterRhythmHalo(
                         path = path,
                         color = strokeColor.copy(alpha = (0.55f + smoothedBass * 0.38f).coerceAtMost(0.95f)),
                         style = Stroke(width = 2.4.dp.toPx())
-                    )
-                }
-            }
-
-            VinylRhythmStyle.BEAT_STARDUST -> {
-                val ringR = innerR + 9.dp.toPx() + smoothedBass * 8.dp.toPx()
-                drawCircle(
-                    color = baseColor.copy(alpha = (0.45f + smoothedBass * 0.50f).coerceAtMost(0.95f)),
-                    radius = ringR,
-                    style = Stroke(width = (2.4f + smoothedBass * 2.5f).dp.toPx())
-                )
-                stardust.forEach { p ->
-                    val px = center.x + p.x * (innerR + 10.dp.toPx())
-                    val py = center.y + p.y * (innerR + 10.dp.toPx())
-                    drawCircle(
-                        color = p.color.copy(alpha = p.alpha.coerceIn(0f, 1f)),
-                        radius = p.sizePx,
-                        center = Offset(px, py)
                     )
                 }
             }
@@ -863,4 +799,87 @@ fun resolveCompanionWhisper(
         return eggs.random() to null
     }
     return null
+}
+
+/**
+ * 全宽频谱柱：一排随音乐频段能量高低起伏的柱子。
+ * 可复用为进度条上方的律动可视化，或作为歌名文字背景的浅色律动。
+ *
+ * @param rhythm       音频律动快照（含 bands 细粒度频谱）
+ * @param isPlaying    是否正在播放
+ * @param color        柱子的基色（会被降透明度）
+ * @param barCount     柱子数量
+ * @param maxAlpha     最大透明度（背景用途时调低，如 0.20f）
+ * @param maxHeight    最高柱子的高度（dp）
+ * @param alignBottom  是否底部对齐（true 柱底对齐，false 垂直居中对称）
+ */
+@Composable
+fun RhythmSpectrumBars(
+    rhythm: AudioRhythmSnapshot,
+    isPlaying: Boolean,
+    color: Color,
+    barCount: Int = 24,
+    maxAlpha: Float = 0.55f,
+    maxHeight: Dp = 26.dp,
+    alignBottom: Boolean = true,
+    modifier: Modifier = Modifier
+) {
+    var smoothedBands by remember { mutableStateOf<List<Float>>(emptyList()) }
+    var animTime by remember { mutableFloatStateOf(0f) }
+
+    LaunchedEffect(isPlaying) {
+        var lastNs = 0L
+        while (true) {
+            withFrameNanos { ns ->
+                if (lastNs != 0L) {
+                    val dt = ((ns - lastNs) / 1_000_000_000f).coerceAtMost(0.05f)
+                    animTime += dt
+                    val target = if (isPlaying) rhythm.bands else emptyList()
+                    if (target.isNotEmpty()) {
+                        if (smoothedBands.size != target.size) {
+                            smoothedBands = target
+                        } else {
+                            val attack = 0.55f
+                            val decay = 1f - exp(-dt * 9f)
+                            smoothedBands = target.mapIndexed { i, t ->
+                                val cur = smoothedBands[i]
+                                cur + (t - cur) * if (t > cur) attack else decay
+                            }
+                        }
+                    } else if (!isPlaying) {
+                        smoothedBands = emptyList()
+                    }
+                }
+                lastNs = ns
+            }
+        }
+    }
+
+    Canvas(modifier = modifier) {
+        val n = barCount
+        val gap = size.width * 0.018f
+        val barW = (size.width - gap * (n - 1)) / n
+        val maxH = maxHeight.toPx()
+        for (i in 0 until n) {
+            val bandVal = if (smoothedBands.isNotEmpty()) {
+                val idx = (i.toFloat() / n * smoothedBands.size).toInt().coerceIn(0, smoothedBands.size - 1)
+                smoothedBands[idx]
+            } else if (isPlaying) {
+                // 无真实频谱时用柔和正弦律动兜底
+                0.35f + 0.30f * sin(i * 0.55f + animTime * 4.5f) + 0.15f * sin(i * 1.3f + animTime * 7f)
+            } else {
+                0.08f
+            }
+            val h = (maxH * 0.14f + bandVal.coerceIn(0f, 1f) * maxH * 0.86f).coerceAtLeast(1.5.dp.toPx())
+            val x = i * (barW + gap)
+            val y = if (alignBottom) size.height - h else (size.height - h) / 2f
+            val alpha = (maxAlpha * (0.35f + bandVal.coerceIn(0f, 1f) * 0.65f)).coerceIn(0.05f, maxAlpha)
+            drawRoundRect(
+                color = color.copy(alpha = alpha),
+                topLeft = Offset(x, y),
+                size = androidx.compose.ui.geometry.Size(barW.coerceAtLeast(1.2f), h),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(barW * 0.5f, barW * 0.5f)
+            )
+        }
+    }
 }

@@ -1,6 +1,8 @@
 package com.lumen.player
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import coil.decode.VideoFrameDecoder
@@ -8,6 +10,7 @@ import com.lumen.player.data.local.LumenDatabase
 import com.lumen.player.data.local.MediaFileManager
 import com.lumen.player.data.local.MediaScanner
 import com.lumen.player.data.local.PreferencesStore
+import com.lumen.player.data.remote.DeviceHeartbeatManager
 import com.lumen.player.data.remote.GitHubUpdater
 import com.lumen.player.data.remote.OnlineMetadataClient
 import com.lumen.player.data.repository.LyricsRepository
@@ -25,6 +28,7 @@ class AppContainer(app: Application, imageLoader: ImageLoader) {
     val mediaFileManager = MediaFileManager(app)
     val onlineClient = OnlineMetadataClient()
     val gitHubUpdater = GitHubUpdater(app)
+    val deviceHeartbeatManager = DeviceHeartbeatManager(app)
     val colorExtractor = ColorExtractor(app, imageLoader)
 
     val mediaRepository = MediaRepository(
@@ -75,6 +79,37 @@ class LumenApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this, sharedImageLoader)
+        container.deviceHeartbeatManager.start()
+        registerForegroundTracker()
+    }
+
+    /**
+     * 通过 ActivityLifecycleCallbacks 精确统计前台 Activity 数量，
+     * 可靠判断应用是否真正处于前台（避免单 Activity onStart/onStop 时序错乱
+     * 导致灵动岛在应用打开时误显示）。
+     */
+    private fun registerForegroundTracker() {
+        var startedActivities = 0
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) {
+                startedActivities++
+                GlobalIslandBridge.setAppForeground(true)
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                startedActivities = (startedActivities - 1).coerceAtLeast(0)
+                // 仅当没有任何 Activity 处于 started 状态时才视为真正进入后台
+                GlobalIslandBridge.setAppForeground(startedActivities > 0)
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityResumed(activity: Activity) {
+                GlobalIslandBridge.setAppForeground(true)
+            }
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
     }
 
     override fun newImageLoader(): ImageLoader = sharedImageLoader

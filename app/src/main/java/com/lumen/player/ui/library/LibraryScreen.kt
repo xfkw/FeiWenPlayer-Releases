@@ -78,6 +78,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import com.lumen.player.ui.island.AdaptiveTopHeader
+import com.lumen.player.ui.island.CutoutIslandSpec
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.domain.model.LibraryLayoutMode
@@ -124,7 +126,7 @@ fun LibraryScreen(
     currentMediaId: String?,
     isPlaying: Boolean,
     isScanning: Boolean,
-    topPadding: Dp,
+    cutoutSpec: CutoutIslandSpec,
     bottomContentPadding: Dp,
     onPlaySong: (MediaItemModel, List<MediaItemModel>) -> Unit,
     onEnqueueNext: (MediaItemModel) -> Unit,
@@ -231,20 +233,14 @@ fun LibraryScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(top = topPadding)
+        modifier = modifier.fillMaxSize()
     ) {
-        // Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        // Header：居中挖孔时标题/按钮分列挖孔两侧，其它机型自动退到挖孔下方
+        AdaptiveTopHeader(
+            spec = cutoutSpec,
+            leading = {
             if (drillKind != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = {
                         drillKind = null
                         drillKey = null
@@ -271,6 +267,8 @@ fun LibraryScreen(
                 )
             }
 
+            },
+            trailing = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (drillKind == DrillKind.FOLDER && drillKey != null && drillTracks.isNotEmpty()) {
                     Box(
@@ -320,7 +318,8 @@ fun LibraryScreen(
                     Icon(Icons.Rounded.Settings, contentDescription = strings.settings, tint = Color.White, modifier = Modifier.size(18.dp))
                 }
             }
-        }
+            }
+        )
 
         if (searchVisible) {
             OutlinedTextField(

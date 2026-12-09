@@ -36,10 +36,8 @@ enum class TrackSwitchAnimationStyle {
 }
 
 enum class VinylRhythmStyle(val labelZh: String, val labelEn: String) {
-    PULSE_AURA("霓虹脉冲光环", "Pulse Aura"),
-    RADIAL_BARS("360° 放射频谱柱", "Radial Bars"),
-    LIQUID_RIBBON("流体声波丝带", "Liquid Ribbon"),
-    BEAT_STARDUST("星尘脉冲粒子环", "Beat Stardust")
+    PULSE_AURA("呼吸灯光环", "Breathing Halo"),
+    LIQUID_RIBBON("流体声波丝带", "Liquid Ribbon")
 }
 
 enum class CarColorPalette(

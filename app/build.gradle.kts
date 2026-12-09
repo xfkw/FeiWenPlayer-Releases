@@ -42,8 +42,8 @@ android {
         applicationId = "com.lumen.player"
         minSdk = 29
         targetSdk = 34
-        versionCode = 20
-        versionName = "1.3.0"
+        versionCode = 21
+        versionName = "1.3.1"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -162,9 +162,6 @@ dependencies {
 
     // Pure-Java LAME MP3 Encoder for Video-to-MP3 & Ringtone Clipping
     implementation("io.github.raphimc:jump3r:1.0.6")
-
-    // QuickJS JS Sandbox for MusicFree-compatible Audio Source Plugins
-    implementation("app.cash.quickjs:quickjs-android:0.9.2")
     testImplementation("junit:junit:4.13.2")
 }
 

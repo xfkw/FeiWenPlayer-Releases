@@ -279,11 +279,9 @@ fun NowPlayingSheet(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = topSafePadding)
                 .graphicsLayer {
                     translationY = dragDownOffset.coerceAtLeast(0f)
                 }
-                .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 FluidShaderBackground(
@@ -294,8 +292,9 @@ fun NowPlayingSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
+                        .padding(top = topSafePadding)
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 10.dp)
+                        .padding(horizontal = 24.dp, vertical = 0.dp)
                 ) {
                     // Drag handle + Spec Pill + Vinyl toggle / Mini Lyrics Header
                     Box(
@@ -318,16 +317,6 @@ fun NowPlayingSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                modifier = Modifier
-                                    .width(42.dp)
-                                    .height(4.5.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.36f))
-                                    .clickable(onClick = onCollapse)
-                            )
-                            Spacer(Modifier.height(10.dp))
-
                             if (!isLyricsMode) {
                                 Row(
                                     modifier = Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
@@ -383,9 +372,7 @@ fun NowPlayingSheet(
                                     if (enableEffects) {
                                         val rhythmShortLabel = when (rhythmStyle) {
                                             VinylRhythmStyle.PULSE_AURA -> "光环"
-                                            VinylRhythmStyle.RADIAL_BARS -> "频谱"
                                             VinylRhythmStyle.LIQUID_RIBBON -> "丝带"
-                                            VinylRhythmStyle.BEAT_STARDUST -> "星尘"
                                         }
                                         Box(
                                             modifier = Modifier
@@ -484,6 +471,15 @@ fun NowPlayingSheet(
                                     }
                                 }
                             }
+                            Spacer(Modifier.height(6.dp))
+                            Box(
+                                modifier = Modifier
+                                    .width(42.dp)
+                                    .height(4.5.dp)
+                                    .clip(CircleShape)
+                                    .background(Color.White.copy(alpha = 0.36f))
+                                    .clickable(onClick = onCollapse)
+                            )
                         }
                     }
 
@@ -674,7 +670,8 @@ fun NowPlayingSheet(
                                     fontSize = 23.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.fillMaxWidth()
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
@@ -718,6 +715,23 @@ fun NowPlayingSheet(
                         dragFraction
                     } else {
                         (state.positionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
+                    }
+
+                    // 进度条上方的全宽律动频谱柱
+                    if (enableEffects && !isLyricsMode) {
+                        RhythmSpectrumBars(
+                            rhythm = rhythm,
+                            isPlaying = state.isPlaying,
+                            color = tokens.accent,
+                            barCount = 32,
+                            maxAlpha = 0.55f,
+                            maxHeight = 24.dp,
+                            alignBottom = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(24.dp)
+                        )
+                        Spacer(Modifier.height(6.dp))
                     }
 
                     FluidProgressBar(

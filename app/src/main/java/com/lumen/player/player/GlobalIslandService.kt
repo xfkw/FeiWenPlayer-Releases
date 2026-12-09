@@ -29,6 +29,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 data class GlobalIslandSnapshot(
@@ -44,12 +45,18 @@ object GlobalIslandBridge {
     private val _snapshot = MutableStateFlow(GlobalIslandSnapshot())
     val snapshot: StateFlow<GlobalIslandSnapshot> = _snapshot.asStateFlow()
 
-    var isAppForeground: Boolean = true
+    private val _isAppForeground = MutableStateFlow(true)
+    val isAppForeground: StateFlow<Boolean> = _isAppForeground.asStateFlow()
+
     var onSkipNext: (() -> Unit)? = null
     var onSkipPrev: (() -> Unit)? = null
 
     fun update(snapshot: GlobalIslandSnapshot) {
         _snapshot.value = snapshot
+    }
+
+    fun setAppForeground(foreground: Boolean) {
+        _isAppForeground.value = foreground
     }
 }
 
@@ -189,20 +196,24 @@ class GlobalIslandService : Service() {
 
     private fun observeSnapshot() {
         collectJob = scope.launch {
-            GlobalIslandBridge.snapshot.collect { snap ->
-                val view = rootView ?: return@collect
-                val shouldShow = !GlobalIslandBridge.isAppForeground && snap.title != null && snap.isPlaying
-                view.visibility = if (shouldShow) View.VISIBLE else View.GONE
-                if (shouldShow) {
-                    val prefix = if (snap.isVideo) "🎬 " else "🎵 "
-                    val textBody = snap.activeLyric?.takeIf { it.isNotBlank() } ?: snap.title.orEmpty()
-                    labelView?.text = prefix + textBody
-                    coverView?.load(snap.artworkUri) {
-                        crossfade(true)
-                        transformations(RoundedCornersTransformation(10f))
+            combine(
+                GlobalIslandBridge.snapshot,
+                GlobalIslandBridge.isAppForeground
+            ) { snap, foreground -> snap to foreground }
+                .collect { (snap, foreground) ->
+                    val view = rootView ?: return@collect
+                    val shouldShow = !foreground && snap.title != null && snap.isPlaying
+                    view.visibility = if (shouldShow) View.VISIBLE else View.GONE
+                    if (shouldShow) {
+                        val prefix = if (snap.isVideo) "🎬 " else "🎵 "
+                        val textBody = snap.activeLyric?.takeIf { it.isNotBlank() } ?: snap.title.orEmpty()
+                        labelView?.text = prefix + textBody
+                        coverView?.load(snap.artworkUri) {
+                            crossfade(true)
+                            transformations(RoundedCornersTransformation(10f))
+                        }
                     }
                 }
-            }
         }
     }
 

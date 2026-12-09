@@ -1,0 +1,11 @@
+{
+  "version": "v1.3.1",
+  "versionCode": 21,
+  "releaseDate": "2026-12-10",
+  "releaseNotes": "1. 修复在线音源无法播放：酷我 / 网易云官方公开直连优先解析，兼容混淆 LX 音源并加入解析超时兜底\n2. 首页、播放页、设置页真全屏，按系统挖孔矩形自适应对齐，兼容各品牌自带灵动岛\n3. 缩小应用后由系统原生灵动岛显示歌曲信息，移除应用内胶囊与两个相关设置开关\n4. 播放页动效精简为呼吸灯光环 / 液态丝带，进度条上方保留单一动态频谱\n5. 管理后台在线设备、音源可用性检测与设备唯一性优化",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.1-android-release.apk",
+  "apkSizeBytes": 10987995,
+  "htmlUrl": "https://v.exdnd.com/feiwen/",
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.1",
+  "sha256": "9be651a8ac5e718d4451d77856e1f4668dff98d0f5b61ee986a4987b4ac13edb"
+}

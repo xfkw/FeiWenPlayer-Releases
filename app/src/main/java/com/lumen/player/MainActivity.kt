@@ -9,7 +9,6 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.util.Rational
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -52,12 +51,9 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
-import com.lumen.player.player.GlobalIslandBridge
-import com.lumen.player.player.GlobalIslandService
 import com.lumen.player.security.AppIntegrityGuard
 import com.lumen.player.ui.LumenRootScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -87,6 +83,9 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         )
 
+        // 强制内容延伸到系统栏与挖孔区域，确保所有界面（含播放页）真正全屏，
+        // 兼容 MIUI/小米等对 WindowInsetsController 隐藏行为不一致的机型。
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.attributes.layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         } else {
@@ -126,11 +125,6 @@ class MainActivity : ComponentActivity() {
         }
 
         lifecycleScope.launch {
-            val prefs = appContainer.preferencesStore.preferences.first()
-            syncGlobalIslandService(prefs.enableGlobalIsland)
-        }
-
-        lifecycleScope.launch {
             appContainer.preferencesStore.preferences
                 .map { it.hideStatusBar }
                 .distinctUntilChanged()
@@ -154,20 +148,9 @@ class MainActivity : ComponentActivity() {
                 hasStoragePermission = hasStoragePermission,
                 isInPipMode = isInPipMode,
                 onRequestPermissions = { requestMediaPermissions() },
-                onEnterPip = { enterVideoPipMode() },
-                onGlobalIslandSettingChanged = { enabled -> syncGlobalIslandService(enabled) }
+                onEnterPip = { enterVideoPipMode() }
             )
         }
-    }
-
-    override fun onStart() {
-        super.onStart()
-        GlobalIslandBridge.isAppForeground = true
-    }
-
-    override fun onStop() {
-        super.onStop()
-        GlobalIslandBridge.isAppForeground = false
     }
 
     override fun onUserLeaveHint() {
@@ -235,9 +218,12 @@ class MainActivity : ComponentActivity() {
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         if (hide) {
+            // 全屏沉浸：同时隐藏状态栏与导航栏，内容延伸至挖孔/屏幕边缘
             controller.hide(WindowInsetsCompat.Type.statusBars())
+            controller.hide(WindowInsetsCompat.Type.navigationBars())
         } else {
             controller.show(WindowInsetsCompat.Type.statusBars())
+            controller.show(WindowInsetsCompat.Type.navigationBars())
         }
     }
 
@@ -274,14 +260,6 @@ class MainActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
-    private fun syncGlobalIslandService(enabled: Boolean) {
-        val intent = Intent(this, GlobalIslandService::class.java)
-        if (enabled && Settings.canDrawOverlays(this)) {
-            startService(intent)
-        } else {
-            stopService(intent)
-        }
-    }
 }
 
 @Composable

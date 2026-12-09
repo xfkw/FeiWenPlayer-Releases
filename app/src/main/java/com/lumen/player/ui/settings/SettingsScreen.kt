@@ -58,6 +58,8 @@ import com.lumen.player.data.local.UserPreferences
 import com.lumen.player.data.local.VinylRhythmStyle
 import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.ui.components.bouncyClickable
+import com.lumen.player.ui.island.AdaptiveTopHeader
+import com.lumen.player.ui.island.CutoutIslandSpec
 import com.lumen.player.ui.i18n.AppLanguage
 import com.lumen.player.ui.i18n.LocalAppStrings
 import com.lumen.player.ui.theme.LocalLumenTokens
@@ -65,7 +67,7 @@ import com.lumen.player.ui.theme.LocalLumenTokens
 @Composable
 fun SettingsScreen(
     prefs: UserPreferences,
-    topSafePadding: Dp,
+    cutoutSpec: CutoutIslandSpec,
     onBack: () -> Unit,
     onOpenAbout: () -> Unit,
     enabledPluginCount: Int = 0,
@@ -86,8 +88,6 @@ fun SettingsScreen(
     onToggleShowMiniBar: (Boolean) -> Unit,
     onToggleUseVinylMode: (Boolean) -> Unit,
     onSetMinDuration: (Int) -> Unit,
-    onToggleTopMicroLyrics: (Boolean) -> Unit,
-    onToggleGlobalIsland: (Boolean) -> Unit,
     onToggleAutoOnlineLyrics: (Boolean) -> Unit,
     onToggleAutoOnlineArtwork: (Boolean) -> Unit,
     onToggleShowTranslation: (Boolean) -> Unit,
@@ -119,20 +119,21 @@ fun SettingsScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(tokens.background)
-            .padding(top = topSafePadding)
             .navigationBarsPadding()
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = Color.White)
-            }
-            Text(strings.settingsTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        }
+        AdaptiveTopHeader(
+            spec = cutoutSpec,
+            needsWideTrailing = false,
+            leading = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = Color.White)
+                    }
+                    Text(strings.settingsTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                }
+            },
+            trailing = {}
+        )
 
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
@@ -314,34 +315,6 @@ fun SettingsScreen(
                         subtitle = strings.vinylDefaultDesc,
                         checked = prefs.useVinylMode,
                         onCheckedChange = onToggleUseVinylMode
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    ToggleRow(
-                        title = strings.topMicroLyricsTitle,
-                        subtitle = strings.topMicroLyricsDesc,
-                        checked = prefs.enableTopMicroLyrics,
-                        onCheckedChange = onToggleTopMicroLyrics
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    ToggleRow(
-                        title = strings.globalIslandTitle,
-                        subtitle = if (Settings.canDrawOverlays(context)) {
-                            strings.globalIslandGranted
-                        } else {
-                            strings.globalIslandNeedPerm
-                        },
-                        checked = prefs.enableGlobalIsland,
-                        onCheckedChange = { enable ->
-                            if (enable && !Settings.canDrawOverlays(context)) {
-                                val intent = Intent(
-                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:${context.packageName}")
-                                )
-                                context.startActivity(intent)
-                            } else {
-                                onToggleGlobalIsland(enable)
-                            }
-                        }
                     )
                 }
             }

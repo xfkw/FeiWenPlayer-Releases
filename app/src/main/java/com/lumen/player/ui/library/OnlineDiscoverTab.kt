@@ -86,7 +86,12 @@ fun OnlineDiscoverTab(
     LaunchedEffect(enabledPlugins.size) {
         if (enabledPlugins.isNotEmpty() && topLists.isEmpty()) {
             isLoadingCharts = true
-            topLists = runCatching { onFetchTopLists() }.getOrDefault(emptyList())
+            val fetched = runCatching { onFetchTopLists() }.getOrDefault(emptyList())
+            topLists = fetched
+            // 默认加载第一个榜单的歌曲作为首页「推荐」，让首页即有封面图又有内容
+            if (fetched.isNotEmpty() && selectedTopList == null && topListTracks.isEmpty()) {
+                topListTracks = runCatching { onFetchTopListDetail(fetched.first()) }.getOrDefault(emptyList())
+            }
             isLoadingCharts = false
         }
     }
@@ -195,7 +200,7 @@ fun OnlineDiscoverTab(
         val activeTracks = when {
             searchResults != null -> searchResults!!
             selectedTopList != null -> topListTracks
-            else -> emptyList()
+            else -> topListTracks // 首页默认展示「热门推荐」歌曲
         }
 
         if (selectedTopList != null) {
@@ -262,6 +267,13 @@ fun OnlineDiscoverTab(
                             }
                         }
                     }
+                }
+            }
+
+            // 首页默认推荐区：无搜索、无选中榜单时展示「热门推荐」标题
+            if (searchResults == null && selectedTopList == null && activeTracks.isNotEmpty()) {
+                item {
+                    Text("热门推荐", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
                 }
             }
 

@@ -43,8 +43,10 @@
 -keep class de.sciss.jump3r.** { *; }
 -dontwarn javax.sound.sampled.**
 
-# QuickJS Kotlin / CashApp
+# QuickJS Kotlin / CashApp & HostBridge interface (prevent R8 class merging!)
 -keep class app.cash.quickjs.** { *; }
+-keep interface com.lumen.player.plugin.QuickJsPluginEngine$HostBridge { *; }
+-keepclassmembers class * implements com.lumen.player.plugin.QuickJsPluginEngine$HostBridge { *; }
 
 # OkHttp / Okio / Conscrypt optional platform refs
 -dontwarn okhttp3.**
