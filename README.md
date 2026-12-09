@@ -94,8 +94,10 @@
 
 ## ⬇️ 下载与官方签名校验
 
-1. 打开 **[Releases 最新版本](https://github.com/xfkw/FeiWenPlayer-Releases/releases/latest)** 下载 `FeiWen-v*-android-release.apk`。
+1. 打开 **[官方发布页](https://v.exdnd.com/feiwen/)**（国内高速直连，含完整更新日志与 SHA-256 校验），或 **[GitHub Releases 最新版本](https://github.com/xfkw/FeiWenPlayer-Releases/releases/latest)** 下载 `FeiWen-v*-android-release.apk`。
 2. 之后有新版本时，App 启动会静默检测（支持“跳过此版本”，直到下个新版本再提醒），也可在 **设置 → 关于与在线更新** 直接下载安装。
+
+发布页源码位于本仓库 `web/index.html` 与 `web/version.json`；`version.json` 同时作为 App 的自有服务器备用更新源。
 
 官方签名证书 SHA-256 指纹：
 ```
