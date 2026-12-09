@@ -982,51 +982,43 @@ fun VideoPlayerScreen(
                                         )
                                     }
 
-                                    val isRepeatActive = state.repeatMode != RepeatMode.OFF
+                                    // 随机与循环播放合并为单个自适应切换按钮（列表循环 → 单曲循环 → 随机播放 → 顺序播放）
+                                    val isModeActive = state.shuffleEnabled || state.repeatMode != RepeatMode.OFF
                                     Box(
                                         modifier = Modifier
                                             .size(32.dp)
                                             .clip(CircleShape)
                                             .background(
-                                                if (state.shuffleEnabled) tokens.accent.copy(alpha = 0.24f)
+                                                if (isModeActive) tokens.accent.copy(alpha = 0.24f)
                                                 else Color.White.copy(alpha = 0.10f)
                                             )
                                             .bouncyClickable(hapticFeedback = true) {
-                                                onToggleShuffle()
+                                                when {
+                                                    state.shuffleEnabled -> {
+                                                        onToggleShuffle()
+                                                        if (state.repeatMode == RepeatMode.ONE) onCycleRepeat()
+                                                    }
+                                                    state.repeatMode == RepeatMode.ALL -> onCycleRepeat()
+                                                    state.repeatMode == RepeatMode.ONE -> onToggleShuffle()
+                                                    else -> onCycleRepeat()
+                                                }
                                                 interactionNonce++
                                             },
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Rounded.Shuffle,
-                                            contentDescription = if (state.shuffleEnabled) "随机播放，已开启" else "随机播放，已关闭",
-                                            tint = if (state.shuffleEnabled) tokens.accent else Color.White.copy(alpha = 0.65f),
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                    }
-
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isRepeatActive) tokens.accent.copy(alpha = 0.24f)
-                                                else Color.White.copy(alpha = 0.10f)
-                                            )
-                                            .bouncyClickable(hapticFeedback = true) {
-                                                onCycleRepeat()
-                                                interactionNonce++
+                                            imageVector = when {
+                                                state.shuffleEnabled -> Icons.Rounded.Shuffle
+                                                state.repeatMode == RepeatMode.ONE -> Icons.Rounded.RepeatOne
+                                                else -> Icons.Rounded.Repeat
                                             },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = if (state.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
-                                            contentDescription = when (state.repeatMode) {
-                                                RepeatMode.ALL -> "列表循环"
-                                                RepeatMode.ONE -> "单曲循环"
-                                                RepeatMode.OFF -> "顺序播放"
+                                            contentDescription = when {
+                                                state.shuffleEnabled -> "随机播放"
+                                                state.repeatMode == RepeatMode.ALL -> "列表循环"
+                                                state.repeatMode == RepeatMode.ONE -> "单曲循环"
+                                                else -> "顺序播放"
                                             },
-                                            tint = if (isRepeatActive) tokens.accent else Color.White.copy(alpha = 0.65f),
+                                            tint = if (isModeActive) tokens.accent else Color.White.copy(alpha = 0.60f),
                                             modifier = Modifier.size(16.dp)
                                         )
                                     }
@@ -1056,29 +1048,23 @@ fun VideoPlayerScreen(
                                         )
                                     }
 
-                                    Row(
+                                    // 全屏按钮：仅图标、自适应圆形按钮，避免窄屏挤压变形
+                                    Box(
                                         modifier = Modifier
+                                            .size(32.dp)
                                             .clip(CircleShape)
                                             .background(Color.White.copy(alpha = 0.14f))
                                             .semantics {
                                                 contentDescription = if (isLandscape) strings.fullscreenExit else strings.fullscreenEnter
                                             }
-                                            .bouncyClickable { toggleFullscreenOrientation() }
-                                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            .bouncyClickable { toggleFullscreenOrientation() },
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Icon(
                                             imageVector = if (isLandscape) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
                                             contentDescription = null,
                                             tint = Color.White,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Text(
-                                            text = if (isLandscape) strings.fullscreenExit else strings.fullscreenEnter,
-                                            color = Color.White,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold
+                                            modifier = Modifier.size(18.dp)
                                         )
                                     }
                                 }

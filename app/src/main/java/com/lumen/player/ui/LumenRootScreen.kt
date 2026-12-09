@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -95,6 +96,7 @@ import com.lumen.player.ui.settings.AboutScreen
 import com.lumen.player.ui.settings.SettingsScreen
 import com.lumen.player.ui.theme.LocalLumenTokens
 import com.lumen.player.ui.theme.LumenTheme
+import com.lumen.player.ui.tools.AudioToolsScreen
 import com.lumen.player.ui.video.VideoLibraryScreen
 import com.lumen.player.ui.video.VideoPlayerScreen
 import kotlinx.coroutines.delay
@@ -105,7 +107,8 @@ import java.io.File
 enum class RootTab {
     MUSIC,
     VIDEO,
-    PLAYLIST
+    PLAYLIST,
+    TOOLS
 }
 
 @Composable
@@ -467,6 +470,17 @@ fun LumenRootScreen(
                                             scope.launch { container.mediaRepository.removeFromPlaylist(pid, mid) }
                                         }
                                     )
+
+                                    RootTab.TOOLS -> AudioToolsScreen(
+                                        videoItems = videoItems,
+                                        audioItems = audioItems,
+                                        topPadding = contentTopPad,
+                                        bottomPadding = listBottomPadding,
+                                        onRefreshLibrary = { triggerManualScan() },
+                                        onShowMessage = { msg ->
+                                            scope.launch { snackbarHostState.showSnackbar(msg) }
+                                        }
+                                    )
                                 }
                             }
                         }
@@ -514,7 +528,8 @@ fun LumenRootScreen(
                                 val tabs = listOf(
                                     Triple(RootTab.MUSIC, strings.tabMusic, Icons.Rounded.MusicNote),
                                     Triple(RootTab.VIDEO, strings.tabVideo, Icons.Rounded.Movie),
-                                    Triple(RootTab.PLAYLIST, strings.tabPlaylist, Icons.AutoMirrored.Rounded.QueueMusic)
+                                    Triple(RootTab.PLAYLIST, strings.tabPlaylist, Icons.AutoMirrored.Rounded.QueueMusic),
+                                    Triple(RootTab.TOOLS, "工具", Icons.Rounded.ContentCut)
                                 )
                                 tabs.forEach { (tab, label, icon) ->
                                     val selected = tab == activeTab
@@ -525,7 +540,7 @@ fun LumenRootScreen(
                                                 activeTab = tab
                                                 scope.launch { container.preferencesStore.setLastRootTab(tab.name) }
                                             }
-                                            .padding(horizontal = 24.dp, vertical = 5.dp),
+                                            .padding(horizontal = 16.dp, vertical = 5.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Icon(

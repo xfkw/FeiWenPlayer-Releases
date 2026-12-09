@@ -19,6 +19,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -329,15 +330,16 @@ fun NowPlayingSheet(
 
                             if (!isLyricsMode) {
                                 Row(
+                                    modifier = Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()),
                                     verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Box(
                                         modifier = Modifier
                                             .clip(CircleShape)
                                             .background(Color.White.copy(alpha = 0.12f))
                                             .border(0.6.dp, Color.White.copy(alpha = 0.22f), CircleShape)
-                                            .padding(horizontal = 12.dp, vertical = 4.dp)
+                                            .padding(horizontal = 10.dp, vertical = 4.dp)
                                     ) {
                                         Text(
                                             text = state.onlineTrackInfo?.releaseYear?.let {
@@ -345,7 +347,9 @@ fun NowPlayingSheet(
                                             } ?: item.audioSpecLabel,
                                             color = Color.White.copy(alpha = 0.90f),
                                             fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
 
@@ -359,12 +363,19 @@ fun NowPlayingSheet(
                                             )
                                             .border(0.6.dp, Color.White.copy(alpha = 0.22f), CircleShape)
                                             .bouncyClickable(onClick = onToggleVinylMode)
-                                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                                            .padding(horizontal = 9.dp, vertical = 4.dp)
                                     ) {
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Icon(Icons.Rounded.Album, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text(if (useVinylMode) strings.vinylMode else strings.coverMode, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                            Text(
+                                                text = if (useVinylMode) strings.vinylMode else strings.coverMode,
+                                                color = Color.White,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
                                         }
                                     }
 
@@ -391,7 +402,14 @@ fun NowPlayingSheet(
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Icon(Icons.Rounded.GraphicEq, contentDescription = "切换律动特效", tint = tokens.accent, modifier = Modifier.size(13.dp))
                                                 Spacer(Modifier.width(3.dp))
-                                                Text(rhythmShortLabel, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                                Text(
+                                                    text = rhythmShortLabel,
+                                                    color = Color.White,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
                                             }
                                         }
                                     }
@@ -402,12 +420,19 @@ fun NowPlayingSheet(
                                                 .clip(CircleShape)
                                                 .background(tokens.accent.copy(alpha = 0.26f))
                                                 .bouncyClickable(onClick = onSwitchToVideo)
-                                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                .padding(horizontal = 9.dp, vertical = 4.dp)
                                         ) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Icon(Icons.Rounded.Movie, contentDescription = null, tint = Color.White, modifier = Modifier.size(13.dp))
                                                 Spacer(Modifier.width(4.dp))
-                                                Text(strings.switchToVideo, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                                                Text(
+                                                    text = strings.switchToVideo,
+                                                    color = Color.White,
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.Medium,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
                                             }
                                         }
                                     }

@@ -42,8 +42,8 @@ android {
         applicationId = "com.lumen.player"
         minSdk = 29
         targetSdk = 34
-        versionCode = 17
-        versionName = "1.1.6"
+        versionCode = 18
+        versionName = "1.2.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -159,6 +159,9 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("io.coil-kt:coil-video:2.7.0")
+
+    // Pure-Java LAME MP3 Encoder for Video-to-MP3 & Ringtone Clipping
+    implementation("io.github.raphimc:jump3r:1.0.6")
 }
 
 // Automatically sync compiled APKs and clean unencrypted source to the local archive folder when present (skipped in CI/other machines).
