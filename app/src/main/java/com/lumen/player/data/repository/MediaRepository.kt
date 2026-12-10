@@ -151,9 +151,16 @@ class MediaRepository(
             )
 
             // 家庭 NAS 同步失败不影响本地媒体库；内部有缓存、节流与超时
-            val nasItems = withTimeoutOrNull(30_000L) {
-                runCatching { nasMediaSource.fetch(refreshNas) }.getOrDefault(emptyList())
-            }.orEmpty()
+            // 手动刷新同步等待完整递归；普通刷新只读磁盘缓存并把网络扫描放到后台，
+            // 避免大媒体库拖慢冷启动与本地曲库。
+            val nasItems = if (refreshNas) {
+                withTimeoutOrNull(130_000L) {
+                    runCatching { nasMediaSource.fetch(true) }.getOrDefault(emptyList())
+                }.orEmpty()
+            } else {
+                nasMediaSource.scheduleBackgroundRefresh()
+                runCatching { nasMediaSource.cached() }.getOrDefault(emptyList())
+            }
             val mergedAudio = audio + nasItems.filterNot { it.isVideo }
             val mergedVideo = video + nasItems.filter { it.isVideo }
 

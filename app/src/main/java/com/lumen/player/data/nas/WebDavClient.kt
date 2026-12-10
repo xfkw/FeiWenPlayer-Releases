@@ -1,8 +1,12 @@
 package com.lumen.player.data.nas
 
 import android.net.Uri
+import android.util.Log
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaType
@@ -19,6 +23,8 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 
+private const val TAG = "FeiWenNas"
+
 /** PROPFIND 返回的目录条目。url 为可直接播放的完整地址。 */
 data class WebDavEntry(
     val url: String,
@@ -30,10 +36,53 @@ data class WebDavEntry(
     val contentType: String?
 )
 
+/** 一次递归扫描的可观测统计，用于界面提示是否读全了子目录。 */
+data class NasScanStats(
+    val scannedDirs: Int = 0,
+    val requests: Int = 0,
+    val failedDirs: Int = 0,
+    val truncated: String? = null,
+    val elapsedMs: Long = 0L
+)
+
 data class NasFetchResult(
     val entries: List<WebDavEntry> = emptyList(),
+    val errorMessage: String? = null,
+    val stats: NasScanStats = NasScanStats()
+)
+
+/** 目录浏览用的单层文件夹。path 为相对 origin 的 URL 安全路径，以 / 结尾。 */
+data class WebDavFolder(
+    val name: String,
+    val path: String,
+    val pathLabel: String
+)
+
+data class NasDirectoryResult(
+    val currentPath: String = "/",
+    val parentPath: String? = null,
+    val folders: List<WebDavFolder> = emptyList(),
+    val mediaFileCount: Int = 0,
     val errorMessage: String? = null
 )
+
+/**
+ * 把用户填写的路径归一化成 URL 安全、且以 / 结尾的 WebDAV 目录路径。
+ * 中文路径逐段编码，避免服务器返回 %E4%B8%AD 与本地中文混用导致重复扫描。
+ */
+internal fun normalizeWebDavPath(raw: String): String {
+    var path = raw.trim()
+    if (path.isBlank()) return "/"
+    if (!path.startsWith("/")) path = "/$path"
+    if (!path.endsWith("/")) path = "$path/"
+    while (path.contains("//")) path = path.replace("//", "/")
+    if (path.any { it.code > 127 }) {
+        path = path.split('/').joinToString("/") { segment ->
+            if (segment.any { it.code > 127 }) Uri.encode(segment) else segment
+        }
+    }
+    return path
+}
 
 /**
  * 标准 WebDAV 客户端：只依赖 PROPFIND / Basic Auth，
@@ -57,7 +106,7 @@ class WebDavClient {
     suspend fun test(config: NasConfig): String? = withContext(Dispatchers.IO) {
         if (!config.isConfigured) return@withContext "请先填写地址、账号和密码"
         runCatching {
-            val (code, _) = propfind(config, rootUrl(config), "0")
+            val (code, _) = propfind(config, directoryUrl(config, config.urlPath), "0")
             when (code) {
                 200, 207 -> null
                 401, 403 -> "账号或密码不正确，或该账号没有共享目录权限"
@@ -69,52 +118,174 @@ class WebDavClient {
     }
 
     /**
+     * 浏览单层目录：返回该目录下的子文件夹与直属媒体文件数。
+     * 供设置页逐级进入并选择共享目录使用，不递归、不下载文件内容。
+     */
+    suspend fun listDirectories(
+        config: NasConfig,
+        path: String = config.urlPath
+    ): NasDirectoryResult = withContext(Dispatchers.IO) {
+        if (!config.isConfigured) {
+            return@withContext NasDirectoryResult(errorMessage = "请先填写地址、账号和密码")
+        }
+        val current = normalizeWebDavPath(path)
+        val url = directoryUrl(config, current)
+        val (code, entries) = runCatching { propfindAndParse(config, url) }
+            .getOrElse { return@withContext NasDirectoryResult(currentPath = current, errorMessage = friendlyError(it)) }
+        if (code !in setOf(200, 207)) {
+            return@withContext NasDirectoryResult(currentPath = current, errorMessage = httpError(code))
+        }
+        val self = url.trimEnd('/')
+        val folders = entries.asSequence()
+            .filter { it.isDirectory && it.url.trimEnd('/') != self }
+            .map { entry ->
+                val encoded = entry.url.removePrefix(config.origin).let {
+                    if (it.endsWith("/")) it else "$it/"
+                }
+                val leaf = encoded.trimEnd('/').substringAfterLast('/')
+                WebDavFolder(
+                    name = Uri.decode(leaf).ifBlank { config.label },
+                    path = encoded,
+                    pathLabel = Uri.decode(encoded)
+                )
+            }
+            .distinctBy { it.path }
+            .sortedBy { it.name }
+            .toList()
+        val mediaCount = entries.count { entry ->
+            !entry.isDirectory && entry.url.trimEnd('/') != self &&
+                entry.name.substringAfterLast('.', "").lowercase() in MEDIA_EXTENSIONS
+        }
+        val parent = if (current == "/") null else {
+            val trimmed = current.trimEnd('/')
+            val up = trimmed.substringBeforeLast('/')
+            normalizeWebDavPath(if (up.isEmpty()) "/" else up)
+        }
+        NasDirectoryResult(
+            currentPath = current,
+            parentPath = parent,
+            folders = folders,
+            mediaFileCount = mediaCount
+        )
+    }
+
+    /**
      * 递归列出共享目录下的音视频文件。
-     * 限制请求数 / 深度 / 文件数，避免超大媒体库阻塞扫描。
+     * 深度由配置控制；同时限制请求数 / 文件数 / 总耗时，避免超大媒体库阻塞扫描。
      */
     suspend fun listMedia(config: NasConfig): NasFetchResult = withContext(Dispatchers.IO) {
         if (!config.isConfigured || !config.enabled) return@withContext NasFetchResult()
-        val root = rootUrl(config)
-        val rootDecodedPath = Uri.parse(root).path.orEmpty().trimEnd('/')
-        val collected = ArrayList<WebDavEntry>(256)
+        val root = directoryUrl(config, config.urlPath)
+        // 用户多选了目录时，只把这些目录作为扫描起点，各自连同下级一起遍历
+        val seeds = if (config.selectedPaths.isEmpty()) {
+            listOf(root)
+        } else {
+            config.selectedPaths
+                .map { config.origin + normalizeWebDavPath(it) }
+                .distinct()
+        }
+        val maxDepth = if (config.includeSubdirs) {
+            config.maxDepth.coerceIn(1, HARD_MAX_DEPTH)
+        } else 1
+        val startedAt = System.currentTimeMillis()
+        val collected = ArrayList<WebDavEntry>(512)
         val visitedDirs = HashSet<String>()
-        val pending = ArrayDeque<Pair<String, Int>>()
-        pending.add(root to 0)
+        seeds.forEach { visitedDirs.add(it.trimEnd('/')) }
+        var currentLayer = seeds
+        var depth = 0
         var requests = 0
+        var scannedDirs = 0
+        var failedDirs = 0
+        var truncated: String? = null
         var lastError: String? = null
 
-        while (pending.isNotEmpty() && requests < MAX_REQUESTS && collected.size < MAX_FILES) {
-            val (dirUrl, depth) = pending.removeFirst()
-            if (!visitedDirs.add(dirUrl.trimEnd('/'))) continue
-            requests++
-            val response = runCatching { propfind(config, dirUrl, "1") }
-                .getOrElse {
-                    lastError = friendlyError(it)
-                    null
+        // 按层广度优先，层内并发请求：NAS 目录多时比逐个 PROPFIND 快一个数量级
+        while (currentLayer.isNotEmpty() && truncated == null) {
+            val nextLayer = ArrayList<String>()
+            for (chunk in currentLayer.chunked(CONCURRENCY)) {
+                if (requests + chunk.size > MAX_REQUESTS) {
+                    truncated = "已扫描 $scannedDirs 个目录，达到单次请求上限（$MAX_REQUESTS）；" +
+                        "请用「浏览 NAS 子目录」把共享目录设得更具体"
+                    break
                 }
-            if (response == null) continue
-            val (code, body) = response
-            if (code !in setOf(200, 207)) {
-                lastError = if (lastError == null) httpError(code) else lastError
-                continue
-            }
-            val entries = runCatching { parseMultiStatus(body, root, rootDecodedPath, config.label) }
-                .getOrDefault(emptyList())
-
-            for (entry in entries) {
-                // PROPFIND Depth:1 会包含目录自身，跳过
-                if (entry.url.trimEnd('/') == dirUrl.trimEnd('/')) continue
-                if (entry.isDirectory) {
-                    if (depth < MAX_DEPTH) pending.add(entry.url to depth + 1)
-                    continue
+                if (System.currentTimeMillis() - startedAt > SCAN_BUDGET_MS) {
+                    truncated = "扫描超过 ${SCAN_BUDGET_MS / 1000} 秒，已保留当前结果；" +
+                        "建议指定更具体的共享目录或减小扫描深度"
+                    break
                 }
-                val ext = entry.name.substringAfterLast('.', "").lowercase()
-                if (ext !in MEDIA_EXTENSIONS) continue
-                collected += entry
-                if (collected.size >= MAX_FILES) break
+                val results = coroutineScope {
+                    chunk.map { url -> async { fetchDirectory(config, url) } }.awaitAll()
+                }
+                requests += chunk.size
+                for (result in results) {
+                    if (result.error != null) {
+                        failedDirs++
+                        if (lastError == null) lastError = result.error
+                        continue
+                    }
+                    scannedDirs++
+                    for (entry in result.entries) {
+                        // PROPFIND Depth:1 会包含目录自身，跳过
+                        if (entry.url.trimEnd('/') == result.url.trimEnd('/')) continue
+                        if (entry.isDirectory) {
+                            if (depth < maxDepth && visitedDirs.add(entry.url.trimEnd('/'))) {
+                                nextLayer += entry.url
+                            }
+                            continue
+                        }
+                        val ext = entry.name.substringAfterLast('.', "").lowercase()
+                        if (ext !in MEDIA_EXTENSIONS) continue
+                        collected += entry
+                        if (collected.size >= MAX_FILES) {
+                            truncated = "已找到 $MAX_FILES 个媒体文件，达到单次数量上限"
+                            break
+                        }
+                    }
+                    if (truncated != null) break
+                }
+                if (truncated != null) break
             }
+            currentLayer = nextLayer
+            depth++
         }
-        NasFetchResult(entries = collected, errorMessage = if (collected.isEmpty()) lastError else null)
+        val stats = NasScanStats(
+            scannedDirs = scannedDirs,
+            requests = requests,
+            failedDirs = failedDirs,
+            truncated = truncated,
+            elapsedMs = System.currentTimeMillis() - startedAt
+        )
+        Log.d(TAG, "scan done: dirs=$scannedDirs requests=$requests files=${collected.size} " +
+            "failed=$failedDirs truncated=${truncated != null} ${stats.elapsedMs}ms depth=$maxDepth")
+        NasFetchResult(
+            entries = collected,
+            errorMessage = if (collected.isEmpty()) lastError else null,
+            stats = stats
+        )
+    }
+
+    private data class DirFetch(
+        val url: String,
+        val entries: List<WebDavEntry>,
+        val error: String?
+    )
+
+    private fun fetchDirectory(config: NasConfig, dirUrl: String): DirFetch = try {
+        val (code, entries) = propfindAndParse(config, dirUrl)
+        if (code in setOf(200, 207)) DirFetch(dirUrl, entries, null)
+        else DirFetch(dirUrl, emptyList(), httpError(code))
+    } catch (t: Throwable) {
+        DirFetch(dirUrl, emptyList(), friendlyError(t))
+    }
+
+    private fun propfindAndParse(config: NasConfig, dirUrl: String): Pair<Int, List<WebDavEntry>> {
+        val (code, body) = propfind(config, dirUrl, "1")
+        if (code !in setOf(200, 207)) return code to emptyList()
+        val rootDecodedPath = Uri.parse(directoryUrl(config, config.urlPath)).path.orEmpty().trimEnd('/')
+        val entries = runCatching {
+            parseMultiStatus(body, dirUrl, rootDecodedPath, config.label)
+        }.getOrDefault(emptyList())
+        return code to entries
     }
 
     private fun propfind(config: NasConfig, url: String, depth: String): Pair<Int, String> {
@@ -133,17 +304,12 @@ class WebDavClient {
         }
     }
 
-    private fun rootUrl(config: NasConfig): String {
-        val builder = StringBuilder(config.origin)
-        val path = config.normalizedPath
-        if (path != "/") builder.append(path)
-        if (!builder.endsWith("/")) builder.append('/')
-        return builder.toString()
-    }
+    private fun directoryUrl(config: NasConfig, normalizedPath: String): String =
+        config.origin + normalizedPath
 
     private fun parseMultiStatus(
         xml: String,
-        rootUrl: String,
+        requestUrl: String,
         rootDecodedPath: String,
         label: String
     ): List<WebDavEntry> {
@@ -178,17 +344,20 @@ class WebDavClient {
             } else if (event == XmlPullParser.END_TAG && localName(parser.name) == "response") {
                 val rawHref = href
                 if (!rawHref.isNullOrBlank()) {
-                    val url = buildEntryUrl(rootUrl, rawHref)
+                    val url = buildEntryUrl(requestUrl, rawHref)
                     val decodedPath = Uri.parse(url).path.orEmpty()
                     val parentPath = decodedPath.substringBeforeLast('/')
                     val relative = parentPath.removePrefix(rootDecodedPath).trim('/')
                     val name = decodedPath.substringAfterLast('/')
                     val displayName = if (name.isBlank()) label else name
+                    val typeLooksLikeDir = contentType?.lowercase()?.let {
+                        it.contains("directory") || it == "httpd/unix-directory"
+                    } == true
                     result += WebDavEntry(
                         url = url,
                         name = displayName,
                         relativeDir = relative.ifBlank { label },
-                        isDirectory = isCollection || rawHref.trimEnd().endsWith('/'),
+                        isDirectory = isCollection || rawHref.trimEnd().endsWith('/') || typeLooksLikeDir,
                         sizeBytes = contentLength,
                         lastModifiedMs = parseHttpDate(lastModified),
                         contentType = contentType
@@ -200,20 +369,36 @@ class WebDavClient {
         return result
     }
 
-    /** 统一把服务器返回的 href 收敛到用户配置的 origin，保证认证头能匹配主机与端口。 */
-    private fun buildEntryUrl(rootUrl: String, href: String): String {
-        val path = if (href.startsWith("http://", true) || href.startsWith("https://", true)) {
-            Uri.parse(href).encodedPath.orEmpty()
-        } else {
-            if (href.startsWith("/")) href else "/$href"
+    /**
+     * 统一把服务器返回的 href 收敛到用户配置的 origin，保证认证头能匹配主机与端口。
+     * 相对 href（不含前导 /）必须相对「当前请求目录」解析，否则子目录会被拼到根目录。
+     */
+    private fun buildEntryUrl(requestUrl: String, href: String): String {
+        val encodedRequestPath = Uri.parse(requestUrl).encodedPath.orEmpty()
+        val requestDir = if (encodedRequestPath.endsWith("/")) encodedRequestPath
+        else encodedRequestPath.substringBeforeLast('/') + "/"
+        val path = when {
+            href.startsWith("http://", true) || href.startsWith("https://", true) ->
+                Uri.parse(href).encodedPath.orEmpty()
+            href.startsWith("/") -> href
+            else -> requestDir + href
         }
-        val normalized = if (isDirectoryHref(href) && !path.endsWith("/")) "$path/" else path
-        return configuredOrigin(rootUrl) + normalized
+        val encoded = encodeNonAscii(path)
+        val normalized = if (isDirectoryHref(href) && !encoded.endsWith("/")) "$encoded/" else encoded
+        return configuredOrigin(requestUrl) + normalized
     }
 
-    private fun configuredOrigin(rootUrl: String): String {
-        val scheme = rootUrl.substringBefore("://")
-        val authority = rootUrl.substringAfter("://").substringBefore('/')
+    /** 只编码含非 ASCII 的路径段，避免把已经编码好的 %XX 二次编码。 */
+    private fun encodeNonAscii(path: String): String {
+        if (path.all { it.code < 128 }) return path
+        return path.split('/').joinToString("/") { segment ->
+            if (segment.any { it.code > 127 }) Uri.encode(segment) else segment
+        }
+    }
+
+    private fun configuredOrigin(url: String): String {
+        val scheme = url.substringBefore("://")
+        val authority = url.substringAfter("://").substringBefore('/')
         return "$scheme://$authority"
     }
 
@@ -250,9 +435,11 @@ class WebDavClient {
     }
 
     companion object {
-        private const val MAX_REQUESTS = 60
-        private const val MAX_DEPTH = 3
-        private const val MAX_FILES = 1200
+        private const val MAX_REQUESTS = 3000
+        private const val HARD_MAX_DEPTH = 16
+        private const val MAX_FILES = 15000
+        private const val SCAN_BUDGET_MS = 90_000L
+        private const val CONCURRENCY = 8
 
         val MEDIA_EXTENSIONS = setOf(
             "mp3", "flac", "wav", "m4a", "aac", "ogg", "opus", "alac", "ape",

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
+import org.json.JSONArray
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -37,7 +38,16 @@ data class NasConfig(
     val basePath: String = "/",
     val username: String = "",
     val password: String = "",
-    val label: String = "家庭 NAS"
+    val label: String = "家庭 NAS",
+    /** 是否递归读取共享目录下的子目录。关闭时只读取直属文件。 */
+    val includeSubdirs: Boolean = true,
+    /** 递归层数上限，1 表示只看共享目录本身。 */
+    val maxDepth: Int = 8,
+    /**
+     * 用户多选的扫描目录（相对 origin 的 URL 安全路径，以 / 结尾）。
+     * 非空时每次同步只扫描这些目录及其下级，不再遍历整个共享根目录。
+     */
+    val selectedPaths: List<String> = emptyList()
 ) {
     val isConfigured: Boolean
         get() = host.isNotBlank() && username.isNotBlank() && password.isNotBlank()
@@ -57,6 +67,9 @@ data class NasConfig(
                 else -> "/$it"
             }
         }.trimEnd('/').ifEmpty { "/" }
+
+    /** 实际用于 PROPFIND 的 URL 安全路径（中文逐段编码、结尾带 /）。 */
+    val urlPath: String get() = normalizeWebDavPath(normalizedPath)
 }
 
 /**
@@ -101,6 +114,10 @@ private val Context.nasDataStore by preferencesDataStore(name = "lumen_nas")
 
 class NasConfigStore(private val context: Context) {
 
+    /** 上次成功同步的远端条目磁盘缓存，保证冷启动立即有列表可用。 */
+    val mediaCacheFile: java.io.File
+        get() = java.io.File(context.filesDir, "nas_media_cache.json")
+
     private object Keys {
         val ENABLED = booleanPreferencesKey("nas_enabled")
         val HOST = stringPreferencesKey("nas_host")
@@ -110,6 +127,26 @@ class NasConfigStore(private val context: Context) {
         val USERNAME = stringPreferencesKey("nas_username")
         val PASSWORD_CIPHER = stringPreferencesKey("nas_password_cipher")
         val LABEL = stringPreferencesKey("nas_label")
+        val INCLUDE_SUBDIRS = booleanPreferencesKey("nas_include_subdirs")
+        val MAX_DEPTH = intPreferencesKey("nas_max_depth")
+        val SELECTED_PATHS = stringPreferencesKey("nas_selected_paths")
+    }
+
+    private fun decodePaths(raw: String): List<String> {
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val array = JSONArray(raw)
+            (0 until array.length()).map { array.optString(it) }
+                .filter { it.isNotBlank() }
+                .map { normalizeWebDavPath(it) }
+                .distinct()
+        }.getOrDefault(emptyList())
+    }
+
+    private fun encodePaths(paths: List<String>): String {
+        val array = JSONArray()
+        paths.forEach { array.put(it) }
+        return array.toString()
     }
 
     val config: Flow<NasConfig> = context.nasDataStore.data.map { prefs ->
@@ -123,7 +160,10 @@ class NasConfigStore(private val context: Context) {
             basePath = prefs[Keys.BASE_PATH].orEmpty().ifBlank { "/" },
             username = prefs[Keys.USERNAME].orEmpty(),
             password = password,
-            label = prefs[Keys.LABEL].orEmpty().ifBlank { "家庭 NAS" }
+            label = prefs[Keys.LABEL].orEmpty().ifBlank { "家庭 NAS" },
+            includeSubdirs = prefs[Keys.INCLUDE_SUBDIRS] ?: true,
+            maxDepth = prefs[Keys.MAX_DEPTH] ?: 8,
+            selectedPaths = decodePaths(prefs[Keys.SELECTED_PATHS].orEmpty())
         ).also { NasCredentialProvider.update(it) }
     }.flowOn(Dispatchers.IO)
 
@@ -148,6 +188,11 @@ class NasConfigStore(private val context: Context) {
             prefs[Keys.USERNAME] = normalized.username
             prefs[Keys.PASSWORD_CIPHER] = cipher
             prefs[Keys.LABEL] = normalized.label
+            prefs[Keys.INCLUDE_SUBDIRS] = normalized.includeSubdirs
+            prefs[Keys.MAX_DEPTH] = normalized.maxDepth.coerceIn(1, 16)
+            prefs[Keys.SELECTED_PATHS] = encodePaths(
+                normalized.selectedPaths.map { normalizeWebDavPath(it) }.distinct()
+            )
         }
         NasCredentialProvider.update(normalized)
     }

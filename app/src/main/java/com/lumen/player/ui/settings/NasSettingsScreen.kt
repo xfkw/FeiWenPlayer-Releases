@@ -1,8 +1,10 @@
 package com.lumen.player.ui.settings
 
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,8 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +37,7 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,7 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.data.nas.NasConfig
 import com.lumen.player.data.nas.NasConfigStore
+import com.lumen.player.data.nas.NasDirectoryResult
 import com.lumen.player.data.nas.NasMediaSource
+import com.lumen.player.data.nas.normalizeWebDavPath
 import com.lumen.player.ui.island.AdaptiveTopHeader
 import com.lumen.player.ui.island.CutoutIslandSpec
 import com.lumen.player.ui.theme.LocalLumenTokens
@@ -90,6 +97,14 @@ fun NasSettingsScreen(
     var busy by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
     var noteIsError by remember { mutableStateOf(false) }
+    var subdirsEnabled by remember { mutableStateOf(true) }
+    var scanDepth by remember { mutableStateOf(8) }
+    var pickedPaths by remember { mutableStateOf<List<String>>(emptyList()) }
+    var browseOpen by remember { mutableStateOf(false) }
+    var browsePath by remember { mutableStateOf("/") }
+    var browseResult by remember { mutableStateOf<NasDirectoryResult?>(null) }
+    var browseBusy by remember { mutableStateOf(false) }
+    var browseNote by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         val saved = configStore.snapshot()
@@ -101,6 +116,10 @@ fun NasSettingsScreen(
         basePath = saved.basePath
         username = saved.username
         password = saved.password
+        subdirsEnabled = saved.includeSubdirs
+        scanDepth = saved.maxDepth
+        pickedPaths = saved.selectedPaths
+        browsePath = normalizeWebDavPath(saved.basePath)
     }
 
     fun currentConfig(forceEnabled: Boolean = false) = NasConfig(
@@ -111,8 +130,27 @@ fun NasSettingsScreen(
         basePath = basePath,
         username = username.trim(),
         password = password,
-        label = label
+        label = label,
+        includeSubdirs = subdirsEnabled,
+        maxDepth = scanDepth,
+        selectedPaths = pickedPaths
     )
+
+    fun loadBrowse(path: String) {
+        scope.launch {
+            browseBusy = true
+            browseResult = null
+            browseNote = null
+            val result = runCatching {
+                nasMediaSource.browseDirectory(currentConfig(forceEnabled = true), path)
+            }.getOrElse {
+                NasDirectoryResult(currentPath = path, errorMessage = it.message ?: "读取目录失败")
+            }
+            browseResult = result
+            browsePath = result.currentPath
+            browseBusy = false
+        }
+    }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
         focusedTextColor = Color.White,
@@ -281,6 +319,254 @@ fun NasSettingsScreen(
                 }
             }
 
+            // 子目录读取 + 目录浏览
+            item {
+                NasCard(title = "子目录读取") {
+                    Text(
+                        text = if (pickedPaths.isEmpty()) {
+                            "扫描范围：整个共享目录（可在下方多选指定目录）"
+                        } else {
+                            "扫描范围：已选 ${pickedPaths.size} 个目录，仅扫描它们及其下级"
+                        },
+                        color = if (pickedPaths.isEmpty()) Color.White.copy(alpha = 0.6f) else tokens.accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (pickedPaths.isNotEmpty()) {
+                        Spacer(Modifier.height(12.dp))
+                        NasSelectedPaths(pickedPaths) { path ->
+                            pickedPaths = pickedPaths - path
+                            browseNote = null
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                "递归读取子目录",
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                "开启后会自动进入共享目录下的所有子文件夹",
+                                color = Color.White.copy(alpha = 0.55f),
+                                fontSize = 11.5.sp
+                            )
+                        }
+                        Switch(
+                            checked = subdirsEnabled,
+                            onCheckedChange = { subdirsEnabled = it },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = tokens.onAccent,
+                                checkedTrackColor = tokens.accent,
+                                uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
+                                uncheckedTrackColor = Color.White.copy(alpha = 0.14f)
+                            )
+                        )
+                    }
+
+                    if (subdirsEnabled) {
+                        Spacer(Modifier.height(14.dp))
+                        Text("扫描深度", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(2, 4, 8, 16).forEach { depth ->
+                                Button(
+                                    onClick = { scanDepth = depth },
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = if (scanDepth == depth) tokens.accent else tokens.surfaceElevated,
+                                        contentColor = if (scanDepth == depth) tokens.onAccent else Color.White
+                                    )
+                                ) {
+                                    Text(if (depth == 16) "全部" else "$depth 层", fontSize = 12.sp)
+                                }
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "当前最多向下读取 $scanDepth 层；目录很多时建议指定更具体的共享目录",
+                            color = Color.White.copy(alpha = 0.5f),
+                            fontSize = 11.sp
+                        )
+                    }
+
+                    syncStatus.stats?.let { stats ->
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            "上次扫描：${stats.scannedDirs} 个目录 · ${stats.requests} 次请求 · " +
+                                String.format(Locale.getDefault(), "%.1f", stats.elapsedMs / 1000.0) + " 秒",
+                            color = Color.White.copy(alpha = 0.62f),
+                            fontSize = 11.5.sp
+                        )
+                        stats.truncated?.let {
+                            Spacer(Modifier.height(6.dp))
+                            Text(it, color = Color(0xFFFFC46B), fontSize = 11.5.sp)
+                        }
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    Button(
+                        onClick = {
+                            browseOpen = !browseOpen
+                            if (browseOpen) loadBrowse(normalizeWebDavPath(basePath))
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = tokens.surfaceElevated,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Text(if (browseOpen) "收起目录浏览" else "浏览 NAS 子目录", fontSize = 13.sp)
+                    }
+
+                    if (browseOpen) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            "当前目录：" + Uri.decode(browsePath),
+                            color = tokens.accent,
+                            fontSize = 12.sp
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = { browseResult?.parentPath?.let { loadBrowse(it) } },
+                                enabled = browseResult?.parentPath != null && !browseBusy,
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = tokens.surfaceElevated,
+                                    contentColor = Color.White
+                                )
+                            ) { Text("返回上级", fontSize = 12.sp) }
+                            Button(
+                                onClick = {
+                                    basePath = Uri.decode(browsePath)
+                                    pickedPaths = emptyList()
+                                    browseNote = "已设为共享目录（多选已清空），请点击「保存并同步」生效"
+                                },
+                                modifier = Modifier.weight(1f),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = tokens.accent,
+                                    contentColor = tokens.onAccent
+                                )
+                            ) { Text("设为共享目录", fontSize = 12.sp) }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = if (pickedPaths.isEmpty()) {
+                                "勾选目录可固定扫描范围；未勾选时保存后会扫描整个共享目录"
+                            } else {
+                                "已勾选 ${pickedPaths.size} 个目录，点击「保存并同步」后仅扫描这些目录及其下级"
+                            },
+                            color = if (pickedPaths.isEmpty()) Color.White.copy(alpha = 0.55f) else Color(0xFF7BE0A8),
+                            fontSize = 11.5.sp,
+                            lineHeight = 17.sp
+                        )
+                        if (pickedPaths.isNotEmpty()) {
+                            Spacer(Modifier.height(10.dp))
+                            NasSelectedPaths(pickedPaths) { path ->
+                                pickedPaths = pickedPaths - path
+                                browseNote = null
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Button(
+                                onClick = {
+                                    pickedPaths = emptyList()
+                                    browseNote = "已清空所选目录，保存后将恢复扫描整个共享目录"
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = tokens.surfaceElevated,
+                                    contentColor = Color.White
+                                )
+                            ) { Text("清空所选目录（${pickedPaths.size}）", fontSize = 12.sp) }
+                        }
+                        browseNote?.let {
+                            Spacer(Modifier.height(8.dp))
+                            Text(it, color = Color(0xFF7BE0A8), fontSize = 11.5.sp)
+                        }
+                        if (browseBusy) {
+                            Spacer(Modifier.height(12.dp))
+                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    color = tokens.accent,
+                                    strokeWidth = 2.dp
+                                )
+                            }
+                        }
+                        browseResult?.errorMessage?.let {
+                            Spacer(Modifier.height(10.dp))
+                            Text(it, color = Color(0xFFFF7B84), fontSize = 11.8.sp)
+                        }
+                        val listing = browseResult
+                        if (listing != null && listing.errorMessage == null) {
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                "本层直属媒体 ${listing.mediaFileCount} 个 · 子目录 ${listing.folders.size} 个",
+                                color = Color.White.copy(alpha = 0.6f),
+                                fontSize = 11.5.sp
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            if (listing.folders.isEmpty()) {
+                                Text(
+                                    "该目录下没有更多子目录",
+                                    color = Color.White.copy(alpha = 0.45f),
+                                    fontSize = 11.5.sp
+                                )
+                            }
+                            listing.folders.forEach { folder ->
+                                val checked = pickedPaths.contains(folder.path)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            if (checked) tokens.accent.copy(alpha = 0.14f)
+                                            else tokens.surfaceElevated
+                                        )
+                                        .clickable(enabled = !browseBusy) { loadBrowse(folder.path) }
+                                        .padding(start = 4.dp, end = 12.dp, top = 2.dp, bottom = 2.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = checked,
+                                        onCheckedChange = { isChecked ->
+                                            pickedPaths = if (isChecked) {
+                                                (pickedPaths + folder.path).distinct()
+                                            } else {
+                                                pickedPaths - folder.path
+                                            }
+                                            browseNote = null
+                                        },
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = tokens.accent,
+                                            uncheckedColor = Color.White.copy(alpha = 0.5f),
+                                            checkmarkColor = tokens.onAccent
+                                        )
+                                    )
+                                    Text(
+                                        folder.name,
+                                        color = Color.White,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Text("›", color = tokens.accent, fontSize = 19.sp)
+                                }
+                                Spacer(Modifier.height(6.dp))
+                            }
+                        }
+                    }
+                }
+            }
+
             // 操作
             item {
                 NasCard(title = "操作") {
@@ -370,6 +656,8 @@ fun NasSettingsScreen(
                                     host = ""
                                     username = ""
                                     password = ""
+                                    pickedPaths = emptyList()
+                                    browseOpen = false
                                     onRefreshLibrary(true)
                                     noteIsError = false
                                     note = "已断开并清除本机保存的连接信息与密码"
@@ -403,11 +691,55 @@ fun NasSettingsScreen(
                     NasHint("1. 在 NAS 的文件共享协议设置中启用 WebDAV，并只把媒体目录加入可见范围。")
                     NasHint("2. 建议单独创建只读账号；仅在内网使用，不要把 WebDAV 直接暴露到公网。")
                     NasHint("3. HTTPS 自签名证书会连接失败，可改用 HTTP 端口或在系统中安装证书。")
-                    NasHint("4. 远端媒体会合并进曲库，在音乐 / 视频页的「文件夹」分组中以「NAS ·」开头显示。")
-                    NasHint("5. 远端媒体不支持「从磁盘删除」；需要移除请使用「仅从列表移除」。")
-                    NasHint("6. 若 NAS 升级后连接失败，请重新检查 WebDAV 服务是否被系统更新关闭。")
+                    NasHint("4. 「浏览 NAS 子目录」可逐级进入文件夹并勾选多个目录；已选目录会列出完整路径，可逐条移除。保存后后续同步只扫描这些目录及其下级。")
+                    NasHint("5. 也可以把当前目录「设为共享目录」来缩小范围；这一步会清空多选。")
+                    NasHint("6. 递归扫描默认开启，深度可调；目录极多时建议用多选固定扫描范围。")
+                    NasHint("7. 同步结果会缓存在本机，冷启动立即显示上次列表，后台再增量刷新。")
+                    NasHint("8. 远端媒体会合并进曲库，在音乐 / 视频页的「文件夹」分组中以「NAS ·」开头显示；不支持「从磁盘删除」，移除请用「仅从列表移除」。")
+                    NasHint("9. 若 NAS 升级后连接失败，请重新检查 WebDAV 服务是否被系统更新关闭。")
                 }
             }
+        }
+    }
+}
+
+/** 已选目录的完整路径清单，可逐条移除。 */
+@Composable
+private fun NasSelectedPaths(
+    paths: List<String>,
+    onRemove: (String) -> Unit
+) {
+    val tokens = LocalLumenTokens.current
+    Column {
+        Text(
+            "已选目录（${paths.size}）",
+            color = tokens.accent,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(Modifier.height(6.dp))
+        paths.forEach { path ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(tokens.surfaceElevated)
+                    .padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = Uri.decode(path),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = { onRemove(path) },
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                ) { Text("移除", color = Color(0xFFFF8A93), fontSize = 11.5.sp) }
+            }
+            Spacer(Modifier.height(6.dp))
         }
     }
 }
