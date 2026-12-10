@@ -13,9 +13,11 @@ import com.lumen.player.data.local.PlaylistDao
 import com.lumen.player.data.local.PlaylistEntity
 import com.lumen.player.data.local.PlaylistItemEntity
 import com.lumen.player.data.local.PreferencesStore
+import com.lumen.player.data.nas.NasMediaSource
 import com.lumen.player.domain.model.MediaItemModel
 import com.lumen.player.domain.model.PlaylistModel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,7 +32,8 @@ class MediaRepository(
     private val metadataCacheDao: MetadataCacheDao,
     private val playHistoryDao: PlayHistoryDao,
     private val mediaOverrideDao: MediaOverrideDao,
-    private val preferencesStore: PreferencesStore
+    private val preferencesStore: PreferencesStore,
+    private val nasMediaSource: NasMediaSource
 ) {
     private val _rawAudioItems = MutableStateFlow<List<MediaItemModel>>(emptyList())
     private val _rawVideoItems = MutableStateFlow<List<MediaItemModel>>(emptyList())
@@ -128,7 +131,10 @@ class MediaRepository(
         }
     }
 
-    suspend fun refreshLibrary(forceSystemRescan: Boolean = false): Pair<Int, Int> {
+    suspend fun refreshLibrary(
+        forceSystemRescan: Boolean = false,
+        refreshNas: Boolean = false
+    ): Pair<Int, Int> {
         if (_isScanning.value) {
             return _rawAudioItems.value.size to _rawVideoItems.value.size
         }
@@ -143,10 +149,22 @@ class MediaRepository(
                 excludedFolders = prefs.excludedFolders,
                 safTreeUris = prefs.safTreeUris
             )
-            _rawAudioItems.value = audio
-            _rawVideoItems.value = video
-            val visibleAudio = audio.count { it.id !in prefs.hiddenMediaIds && it.folderPath !in prefs.excludedFolders }
-            val visibleVideo = video.count { it.id !in prefs.hiddenMediaIds && it.folderPath !in prefs.excludedFolders }
+
+            // 家庭 NAS 同步失败不影响本地媒体库；内部有缓存、节流与超时
+            val nasItems = withTimeoutOrNull(30_000L) {
+                runCatching { nasMediaSource.fetch(refreshNas) }.getOrDefault(emptyList())
+            }.orEmpty()
+            val mergedAudio = audio + nasItems.filterNot { it.isVideo }
+            val mergedVideo = video + nasItems.filter { it.isVideo }
+
+            _rawAudioItems.value = mergedAudio
+            _rawVideoItems.value = mergedVideo
+            val visibleAudio = mergedAudio.count {
+                it.id !in prefs.hiddenMediaIds && it.folderPath !in prefs.excludedFolders
+            }
+            val visibleVideo = mergedVideo.count {
+                it.id !in prefs.hiddenMediaIds && it.folderPath !in prefs.excludedFolders
+            }
             return visibleAudio to visibleVideo
         } finally {
             _isScanning.value = false

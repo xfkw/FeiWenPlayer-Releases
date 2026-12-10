@@ -10,6 +10,8 @@ import com.lumen.player.data.local.LumenDatabase
 import com.lumen.player.data.local.MediaFileManager
 import com.lumen.player.data.local.MediaScanner
 import com.lumen.player.data.local.PreferencesStore
+import com.lumen.player.data.nas.NasConfigStore
+import com.lumen.player.data.nas.NasMediaSource
 import com.lumen.player.data.remote.DeviceHeartbeatManager
 import com.lumen.player.data.remote.GitHubUpdater
 import com.lumen.player.data.remote.OnlineMetadataClient
@@ -19,6 +21,10 @@ import com.lumen.player.domain.parser.ColorExtractor
 import com.lumen.player.player.GlobalIslandBridge
 import com.lumen.player.player.PlayerController
 import com.lumen.player.plugin.PluginRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class AppContainer(app: Application, imageLoader: ImageLoader) {
     val database = LumenDatabase.build(app)
@@ -30,6 +36,15 @@ class AppContainer(app: Application, imageLoader: ImageLoader) {
     val gitHubUpdater = GitHubUpdater(app)
     val deviceHeartbeatManager = DeviceHeartbeatManager(app)
     val colorExtractor = ColorExtractor(app, imageLoader)
+    val nasConfigStore = NasConfigStore(app)
+    val nasMediaSource = NasMediaSource(nasConfigStore)
+
+    init {
+        // 冷启动时立即把 Keystore 解密后的凭据灌入播放链路，保证恢复上次播放可用
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            nasConfigStore.config.collect { /* 映射内部已同步 NasCredentialProvider */ }
+        }
+    }
 
     val mediaRepository = MediaRepository(
         scanner = mediaScanner,
@@ -39,7 +54,8 @@ class AppContainer(app: Application, imageLoader: ImageLoader) {
         metadataCacheDao = database.metadataCacheDao(),
         playHistoryDao = database.playHistoryDao(),
         mediaOverrideDao = database.mediaOverrideDao(),
-        preferencesStore = preferencesStore
+        preferencesStore = preferencesStore,
+        nasMediaSource = nasMediaSource
     )
 
     val lyricsRepository = LyricsRepository(

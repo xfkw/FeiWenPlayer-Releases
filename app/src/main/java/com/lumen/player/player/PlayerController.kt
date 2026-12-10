@@ -330,7 +330,8 @@ class PlayerController(
             .setExtras(extras)
             .build()
 
-        val subtitleConfigs = if (item.isVideo) {
+        // 远端媒体没有本地文件路径，sidecar 字幕查找不适用
+        val subtitleConfigs = if (item.isVideo && !item.isRemote) {
             mediaScanner.findSidecarSubtitles(item).map { (name, subUri) ->
                 val mime = when {
                     name.endsWith(".vtt", true) -> androidx.media3.common.MimeTypes.TEXT_VTT

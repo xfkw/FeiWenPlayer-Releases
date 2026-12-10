@@ -93,6 +93,7 @@ import com.lumen.player.ui.library.LibraryScreen
 import com.lumen.player.ui.player.NowPlayingSheet
 import com.lumen.player.ui.playlist.PlaylistScreen
 import com.lumen.player.ui.settings.AboutScreen
+import com.lumen.player.ui.settings.NasSettingsScreen
 import com.lumen.player.ui.settings.PluginManagerScreen
 import com.lumen.player.ui.settings.SettingsScreen
 import com.lumen.player.ui.theme.LocalLumenTokens
@@ -133,6 +134,10 @@ fun LumenRootScreen(
     val playlists by container.mediaRepository.playlists.collectAsState(initial = emptyList())
     val playbackState by container.playerController.uiState.collectAsState()
     val playerControllerInstance by container.playerController.playerFlow.collectAsState()
+    val nasConfig by container.nasConfigStore.config.collectAsState(
+        initial = com.lumen.player.data.nas.NasConfig()
+    )
+    val nasStatus by container.nasMediaSource.status.collectAsState()
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -147,6 +152,7 @@ fun LumenRootScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPluginManager by remember { mutableStateOf(false) }
+    var showNasSettings by remember { mutableStateOf(false) }
     var startInLyricsMode by remember { mutableStateOf(false) }
     var startWithQueueOpen by remember { mutableStateOf(false) }
 
@@ -256,11 +262,12 @@ fun LumenRootScreen(
                 !isFullscreenPlayerOpen &&
                 !playbackState.isVideoScreenVisible &&
                 !showSettings &&
-                !showAbout
+                !showAbout &&
+                !showNasSettings
             val listBottomPadding = 16.dp
 
             // BackHandler hierarchy for fullscreen sheet & expanded top card
-            BackHandler(enabled = isExpandedIsland && !isFullscreenPlayerOpen && !showSettings && !showAbout && !playbackState.isVideoScreenVisible) {
+            BackHandler(enabled = isExpandedIsland && !isFullscreenPlayerOpen && !showSettings && !showAbout && !showNasSettings && !playbackState.isVideoScreenVisible) {
                 container.playerController.setIslandState(IslandState.COMPACT)
             }
             BackHandler(enabled = isFullscreenPlayerOpen && !playbackState.isVideoScreenVisible) {
@@ -598,7 +605,7 @@ fun LumenRootScreen(
 
                 // SETTINGS OVERLAY
                 AnimatedVisibility(
-                    visible = showSettings && !showAbout,
+                    visible = showSettings && !showAbout && !showNasSettings,
                     enter = slideInVertically { it / 6 } + fadeIn(),
                     exit = slideOutVertically { it / 6 } + fadeOut()
                 ) {
@@ -609,6 +616,14 @@ fun LumenRootScreen(
                         onOpenAbout = { showAbout = true },
                         enabledPluginCount = installedPlugins.count { it.enabled },
                         onOpenPluginManager = { showPluginManager = true },
+                        nasSummary = if (!nasConfig.enabled) {
+                            "未启用"
+                        } else if (nasStatus.error != null) {
+                            "同步异常"
+                        } else {
+                            "音频 ${nasStatus.audioCount} 首 · 视频 ${nasStatus.videoCount} 部"
+                        },
+                        onOpenNas = { showNasSettings = true },
                         onSelectLanguage = { lang -> scope.launch { container.preferencesStore.setAppLanguage(lang) } },
                         onSelectTheme = { style -> scope.launch { container.preferencesStore.setThemeStyle(style) } },
                         onSelectTrackSwitchAnim = { anim -> scope.launch { container.preferencesStore.setTrackSwitchAnim(anim) } },
@@ -685,6 +700,24 @@ fun LumenRootScreen(
                     )
                 }
 
+                // 家庭 NAS（WebDAV）配置
+                AnimatedVisibility(
+                    visible = showNasSettings,
+                    enter = slideInVertically { it / 6 } + fadeIn(),
+                    exit = slideOutVertically { it / 6 } + fadeOut()
+                ) {
+                    NasSettingsScreen(
+                        cutoutSpec = cutoutSpec,
+                        configStore = container.nasConfigStore,
+                        nasMediaSource = container.nasMediaSource,
+                        onBack = { showNasSettings = false },
+                        onRefreshLibrary = { forceNas ->
+                            container.mediaRepository.refreshLibrary(refreshNas = forceNas)
+                            Unit
+                        }
+                    )
+                }
+
                 // ABOUT & GITHUB UPDATE OVERLAY
                 AnimatedVisibility(
                     visible = showAbout,
@@ -703,7 +736,7 @@ fun LumenRootScreen(
                 }
 
                 // TOP DYNAMIC ISLAND (仅展开态显示，紧凑态胶囊已隐藏以保持首页全屏)
-                if (isExpandedIsland && !playbackState.isVideoScreenVisible && !showSettings && !showAbout) {
+                if (isExpandedIsland && !playbackState.isVideoScreenVisible && !showSettings && !showAbout && !showNasSettings) {
                     DynamicTopIsland(
                         playbackState = playbackState,
                         isFavorite = playbackState.currentItem?.id in favoriteIds,

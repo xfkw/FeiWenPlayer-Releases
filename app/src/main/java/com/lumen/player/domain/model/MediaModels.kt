@@ -22,7 +22,9 @@ data class MediaItemModel(
     val isVideo: Boolean = false,
     val dateAddedSec: Long = 0L,
     val artworkUri: String? = null,
-    val filePath: String? = null
+    val filePath: String? = null,
+    /** 远端（家庭 NAS / WebDAV）媒体：无本地文件，禁止本地文件删除与 sidecar 字幕查找 */
+    val isRemote: Boolean = false
 ) {
     val audioSpecLabel: String
         get() = buildString {

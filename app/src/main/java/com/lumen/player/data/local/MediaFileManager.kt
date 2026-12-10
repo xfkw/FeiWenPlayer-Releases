@@ -93,6 +93,12 @@ class MediaFileManager(private val context: Context) {
         folderPathToClean: String? = null
     ): FileOpResult = withContext(Dispatchers.IO) {
         if (items.isEmpty()) return@withContext FileOpResult.Success(0)
+        // 远端媒体没有本地文件，交给 MediaStore.delete 会失败或产生误导性结果
+        if (items.any { it.isRemote }) {
+            return@withContext FileOpResult.Error(
+                "家庭 NAS 中的媒体无法从本机删除，请使用「仅从列表移除」"
+            )
+        }
 
         val (safItems, mediaStoreItems) = items.partition { it.id.startsWith("saf_") }
         val mediaUris = mediaStoreItems.map { Uri.parse(it.uri) }
