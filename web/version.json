@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.1",
-  "versionCode": 21,
-  "releaseDate": "2026-12-10",
-  "releaseNotes": "1. 提升播放链路稳定性：多源解析优先、内容类型校验与超时兜底\n2. 首页、播放页、设置页真全屏，按系统挖孔矩形自适应对齐\n3. 缩小应用后由系统原生媒体通知显示播放信息，精简相关设置项\n4. 播放页动效精简为呼吸灯光环 / 液态丝带，进度条保留单一动态频谱\n5. 管理后台在线设备、音源可用性检测与设备唯一性优化\n本应用不提供任何音视频内容，请仅使用合法来源的媒体文件。",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.1-android-release.apk",
-  "apkSizeBytes": 10987995,
+  "version": "v1.3.5",
+  "versionCode": 26,
+  "releaseDate": "2026-12-11",
+  "releaseNotes": "切换跟手丝滑升级：唱片/封面随手指左右拖动实时位移、松手平滑归位，滑切模式同步跟手过渡，去掉回弹抖动；修正循环按钮提示文字为点击后的实际模式",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.5-android-release.apk",
+  "apkSizeBytes": 11332047,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.1",
-  "sha256": "9be651a8ac5e718d4451d77856e1f4668dff98d0f5b61ee986a4987b4ac13edb"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.5",
+  "sha256": "1aa6ebe95f62e1352767b783a9325bc95ce15e6c2f4923de8e47b3e19ff54868"
 }
