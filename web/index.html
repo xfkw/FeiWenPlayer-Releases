@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>飞文播放器 FeiWen v1.3.1 正式版 · 官方下载与更新日志</title>
-  <meta name="description" content="飞文播放器（FeiWen）v1.3.1 官方发布页：纯本地音视频播放、全屏挖孔自适应、系统原生媒体通知与多源解析能力。提供 APK 下载、SHA-256 校验、完整更新日志与版权合规声明。" />
+  <meta name="description" content="飞文播放器（FeiWen）v1.3.1 官方发布页：纯本地音视频播放、全屏挖孔自适应、系统原生媒体通知与多源解析能力。提供 APK 下载、完整更新日志与版权合规声明。" />
   <style>
     :root {
       --bg: #fbfbfd;
@@ -622,7 +622,6 @@
     <nav class="nav-links">
       <a href="#changelog">更新日志</a>
       <a href="#features">设计亮点</a>
-      <a href="#verify">签名校验</a>
       <a href="#compliance">合规声明</a>
       <a href="https://v.exdnd.com/releases/">AuraOS</a>
       <a href="https://github.com/xfkw/FeiWenPlayer-Releases" target="_blank" rel="noopener">GitHub</a>
@@ -873,25 +872,6 @@
   </div>
 </section>
 
-<section class="section" id="verify" style="padding-top:8px;">
-  <div class="specs-card">
-    <div style="font-size:16px;font-weight:700;">🔒 官方发布校验与接口信息</div>
-    <div class="kv-grid">
-      <div class="kv-item"><span>当前版本</span><strong id="kvVersion">v1.3.1 · versionCode 21</strong></div>
-      <div class="kv-item"><span>安装包大小</span><strong id="kvSize">10.48 MB</strong></div>
-      <div class="kv-item"><span>发布日期</span><strong id="kvDate">2026-12-10</strong></div>
-      <div class="kv-item"><span>最低系统</span><strong>Android 10 (API 29)</strong></div>
-    </div>
-    <div style="font-size:13.5px;color:var(--muted);">
-      更新接口：<a href="./version.json" style="color:var(--apple-blue);text-decoration:none;">https://v.exdnd.com/feiwen/version.json</a> ·
-      开源仓库：<a href="https://github.com/xfkw/FeiWenPlayer-Releases" target="_blank" rel="noopener" style="color:var(--apple-blue);text-decoration:none;">xfkw/FeiWenPlayer-Releases</a> ·
-      <a id="verifyReleaseLink" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.1" target="_blank" rel="noopener" style="color:var(--apple-blue);text-decoration:none;">GitHub Release v1.3.1</a>
-    </div>
-    <div class="sha-pill" id="apkSha">APK SHA-256：cfad45579723723a4d5e7e94e514d774feaa7fb6e44aee213fdead154cac7fdd</div>
-    <div class="sha-pill">官方 Release 签名证书 SHA-256：6C02809A63E016898D82789726C7EAB440D826EE53093B664E4D47B71F8BE2AF</div>
-  </div>
-</section>
-
 <section class="section" id="compliance" style="padding-top:8px;">
   <div class="specs-card">
     <div style="font-size:16px;font-weight:700;">版权与合规声明</div>
@@ -933,15 +913,10 @@
       const setHref = (id, href) => { const el = document.getElementById(id); if (el && href) el.href = href; };
 
       setText('heroEyebrow', `${v} 正式版发布 · 无广告 · ${mb}`);
-      setText('kvVersion', `${v}${data.versionCode ? ' · versionCode ' + data.versionCode : ''}`);
-      setText('kvSize', mb);
-      if (data.releaseDate) setText('kvDate', data.releaseDate);
-      if (data.sha256) setText('apkSha', 'APK SHA-256：' + data.sha256);
       if (data.versionCode) setText('heroBuildMeta', `versionCode ${data.versionCode} · ${data.releaseDate || '2026-12-10'}`);
 
       ['heroDownload', 'navDownload', 'downloadMain'].forEach(id => setHref(id, data.apkUrl));
       setHref('githubReleaseLink', ghTag);
-      setHref('verifyReleaseLink', ghTag);
       setHref('downloadGithub', ghAsset);
 
       setText('navDownload', `下载 ${v}`);
