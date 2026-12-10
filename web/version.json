@@ -2,10 +2,10 @@
   "version": "v1.3.5",
   "versionCode": 26,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "切换跟手丝滑升级：唱片/封面随手指左右拖动实时位移、松手平滑归位，滑切模式同步跟手过渡，去掉回弹抖动；修正循环按钮提示文字为点击后的实际模式",
+  "releaseNotes": "唱片/封面整组联动跟手、快速甩动按速度连续划过多张卡片、松手平滑归位；修正循环按钮提示文字",
   "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.5-android-release.apk",
-  "apkSizeBytes": 11332047,
+  "apkSizeBytes": 11315677,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
   "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.5",
-  "sha256": "1aa6ebe95f62e1352767b783a9325bc95ce15e6c2f4923de8e47b3e19ff54868"
+  "sha256": "3a82eff72559212c74f492bf3bf084da54271da648c551f42074927a7dcf6c65"
 }
