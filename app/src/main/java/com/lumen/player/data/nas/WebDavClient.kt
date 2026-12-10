@@ -1,6 +1,7 @@
 package com.lumen.player.data.nas
 
 import android.net.Uri
+import com.lumen.player.ui.i18n.t
 import android.util.Log
 import android.util.Xml
 import kotlinx.coroutines.Dispatchers
@@ -104,15 +105,15 @@ class WebDavClient {
 
     /** 测试连接：对根目录做 Depth:0 探测，返回人类可读的错误或 null 表示成功。 */
     suspend fun test(config: NasConfig): String? = withContext(Dispatchers.IO) {
-        if (!config.isConfigured) return@withContext "请先填写地址、账号和密码"
+        if (!config.isConfigured) return@withContext t("请先填写地址、账号和密码")
         runCatching {
             val (code, _) = propfind(config, directoryUrl(config, config.urlPath), "0")
             when (code) {
                 200, 207 -> null
-                401, 403 -> "账号或密码不正确，或该账号没有共享目录权限"
-                404 -> "目录不存在，请检查共享路径与 NAS 的可见文件夹范围"
-                405, 501 -> "服务器未开启 WebDAV 服务，请在 NAS 的文件共享协议设置中启用"
-                else -> "NAS 返回 HTTP $code，请检查 WebDAV 端口与协议（HTTP / HTTPS）"
+                401, 403 -> t("账号或密码不正确，或该账号没有共享目录权限")
+                404 -> t("目录不存在，请检查共享路径与 NAS 的可见文件夹范围")
+                405, 501 -> t("服务器未开启 WebDAV 服务，请在 NAS 的文件共享协议设置中启用")
+                else -> t("NAS 返回 HTTP %s，请检查 WebDAV 端口与协议（HTTP / HTTPS）", code)
             }
         }.getOrElse { friendlyError(it) }
     }
@@ -126,7 +127,7 @@ class WebDavClient {
         path: String = config.urlPath
     ): NasDirectoryResult = withContext(Dispatchers.IO) {
         if (!config.isConfigured) {
-            return@withContext NasDirectoryResult(errorMessage = "请先填写地址、账号和密码")
+            return@withContext NasDirectoryResult(errorMessage = t("请先填写地址、账号和密码"))
         }
         val current = normalizeWebDavPath(path)
         val url = directoryUrl(config, current)
@@ -204,13 +205,13 @@ class WebDavClient {
             val nextLayer = ArrayList<String>()
             for (chunk in currentLayer.chunked(CONCURRENCY)) {
                 if (requests + chunk.size > MAX_REQUESTS) {
-                    truncated = "已扫描 $scannedDirs 个目录，达到单次请求上限（$MAX_REQUESTS）；" +
-                        "请用「浏览 NAS 子目录」把共享目录设得更具体"
+                    truncated = t("已扫描 %s 个目录，达到单次请求上限（%s）；", scannedDirs, MAX_REQUESTS) +
+                        t("请用「浏览 NAS 子目录」把共享目录设得更具体")
                     break
                 }
                 if (System.currentTimeMillis() - startedAt > SCAN_BUDGET_MS) {
-                    truncated = "扫描超过 ${SCAN_BUDGET_MS / 1000} 秒，已保留当前结果；" +
-                        "建议指定更具体的共享目录或减小扫描深度"
+                    truncated = t("扫描超过 %s 秒，已保留当前结果；", SCAN_BUDGET_MS / 1000) +
+                        t("建议指定更具体的共享目录或减小扫描深度")
                     break
                 }
                 val results = coroutineScope {
@@ -237,7 +238,7 @@ class WebDavClient {
                         if (ext !in MEDIA_EXTENSIONS) continue
                         collected += entry
                         if (collected.size >= MAX_FILES) {
-                            truncated = "已找到 $MAX_FILES 个媒体文件，达到单次数量上限"
+                            truncated = t("已找到 %s 个媒体文件，达到单次数量上限", MAX_FILES)
                             break
                         }
                     }
@@ -414,10 +415,10 @@ class WebDavClient {
     }
 
     private fun httpError(code: Int): String = when (code) {
-        401, 403 -> "账号或密码不正确，或该账号没有共享目录权限（HTTP $code）"
-        404 -> "共享目录不存在（HTTP 404）"
-        405, 501 -> "服务器未开启 WebDAV 服务（HTTP $code）"
-        else -> "NAS 返回 HTTP $code"
+        401, 403 -> t("账号或密码不正确，或该账号没有共享目录权限（HTTP %s）", code)
+        404 -> t("共享目录不存在（HTTP 404）")
+        405, 501 -> t("服务器未开启 WebDAV 服务（HTTP %s）", code)
+        else -> t("NAS 返回 HTTP %s", code)
     }
 
     private fun friendlyError(t: Throwable): String {
@@ -426,11 +427,11 @@ class WebDavClient {
                 it is SocketTimeoutException || it is SSLException
         } ?: t
         return when (cause) {
-            is UnknownHostException -> "找不到主机，请检查 NAS 地址与手机网络"
-            is ConnectException -> "无法连接，请确认端口正确、WebDAV 已开启且手机与 NAS 在同一网络"
-            is SocketTimeoutException -> "连接超时，请检查 NAS 是否在线或网络是否通畅"
-            is SSLException -> "HTTPS 证书不受信任，可改用 HTTP 端口或在系统中安装证书"
-            else -> "连接失败：${cause.message ?: cause.javaClass.simpleName}"
+            is UnknownHostException -> t("找不到主机，请检查 NAS 地址与手机网络")
+            is ConnectException -> t("无法连接，请确认端口正确、WebDAV 已开启且手机与 NAS 在同一网络")
+            is SocketTimeoutException -> t("连接超时，请检查 NAS 是否在线或网络是否通畅")
+            is SSLException -> t("HTTPS 证书不受信任，可改用 HTTP 端口或在系统中安装证书")
+            else -> t("连接失败：%s", cause.message ?: cause.javaClass.simpleName)
         }
     }
 

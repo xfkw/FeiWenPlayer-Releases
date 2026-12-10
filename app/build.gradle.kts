@@ -42,7 +42,7 @@ android {
         applicationId = "com.lumen.player"
         minSdk = 29
         targetSdk = 34
-        versionCode = 21
+        versionCode = 22
         versionName = "1.3.1"
 
         ndk {

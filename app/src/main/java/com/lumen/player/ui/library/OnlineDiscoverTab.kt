@@ -58,6 +58,7 @@ import com.lumen.player.plugin.OnlineTrackItem
 import com.lumen.player.ui.components.LumenArtwork
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.components.formatTimeMs
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlinx.coroutines.launch
 
@@ -114,11 +115,11 @@ fun OnlineDiscoverTab(
             ) {
                 Icon(Icons.Rounded.Extension, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(44.dp))
                 Spacer(Modifier.height(12.dp))
-                Text("暂无启用的在线音源插件", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(t("暂无启用的在线音源插件"), color = LocalLumenTokens.current.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "飞文播放器保持纯中立架构，支持从你的服务器一键下发或本地导入兼容 MusicFree 协议的 .js 音源插件。",
-                    color = Color.White.copy(alpha = 0.65f),
+                    text = t("飞文播放器保持纯中立架构，支持从你的服务器一键下发或本地导入兼容 MusicFree 协议的 .js 音源插件。"),
+                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.65f),
                     fontSize = 13.sp
                 )
                 Spacer(Modifier.height(18.dp))
@@ -127,7 +128,7 @@ fun OnlineDiscoverTab(
                     colors = ButtonDefaults.buttonColors(containerColor = tokens.accent, contentColor = tokens.onAccent),
                     shape = CircleShape
                 ) {
-                    Text("打开音源与插件管理", fontWeight = FontWeight.Bold)
+                    Text(t("打开音源与插件管理"), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -146,7 +147,7 @@ fun OnlineDiscoverTab(
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text("搜全网歌曲 / 歌手（${enabledPlugins.size} 个音源）", color = Color.White.copy(alpha = 0.45f), fontSize = 13.sp) },
+                placeholder = { Text(t("搜全网歌曲 / 歌手（%d 个音源）", enabledPlugins.size), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.45f), fontSize = 13.sp) },
                 leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null, tint = tokens.accent) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -163,9 +164,9 @@ fun OnlineDiscoverTab(
                 }),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = tokens.accent,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedBorderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.16f),
+                    focusedTextColor = LocalLumenTokens.current.textPrimary,
+                    unfocusedTextColor = LocalLumenTokens.current.textPrimary
                 ),
                 shape = CircleShape,
                 modifier = Modifier.weight(1f)
@@ -209,9 +210,9 @@ fun OnlineDiscoverTab(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { selectedTopList = null }) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回榜单", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("返回榜单"), tint = LocalLumenTokens.current.iconTint)
                 }
-                Text(selectedTopList!!.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(selectedTopList!!.title, color = LocalLumenTokens.current.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             }
         } else if (searchResults != null) {
             Row(
@@ -219,9 +220,9 @@ fun OnlineDiscoverTab(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("搜索结果 (${activeTracks.size})", color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
+                Text(t("搜索结果 (%d)", activeTracks.size), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f), fontSize = 13.sp)
                 Text(
-                    text = "返回榜单",
+                    text = t("返回榜单"),
                     color = tokens.accent,
                     fontSize = 13.sp,
                     modifier = Modifier.clickable { searchResults = null }
@@ -236,7 +237,7 @@ fun OnlineDiscoverTab(
         ) {
             if (searchResults == null && selectedTopList == null && topLists.isNotEmpty()) {
                 item {
-                    Text("热门榜单", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
+                    Text(t("热门榜单"), color = LocalLumenTokens.current.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp))
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         items(topLists, key = { "${it.pluginId}_${it.id}" }) { chart ->
                             Column(
@@ -262,7 +263,7 @@ fun OnlineDiscoverTab(
                                     modifier = Modifier.size(108.dp)
                                 )
                                 Spacer(Modifier.height(8.dp))
-                                Text(chart.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(chart.title, color = LocalLumenTokens.current.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(chart.pluginName, color = tokens.accent, fontSize = 11.sp, maxLines = 1)
                             }
                         }
@@ -273,7 +274,7 @@ fun OnlineDiscoverTab(
             // 首页默认推荐区：无搜索、无选中榜单时展示「热门推荐」标题
             if (searchResults == null && selectedTopList == null && activeTracks.isNotEmpty()) {
                 item {
-                    Text("热门推荐", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
+                    Text(t("热门推荐"), color = LocalLumenTokens.current.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
                 }
             }
 
@@ -303,10 +304,10 @@ fun OnlineDiscoverTab(
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(track.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(track.title, color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
                             text = "${track.artist} · ${track.pluginName}" + if (track.durationSec > 0) " · ${formatTimeMs(track.durationSec * 1000L)}" else "",
-                            color = Color.White.copy(alpha = 0.56f),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                             fontSize = 12.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -315,7 +316,7 @@ fun OnlineDiscoverTab(
                     if (isResolving) {
                         CircularProgressIndicator(color = tokens.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp))
                     } else {
-                        Icon(Icons.Rounded.PlayArrow, contentDescription = "播放", tint = tokens.accent)
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = t("播放"), tint = tokens.accent)
                     }
                 }
             }

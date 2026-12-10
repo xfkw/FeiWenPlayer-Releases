@@ -70,6 +70,7 @@ import com.lumen.player.data.remote.GitHubUpdater
 import com.lumen.player.data.remote.UpdateCheckResult
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.i18n.LocalAppStrings
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlinx.coroutines.launch
 import java.io.File
@@ -120,9 +121,9 @@ fun AboutScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = Color.White)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = LocalLumenTokens.current.iconTint)
             }
-            Text(strings.aboutTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(strings.aboutTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         }
 
         LazyColumn(
@@ -161,19 +162,19 @@ fun AboutScreen(
                             modifier = Modifier
                                 .size(74.dp)
                                 .clip(RoundedCornerShape(21.dp))
-                                .background(Color(0xFF0E111A)),
+                                .background(LocalLumenTokens.current.surfaceCard),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = Color.White, modifier = Modifier.size(36.dp))
+                            Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = LocalLumenTokens.current.iconTint, modifier = Modifier.size(36.dp))
                         }
                     }
 
                     Spacer(Modifier.height(14.dp))
-                    Text("飞文 · FeiWen", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text("飞文 · FeiWen", color = LocalLumenTokens.current.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text(
                         text = "v${BuildConfig.VERSION_NAME} · ${strings.heroSubtitle}",
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.65f),
                         fontSize = 12.5.sp
                     )
                 }
@@ -204,8 +205,8 @@ fun AboutScreen(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(prefs.authorName, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                            Text(prefs.authorBio, color = Color.White.copy(alpha = 0.65f), fontSize = 12.5.sp)
+                            Text(prefs.authorName, color = LocalLumenTokens.current.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                            Text(t(prefs.authorBio), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.65f), fontSize = 12.5.sp)
                         }
                     }
 
@@ -214,7 +215,7 @@ fun AboutScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.06f))
                             .bouncyClickable {
                                 runCatching { uriHandler.openUri("https://github.com/${prefs.githubRepoSlug}") }
                             }
@@ -226,11 +227,11 @@ fun AboutScreen(
                             Icon(Icons.Rounded.Code, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Column {
-                                Text(strings.githubRepoLabel, color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
-                                Text(prefs.githubRepoSlug, color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+                                Text(strings.githubRepoLabel, color = LocalLumenTokens.current.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.Medium)
+                                Text(prefs.githubRepoSlug, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.6f), fontSize = 12.sp)
                             }
                         }
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = strings.openGithubDesc, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = strings.openGithubDesc, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.6f), modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -256,7 +257,7 @@ fun AboutScreen(
                     when (val result = checkResult) {
                         null -> Text(
                             text = strings.updateIdleDesc,
-                            color = Color.White.copy(alpha = 0.68f),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.68f),
                             fontSize = 13.sp
                         )
 
@@ -265,7 +266,7 @@ fun AboutScreen(
                                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = Color(0xFF4ADE80), modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 val via = if (result.sourceInfo.isNotBlank()) " (${result.sourceInfo})" else ""
-                                Text("${strings.upToDatePrefix} v${result.currentVersion}$via", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text("${strings.upToDatePrefix} v${result.currentVersion}$via", color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         }
 
@@ -275,20 +276,20 @@ fun AboutScreen(
 
                         is UpdateCheckResult.UpdateAvailable -> {
                             val via = if (result.sourceInfo.isNotBlank()) " · ${result.sourceInfo}" else ""
-                            Text("${strings.newVersionFound}: ${result.latestVersion}$via", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("${strings.newVersionFound}: ${result.latestVersion}$via", color = LocalLumenTokens.current.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(6.dp))
-                            Text(result.releaseNotes, color = Color.White.copy(alpha = 0.72f), fontSize = 12.5.sp)
+                            Text(result.releaseNotes, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f), fontSize = 12.5.sp)
                             Spacer(Modifier.height(12.dp))
 
                             if (isDownloading) {
                                 LinearProgressIndicator(
                                     progress = { downloadProgress },
                                     color = tokens.accent,
-                                    trackColor = Color.White.copy(alpha = 0.14f),
+                                    trackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.14f),
                                     modifier = Modifier.fillMaxWidth()
                                 )
                                 Spacer(Modifier.height(6.dp))
-                                Text("${strings.downloadingApk} ${(downloadProgress * 100).toInt()}%", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+                                Text("${strings.downloadingApk} ${(downloadProgress * 100).toInt()}%", color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.7f), fontSize = 12.sp)
                             } else if (downloadedApk != null) {
                                 Button(
                                     onClick = {
@@ -378,8 +379,8 @@ fun AboutScreen(
 
                     Spacer(Modifier.height(14.dp))
                     Text(
-                        text = "备用更新源（自有服务器 JSON 地址，GitHub 无法访问时自动切换）",
-                        color = Color.White.copy(alpha = 0.72f),
+                        text = t("备用更新源（自有服务器 JSON 地址，GitHub 无法访问时自动切换）"),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f),
                         fontSize = 12.sp
                     )
                     Spacer(Modifier.height(6.dp))
@@ -396,13 +397,13 @@ fun AboutScreen(
                             },
                             singleLine = true,
                             placeholder = {
-                                Text("https://example.com/feiwen/version.json", fontSize = 11.5.sp, color = Color.White.copy(alpha = 0.35f))
+                                Text("https://example.com/feiwen/version.json", fontSize = 11.5.sp, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.35f))
                             },
                             colors = OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White.copy(alpha = 0.88f),
+                                focusedTextColor = LocalLumenTokens.current.textPrimary,
+                                unfocusedTextColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.88f),
                                 focusedBorderColor = tokens.accent,
-                                unfocusedBorderColor = Color.White.copy(alpha = 0.2f)
+                                unfocusedBorderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.2f)
                             ),
                             modifier = Modifier.weight(1f)
                         )
@@ -412,7 +413,7 @@ fun AboutScreen(
                                 customUrlSavedToast = true
                             }
                         ) {
-                            Text(if (customUrlSavedToast) "已保存" else strings.save, color = tokens.accent, fontWeight = FontWeight.SemiBold)
+                            Text(if (customUrlSavedToast) t("已保存") else strings.save, color = tokens.accent, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -432,7 +433,7 @@ fun AboutScreen(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = strings.aboutComplianceNotice,
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.65f),
                         fontSize = 12.sp,
                         lineHeight = 18.sp
                     )

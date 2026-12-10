@@ -126,11 +126,11 @@ fun VideoLibraryScreen(
             if (activeFolderGroup != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     IconButton(onClick = { selectedFolderPath = null }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = Color.White)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = LocalLumenTokens.current.iconTint)
                     }
                     Text(
                         text = activeFolderGroup.first,
-                        color = Color.White,
+                        color = LocalLumenTokens.current.textPrimary,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -140,7 +140,7 @@ fun VideoLibraryScreen(
             } else {
                 Text(
                     text = strings.videoTitle,
-                    color = Color.White,
+                    color = LocalLumenTokens.current.textPrimary,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp
@@ -175,14 +175,14 @@ fun VideoLibraryScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.09f))
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.09f))
                         .bouncyClickable(onClick = onToggleListView),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (isListView) Icons.Rounded.GridView else Icons.AutoMirrored.Rounded.ViewList,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = LocalLumenTokens.current.iconTint,
                         modifier = Modifier.size(18.dp)
                     )
                 }
@@ -194,11 +194,11 @@ fun VideoLibraryScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.09f))
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.09f))
                         .bouncyClickable(onClick = onOpenSettings),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Settings, contentDescription = strings.settings, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Settings, contentDescription = strings.settings, tint = LocalLumenTokens.current.iconTint, modifier = Modifier.size(18.dp))
                 }
             }
         }
@@ -216,13 +216,13 @@ fun VideoLibraryScreen(
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                            .background(if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                             .bouncyClickable { selectedTab = tab }
                             .padding(horizontal = 16.dp, vertical = 7.dp)
                     ) {
                         Text(
                             text = label,
-                            color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.74f),
+                            color = if (selected) tokens.onAccent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.74f),
                             fontSize = 13.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                         )
@@ -235,7 +235,7 @@ fun VideoLibraryScreen(
 
         Text(
             text = strings.videoSummary(displayVideos.size),
-            color = Color.White.copy(alpha = 0.50f),
+            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.50f),
             fontSize = 12.sp,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
         )
@@ -244,7 +244,7 @@ fun VideoLibraryScreen(
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = strings.emptyVideoHint,
-                    color = Color.White.copy(alpha = 0.5f),
+                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.5f),
                     fontSize = 14.sp,
                     textAlign = TextAlign.Center
                 )
@@ -277,7 +277,7 @@ fun VideoLibraryScreen(
                                 modifier = Modifier
                                     .size(54.dp)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color.White.copy(alpha = 0.08f)),
+                                    .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.Rounded.Folder, contentDescription = null, tint = tokens.accent)
@@ -287,7 +287,7 @@ fun VideoLibraryScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = folderName,
-                                color = Color.White,
+                                color = LocalLumenTokens.current.textPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -296,7 +296,7 @@ fun VideoLibraryScreen(
                             Spacer(Modifier.height(2.dp))
                             Text(
                                 text = "${strings.videoCountShort(list.size)} · $folderPath",
-                                color = Color.White.copy(alpha = 0.55f),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.55f),
                                 fontSize = 11.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -360,7 +360,7 @@ fun VideoLibraryScreen(
                                     .background(Color.Black.copy(alpha = 0.72f))
                                     .padding(horizontal = 4.dp, vertical = 1.dp)
                             ) {
-                                Text(formatTimeMs(video.durationMs), color = Color.White, fontSize = 9.5.sp)
+                                Text(formatTimeMs(video.durationMs), color = LocalLumenTokens.current.textPrimary, fontSize = 9.5.sp)
                             }
                         }
 
@@ -380,7 +380,7 @@ fun VideoLibraryScreen(
                                 }
                                 Text(
                                     text = video.title,
-                                    color = if (isCurrent) tokens.accent else Color.White,
+                                    color = LocalLumenTokens.current.textPrimary,
                                     fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -390,7 +390,7 @@ fun VideoLibraryScreen(
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = "${video.formatBadge} · ${video.folderName}",
-                                color = Color.White.copy(alpha = 0.56f),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                                 fontSize = 11.5.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -404,7 +404,7 @@ fun VideoLibraryScreen(
                             Icon(
                                 imageVector = Icons.Rounded.Headphones,
                                 contentDescription = strings.bgListenAudio,
-                                tint = Color.White.copy(alpha = 0.72f),
+                                tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.72f),
                                 modifier = Modifier.size(16.dp)
                             )
                         }
@@ -414,18 +414,18 @@ fun VideoLibraryScreen(
                                 Icon(
                                     imageVector = Icons.Rounded.MoreVert,
                                     contentDescription = strings.more,
-                                    tint = Color.White.copy(alpha = 0.65f),
+                                    tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.65f),
                                     modifier = Modifier.size(17.dp)
                                 )
                             }
                             DropdownMenu(
                                 expanded = menuExpanded,
                                 onDismissRequest = { menuExpanded = false },
-                                containerColor = Color(0xFF1A1D26)
+                                containerColor = LocalLumenTokens.current.surfaceElevated
                             ) {
                                 DropdownMenuItem(
                                     leadingIcon = { Icon(Icons.Rounded.Headphones, contentDescription = null, tint = tokens.accent) },
-                                    text = { Text(strings.bgListenAudio, color = Color.White) },
+                                    text = { Text(strings.bgListenAudio, color = LocalLumenTokens.current.textPrimary) },
                                     onClick = {
                                         menuExpanded = false
                                         onPlayVideoAsAudio(video, displayVideos)
@@ -433,7 +433,7 @@ fun VideoLibraryScreen(
                                 )
                                 DropdownMenuItem(
                                     leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null, tint = tokens.accent) },
-                                    text = { Text(strings.editRenameMenu, color = Color.White) },
+                                    text = { Text(strings.editRenameMenu, color = LocalLumenTokens.current.textPrimary) },
                                     onClick = {
                                         menuExpanded = false
                                         onEditVideo(video)
@@ -511,7 +511,7 @@ fun VideoLibraryScreen(
                                     .clickable { onPlayVideoAsAudio(video, displayVideos) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(Icons.Rounded.Headphones, contentDescription = strings.bgListenAudio, tint = Color.White, modifier = Modifier.size(14.dp))
+                                Icon(Icons.Rounded.Headphones, contentDescription = strings.bgListenAudio, tint = LocalLumenTokens.current.iconTint, modifier = Modifier.size(14.dp))
                             }
 
                             // Active playback indicator bottom-left
@@ -546,7 +546,7 @@ fun VideoLibraryScreen(
                                     .background(Color.Black.copy(alpha = 0.70f))
                                     .padding(horizontal = 6.dp, vertical = 2.dp)
                             ) {
-                                Text(formatTimeMs(video.durationMs), color = Color.White, fontSize = 10.sp)
+                                Text(formatTimeMs(video.durationMs), color = LocalLumenTokens.current.textPrimary, fontSize = 10.sp)
                             }
                         }
 
@@ -559,7 +559,7 @@ fun VideoLibraryScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = video.title,
-                                    color = if (isCurrent) tokens.accent else Color.White,
+                                    color = LocalLumenTokens.current.textPrimary,
                                     fontSize = 13.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -568,7 +568,7 @@ fun VideoLibraryScreen(
                                 Spacer(Modifier.height(2.dp))
                                 Text(
                                     text = video.folderName,
-                                    color = Color.White.copy(alpha = 0.55f),
+                                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.55f),
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -580,18 +580,18 @@ fun VideoLibraryScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.MoreVert,
                                         contentDescription = strings.more,
-                                        tint = Color.White.copy(alpha = 0.6f),
+                                        tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.6f),
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
                                 DropdownMenu(
                                     expanded = menuExpanded,
                                     onDismissRequest = { menuExpanded = false },
-                                    containerColor = Color(0xFF1A1D26)
+                                    containerColor = LocalLumenTokens.current.surfaceElevated
                                 ) {
                                     DropdownMenuItem(
                                         leadingIcon = { Icon(Icons.Rounded.Headphones, contentDescription = null, tint = tokens.accent) },
-                                        text = { Text(strings.bgListenAudio, color = Color.White) },
+                                        text = { Text(strings.bgListenAudio, color = LocalLumenTokens.current.textPrimary) },
                                         onClick = {
                                             menuExpanded = false
                                             onPlayVideoAsAudio(video, displayVideos)
@@ -599,7 +599,7 @@ fun VideoLibraryScreen(
                                     )
                                     DropdownMenuItem(
                                         leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null, tint = tokens.accent) },
-                                        text = { Text(strings.editRenameMenu, color = Color.White) },
+                                        text = { Text(strings.editRenameMenu, color = LocalLumenTokens.current.textPrimary) },
                                         onClick = {
                                             menuExpanded = false
                                             onEditVideo(video)

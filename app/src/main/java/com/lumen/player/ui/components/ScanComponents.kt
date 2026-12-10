@@ -59,14 +59,14 @@ fun RefreshScanButton(
         modifier = modifier
             .size(38.dp)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.09f))
+            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.09f))
             .bouncyClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.Rounded.Refresh,
             contentDescription = strings.refresh,
-            tint = if (isScanning) tokens.accent else Color.White,
+            tint = if (isScanning) tokens.accent else LocalLumenTokens.current.textPrimary,
             modifier = Modifier
                 .size(18.dp)
                 .rotate(if (isScanning) angle else 0f)
@@ -109,13 +109,13 @@ fun ScanFolderCard(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = strings.scanDirectoryBtn,
-                color = Color.White,
+                color = LocalLumenTokens.current.textPrimary,
                 fontSize = 14.5.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
                 text = strings.scanDirectoryHint,
-                color = Color.White.copy(alpha = 0.62f),
+                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.62f),
                 fontSize = 11.5.sp
             )
         }

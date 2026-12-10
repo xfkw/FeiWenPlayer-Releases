@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.player.PlaybackUiState
 import com.lumen.player.ui.i18n.LocalAppStrings
+import com.lumen.player.ui.i18n.localizedTag
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -73,7 +75,7 @@ fun FloatingMiniNowPlayingBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF0E1119))
+            .background(if (tokens.isLight) Color(0xFFFFFFFF) else Color(0xFF0E1119))
             .pointerInput(item.id) {
                 detectHorizontalDragGestures(
                     onDragStart = { accumDx = 0f },
@@ -99,7 +101,7 @@ fun FloatingMiniNowPlayingBar(
             }
             .bouncyClickable(pressedScale = 0.99f, onClick = onClickBar)
     ) {
-        HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 0.5.dp)
+        HorizontalDivider(color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f), thickness = 0.5.dp)
 
         Row(
             modifier = Modifier
@@ -158,13 +160,13 @@ fun FloatingMiniNowPlayingBar(
                     }
                 }
                 val titleLine = if (!item.isVideo && item.artist != "未知艺术家" && item.artist.isNotBlank()) {
-                    "${item.title} · ${item.artist}"
+                    "${item.title} · ${item.artist.localizedTag()}"
                 } else {
                     item.title
                 }
                 Text(
                     text = titleLine,
-                    color = Color.White,
+                    color = LocalLumenTokens.current.textPrimary,
                     fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -210,7 +212,7 @@ fun FloatingMiniNowPlayingBar(
                     Canvas(modifier = Modifier.size(28.dp)) {
                         val strokePx = 2.dp.toPx()
                         drawArc(
-                            color = Color.White.copy(alpha = 0.16f),
+                            color = tokens.strongFill,
                             startAngle = 0f,
                             sweepAngle = 360f,
                             useCenter = false,
@@ -229,7 +231,7 @@ fun FloatingMiniNowPlayingBar(
                     Icon(
                         imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = strings.playOrPause,
-                        tint = Color.White,
+                        tint = LocalLumenTokens.current.iconTint,
                         modifier = Modifier.size(17.dp)
                     )
                 }
@@ -244,7 +246,7 @@ fun FloatingMiniNowPlayingBar(
                     Icon(
                         imageVector = Icons.Rounded.SkipNext,
                         contentDescription = strings.islandNext,
-                        tint = Color.White.copy(alpha = 0.88f),
+                        tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.88f),
                         modifier = Modifier.size(20.dp)
                     )
                 }

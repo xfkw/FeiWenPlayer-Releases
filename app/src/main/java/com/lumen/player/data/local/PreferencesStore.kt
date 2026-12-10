@@ -55,13 +55,13 @@ enum class CarColorPalette(
 
 data class UserPreferences(
     val appLanguage: AppLanguage = AppLanguage.SYSTEM,
-    val themeStyle: AppThemeStyle = AppThemeStyle.IPOD_MINIMAL,
+    val themeStyle: AppThemeStyle = AppThemeStyle.LUXURY_LIGHT,
     val carUiMode: CarUiMode = CarUiMode.AUTO,
     val carCockpitStyle: CarCockpitStyle = CarCockpitStyle.SU7_TESLA_SPLIT,
     val carColorPalette: CarColorPalette = CarColorPalette.ALBUM_ADAPTIVE,
     val trackSwitchAnim: TrackSwitchAnimationStyle = TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE,
     val carSteerChannelKeys: Boolean = false,
-    val hideStatusBar: Boolean = true,
+    val hideStatusBar: Boolean = false,
     val showMiniPlayerBar: Boolean = true,
     val libraryLayoutMode: LibraryLayoutMode = LibraryLayoutMode.CLASSIC,
     val librarySortBy: LibrarySortBy = LibrarySortBy.TITLE,
@@ -111,7 +111,8 @@ class PreferencesStore(private val context: Context) {
         val CAR_COLOR_PALETTE = stringPreferencesKey("car_color_palette")
         val TRACK_SWITCH_ANIM = stringPreferencesKey("track_switch_anim")
         val CAR_STEER_CHANNEL_KEYS = booleanPreferencesKey("car_steer_channel_keys")
-        val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
+        // v2：旧版默认隐藏状态栏，新版默认显示；换 key 让老用户也迁移到新默认值
+        val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar_v2")
         val SHOW_MINI_PLAYER_BAR = booleanPreferencesKey("show_mini_player_bar")
         val LIBRARY_LAYOUT = stringPreferencesKey("library_layout")
         val LIBRARY_SORT_BY = stringPreferencesKey("library_sort_by")
@@ -152,7 +153,7 @@ class PreferencesStore(private val context: Context) {
         val language = AppLanguage.entries.firstOrNull { it.name == prefs[Keys.APP_LANGUAGE] }
             ?: AppLanguage.SYSTEM
         val theme = AppThemeStyle.entries.firstOrNull { it.name == prefs[Keys.THEME_STYLE] }
-            ?: AppThemeStyle.IPOD_MINIMAL
+            ?: AppThemeStyle.LUXURY_LIGHT
         val layout = LibraryLayoutMode.entries.firstOrNull { it.name == prefs[Keys.LIBRARY_LAYOUT] }
             ?: LibraryLayoutMode.CLASSIC
         val sortBy = LibrarySortBy.entries.firstOrNull { it.name == prefs[Keys.LIBRARY_SORT_BY] }
@@ -180,7 +181,7 @@ class PreferencesStore(private val context: Context) {
             carColorPalette = carPalette,
             trackSwitchAnim = trackSwitchAnim,
             carSteerChannelKeys = prefs[Keys.CAR_STEER_CHANNEL_KEYS] ?: false,
-            hideStatusBar = prefs[Keys.HIDE_STATUS_BAR] ?: true,
+            hideStatusBar = prefs[Keys.HIDE_STATUS_BAR] ?: false,
             showMiniPlayerBar = prefs[Keys.SHOW_MINI_PLAYER_BAR] ?: true,
             libraryLayoutMode = layout,
             librarySortBy = sortBy,

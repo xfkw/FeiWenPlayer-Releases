@@ -130,6 +130,10 @@ interface LyricsCacheDao {
     @Query("DELETE FROM cached_lyrics WHERE mediaId IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)
 
+    /** 已有歌词缓存的媒体 ID 列表，供"资料健康度"统计使用。 */
+    @Query("SELECT mediaId FROM cached_lyrics WHERE rawLrc != ''")
+    fun observeCachedIds(): Flow<List<String>>
+
     @Query("DELETE FROM cached_lyrics")
     suspend fun clearAll()
 }

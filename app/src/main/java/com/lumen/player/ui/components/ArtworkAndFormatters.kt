@@ -30,6 +30,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.lumen.player.ui.theme.LocalLumenTokens
 
 @Composable
 fun LumenArtwork(
@@ -38,21 +39,25 @@ fun LumenArtwork(
     cornerRadius: Dp = 10.dp,
     modifier: Modifier = Modifier
 ) {
+    val tokens = LocalLumenTokens.current
     val shape = RoundedCornerShape(cornerRadius)
+    // 占位背景随主题：浅色用浅灰紫渐变，深色保留原深蓝黑渐变。
+    // 这样无封面歌曲在浅色主题下不再呈现突兀的黑块。
+    val placeholderColors = if (tokens.isLight) {
+        listOf(Color(0xFFEDE9F0), Color(0xFFE4DFE8), Color(0xFFDCD7E2))
+    } else {
+        listOf(Color(0xFF1D283A), Color(0xFF312238), Color(0xFF141822))
+    }
     Box(
         modifier = modifier
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0xFF1D283A), Color(0xFF312238), Color(0xFF141822))
-                )
-            ),
+            .background(Brush.linearGradient(placeholderColors)),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = if (isVideo) Icons.Rounded.Movie else Icons.Rounded.MusicNote,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.35f),
+            tint = tokens.brandTint.copy(alpha = if (tokens.isLight) 0.55f else 0.35f),
             modifier = Modifier.size(22.dp)
         )
         if (!artworkUri.isNullOrBlank()) {

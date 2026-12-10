@@ -1,6 +1,7 @@
 package com.lumen.player.data.local
 
 import android.content.ContentUris
+import com.lumen.player.ui.i18n.t
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
@@ -338,7 +339,7 @@ class MediaScanner(private val context: Context) {
                     id = "saf_${uriStr.hashCode()}",
                     uri = uriStr,
                     title = baseTitle,
-                    artist = meta.artist?.takeIf { it.isNotBlank() } ?: if (isVideo) folderLabel else "未知艺术家",
+                    artist = meta.artist?.takeIf { it.isNotBlank() } ?: if (isVideo) folderLabel else t("未知艺术家"),
                     album = meta.album?.takeIf { it.isNotBlank() } ?: if (isVideo) "本地视频" else folderLabel,
                     durationMs = duration,
                     folderName = folderLabel,

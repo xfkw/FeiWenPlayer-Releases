@@ -75,6 +75,8 @@ import com.lumen.player.ui.components.LumenArtwork
 import com.lumen.player.ui.components.WaveformIndicator
 import com.lumen.player.ui.components.formatTimeMs
 import com.lumen.player.ui.i18n.LocalAppStrings
+import com.lumen.player.ui.i18n.localizedTag
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -248,7 +250,7 @@ fun DynamicTopIsland(
                                 .border(
                                     width = 0.9.dp,
                                     brush = Brush.verticalGradient(
-                                        listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.08f))
+                                        listOf(LocalLumenTokens.current.textPrimary.copy(alpha = 0.26f), LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                     ),
                                     shape = RoundedCornerShape(pillCorner)
                                 )
@@ -279,7 +281,7 @@ fun DynamicTopIsland(
                                     Spacer(Modifier.width(3.dp))
                                     Text(
                                         text = if (item.isVideo) strings.mediaTypeVideo else strings.mediaTypeAudio,
-                                        color = Color.White.copy(alpha = 0.72f),
+                                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Medium,
                                         maxLines = 1,
@@ -298,7 +300,7 @@ fun DynamicTopIsland(
                             ) {
                                 Text(
                                     text = displayMicroText,
-                                    color = Color.White.copy(alpha = 0.94f),
+                                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.94f),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
@@ -341,7 +343,7 @@ fun DynamicTopIsland(
                             .border(
                                 width = 1.dp,
                                 brush = Brush.verticalGradient(
-                                    listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.08f))
+                                    listOf(LocalLumenTokens.current.textPrimary.copy(alpha = 0.30f), LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                 ),
                                 shape = RoundedCornerShape(pillCorner)
                             )
@@ -391,7 +393,7 @@ fun DynamicTopIsland(
                             ) {
                                 Text(
                                     text = item.title,
-                                    color = Color.White,
+                                    color = LocalLumenTokens.current.textPrimary,
                                     fontSize = 16.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
@@ -399,8 +401,8 @@ fun DynamicTopIsland(
                                 )
                                 Spacer(Modifier.height(2.dp))
                                 Text(
-                                    text = "${item.artist} · ${item.audioSpecLabel}",
-                                    color = Color.White.copy(alpha = 0.68f),
+                                    text = "${item.artist.localizedTag()} · ${item.audioSpecLabel}",
+                                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.68f),
                                     fontSize = 12.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -416,8 +418,8 @@ fun DynamicTopIsland(
                             IconButton(onClick = onToggleFavorite) {
                                 Icon(
                                     imageVector = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                    contentDescription = "收藏",
-                                    tint = if (isFavorite) tokens.accent else Color.White.copy(alpha = 0.72f)
+                                    contentDescription = t("收藏"),
+                                    tint = if (isFavorite) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f)
                                 )
                             }
                         }
@@ -445,9 +447,9 @@ fun DynamicTopIsland(
                                 isSeeking = false
                             },
                             colors = SliderDefaults.colors(
-                                thumbColor = Color.White,
+                                thumbColor = LocalLumenTokens.current.textPrimary,
                                 activeTrackColor = tokens.accent,
-                                inactiveTrackColor = Color.White.copy(alpha = 0.18f)
+                                inactiveTrackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.18f)
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -460,12 +462,12 @@ fun DynamicTopIsland(
                         ) {
                             Text(
                                 text = formatTimeMs(if (isSeeking) (seekFraction * duration).toLong() else playbackState.positionMs),
-                                color = Color.White.copy(alpha = 0.55f),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.55f),
                                 fontSize = 10.5.sp
                             )
                             Text(
                                 text = formatTimeMs(duration),
-                                color = Color.White.copy(alpha = 0.55f),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.55f),
                                 fontSize = 10.5.sp
                             )
                         }
@@ -481,7 +483,7 @@ fun DynamicTopIsland(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.12f))
+                                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.12f))
                                         .clickable {
                                             onCollapseToCompact()
                                             onOpenLyricsFullscreen()
@@ -496,7 +498,7 @@ fun DynamicTopIsland(
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(Modifier.width(4.dp))
-                                        Text(strings.islandLyrics, color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                        Text(strings.islandLyrics, color = LocalLumenTokens.current.textPrimary, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                                     }
                                 }
 
@@ -519,7 +521,7 @@ fun DynamicTopIsland(
                                                 modifier = Modifier.size(14.dp)
                                             )
                                             Spacer(Modifier.width(4.dp))
-                                            Text(strings.returnToVideoShort, color = Color.White, fontSize = 11.5.sp)
+                                            Text(strings.returnToVideoShort, color = LocalLumenTokens.current.textPrimary, fontSize = 11.5.sp)
                                         }
                                     }
                                 }
@@ -537,7 +539,7 @@ fun DynamicTopIsland(
                                     modifier = Modifier
                                         .size(44.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White)
+                                        .background(LocalLumenTokens.current.textPrimary)
                                 ) {
                                     Icon(
                                         imageVector = if (playbackState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,

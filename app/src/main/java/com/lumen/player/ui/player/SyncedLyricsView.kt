@@ -43,6 +43,8 @@ import com.lumen.player.domain.model.LyricsDocument
 import com.lumen.player.domain.model.LyricsLine
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import com.lumen.player.ui.i18n.t
+import com.lumen.player.ui.theme.LocalLumenTokens
 
 @Composable
 fun SyncedLyricsView(
@@ -60,8 +62,8 @@ fun SyncedLyricsView(
     if (isLoading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
-                text = "正在同步在线歌词...",
-                color = Color.White.copy(alpha = 0.68f),
+                text = t("正在同步在线歌词..."),
+                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.68f),
                 fontSize = 15.sp
             )
         }
@@ -77,14 +79,14 @@ fun SyncedLyricsView(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "暂无匹配歌词",
-                color = Color.White.copy(alpha = 0.84f),
+                text = t("暂无匹配歌词"),
+                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.84f),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "点击手动搜索多源歌词（LRCLIB / 网易云）",
+                text = t("点击手动搜索多源歌词（LRCLIB / 网易云）"),
                 color = accentColor,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
@@ -190,7 +192,7 @@ private fun LyricRowItem(
     onClick: () -> Unit
 ) {
     val baseColor by animateColorAsState(
-        targetValue = if (isActive) Color.White else Color.White.copy(alpha = 0.82f),
+        targetValue = if (isActive) LocalLumenTokens.current.textPrimary else LocalLumenTokens.current.textPrimary.copy(alpha = 0.82f),
         animationSpec = tween(250),
         label = "lyricColor"
     )
@@ -226,7 +228,7 @@ private fun LyricRowItem(
                     val reached = adjustedPosMs >= token.startTimeMs
                     withStyle(
                         SpanStyle(
-                            color = if (reached) Color.White else Color.White.copy(alpha = 0.45f)
+                            color = if (reached) LocalLumenTokens.current.textPrimary else LocalLumenTokens.current.textPrimary.copy(alpha = 0.45f)
                         )
                     ) {
                         append(token.text)
@@ -253,7 +255,7 @@ private fun LyricRowItem(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = line.translation,
-                color = Color.White.copy(alpha = if (isActive) 0.82f else 0.65f),
+                color = LocalLumenTokens.current.textPrimary.copy(alpha = if (isActive) 0.82f else 0.65f),
                 fontSize = (14.5f * fontScale).sp,
                 lineHeight = (20f * fontScale).sp,
                 fontWeight = FontWeight.Medium

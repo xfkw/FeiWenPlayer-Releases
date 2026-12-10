@@ -1,6 +1,7 @@
 package com.lumen.player.plugin
 
 import android.annotation.SuppressLint
+import com.lumen.player.ui.i18n.t
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -263,7 +264,7 @@ class QuickJsPluginEngine(
             val rawOut = withTimeout(16_000L) { deferred.await() }
             val envelope = JSONObject(rawOut)
             if (!envelope.optBoolean("ok", false)) {
-                throw IllegalStateException(envelope.optString("error", "插件执行失败"))
+                throw IllegalStateException(envelope.optString("error", t("插件执行失败")))
             }
             return parseResult(envelope.opt("data")?.toString() ?: "null")
         } finally {
@@ -411,7 +412,7 @@ class QuickJsPluginEngine(
         ) { raw ->
             val obj = JSONObject(raw)
             val url = obj.optString("url").ifBlank {
-                throw IllegalStateException("插件未返回播放链接")
+                throw IllegalStateException(t("插件未返回播放链接"))
             }
             val headers = mutableMapOf<String, String>()
             obj.optJSONObject("headers")?.let { h ->
@@ -467,7 +468,7 @@ class QuickJsPluginEngine(
         ) { raw ->
             val url = raw.trim().trim('"')
             if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                throw IllegalStateException("LX 音源返回无效链接：$url")
+                throw IllegalStateException(t("LX 音源返回无效链接：%s", url))
             }
             ResolvedMediaSource(url = url, headers = emptyMap(), quality = lxQuality)
         }
@@ -522,7 +523,7 @@ class QuickJsPluginEngine(
                                 id = item.optString("id", "$i-$j"),
                                 pluginId = plugin.id,
                                 pluginName = plugin.name,
-                                title = item.optString("title", "热门榜单"),
+                                title = item.optString("title", t("热门榜单")),
                                 coverImg = item.optString("coverImg").ifBlank { null },
                                 description = item.optString("description", ""),
                                 rawJson = item.toString()
@@ -535,7 +536,7 @@ class QuickJsPluginEngine(
                             id = entry.optString("id", "$i"),
                             pluginId = plugin.id,
                             pluginName = plugin.name,
-                            title = entry.optString("title", "热门榜单"),
+                            title = entry.optString("title", t("热门榜单")),
                             coverImg = entry.optString("coverImg").ifBlank { null },
                             description = entry.optString("description", ""),
                             rawJson = entry.toString()
@@ -591,7 +592,7 @@ class QuickJsPluginEngine(
                     pluginId = plugin.id,
                     pluginName = plugin.name,
                     title = title,
-                    artist = item.optString("artist").ifBlank { item.optString("singer", "未知艺术家") },
+                    artist = item.optString("artist").ifBlank { item.optString("singer", t("未知艺术家")) },
                     album = item.optString("album", ""),
                     artwork = item.optString("artwork").ifBlank { item.optString("coverImg").ifBlank { null } },
                     durationSec = item.optLong("duration", 0L),

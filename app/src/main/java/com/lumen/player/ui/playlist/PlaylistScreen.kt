@@ -135,14 +135,14 @@ fun PlaylistScreen(
                         selectedKind = null
                         selectedPlaylistId = null
                     }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = Color.White)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = LocalLumenTokens.current.iconTint)
                     }
-                    Text(activeTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(activeTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             } else {
                 Text(
                     text = strings.playlistTitle,
-                    color = Color.White,
+                    color = LocalLumenTokens.current.textPrimary,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.5).sp
@@ -151,11 +151,11 @@ fun PlaylistScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.09f))
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.09f))
                         .bouncyClickable { showCreateDialog = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = strings.createPlaylist, tint = Color.White)
+                    Icon(Icons.Rounded.Add, contentDescription = strings.createPlaylist, tint = LocalLumenTokens.current.iconTint)
                 }
             }
         }
@@ -163,7 +163,7 @@ fun PlaylistScreen(
         if (selectedKind != null) {
             if (selectedTracks.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(strings.emptyPlaylistHint, color = Color.White.copy(alpha = 0.5f))
+                    Text(strings.emptyPlaylistHint, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.5f))
                 }
             } else {
                 LazyColumn(
@@ -183,16 +183,16 @@ fun PlaylistScreen(
                             LumenArtwork(item.artworkUri, item.isVideo, cornerRadius = 8.dp, modifier = Modifier.size(46.dp))
                             Spacer(Modifier.width(12.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(item.title, color = LocalLumenTokens.current.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(
                                     text = "${item.artist} · ${formatTimeMs(item.durationMs)}${strings.playCountInline(count)}",
-                                    color = Color.White.copy(alpha = 0.58f),
+                                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.58f),
                                     fontSize = 12.sp
                                 )
                             }
                             if (selectedPlaylistId != null) {
                                 IconButton(onClick = { onRemoveFromPlaylist(selectedPlaylistId!!, item.id) }) {
-                                    Icon(Icons.Rounded.Close, contentDescription = strings.removeFromPlaylist, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Close, contentDescription = strings.removeFromPlaylist, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -223,16 +223,19 @@ fun PlaylistScreen(
 
                 // Hero Favorites Card
                 item {
+                    // 渐变随主题：浅色主题用"品牌色淡染 → 白卡片"，深色主题保留原深色渐变。
+                    // 之前硬编码深色导致浅色下卡片是黑块、文字也是深色，完全看不清。
+                    val heroGradient = if (tokens.isLight) {
+                        listOf(tokens.accent.copy(alpha = 0.30f), tokens.surfaceCard, tokens.surfaceCard)
+                    } else {
+                        listOf(tokens.accent.copy(alpha = 0.36f), Color(0xFF1F1624), Color(0xFF11131A))
+                    }
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(20.dp))
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(tokens.accent.copy(alpha = 0.36f), Color(0xFF1F1624), Color(0xFF11131A))
-                                )
-                            )
-                            .border(0.8.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
+                            .background(Brush.linearGradient(heroGradient))
+                            .border(0.8.dp, LocalLumenTokens.current.textPrimary.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
                             .bouncyClickable {
                                 selectedPlaylistId = null
                                 selectedKind = SmartPlaylistKind.FAVORITES
@@ -256,9 +259,9 @@ fun PlaylistScreen(
                             }
                             Spacer(Modifier.width(16.dp))
                             Column {
-                                Text(strings.favPlaylistTitle, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(strings.favPlaylistTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.height(4.dp))
-                                Text(strings.trackCountFull(favSongs.size), color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
+                                Text(strings.trackCountFull(favSongs.size), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f), fontSize = 13.sp)
                             }
                         }
                     }
@@ -290,8 +293,8 @@ fun PlaylistScreen(
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.mostPlayedTitle, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
-                            Text(strings.songCount(topPlayedSongs.size), color = Color.White.copy(alpha = 0.56f), fontSize = 12.5.sp)
+                            Text(strings.mostPlayedTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(strings.songCount(topPlayedSongs.size), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f), fontSize = 12.5.sp)
                         }
                     }
                 }
@@ -315,15 +318,15 @@ fun PlaylistScreen(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color.White.copy(alpha = 0.08f)),
+                                .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.History, contentDescription = null, tint = Color.White)
+                            Icon(Icons.Rounded.History, contentDescription = null, tint = LocalLumenTokens.current.iconTint)
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.recentPlayedTitle, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
-                            Text(strings.trackCountFull(recentSongs.size), color = Color.White.copy(alpha = 0.56f), fontSize = 12.5.sp)
+                            Text(strings.recentPlayedTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(strings.trackCountFull(recentSongs.size), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f), fontSize = 12.5.sp)
                         }
                     }
                 }
@@ -348,18 +351,18 @@ fun PlaylistScreen(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(Color.White.copy(alpha = 0.08f)),
+                                .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null, tint = tokens.accent)
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(pl.name, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
-                            Text(strings.trackCountFull(tracks.size), color = Color.White.copy(alpha = 0.56f), fontSize = 12.5.sp)
+                            Text(pl.name, color = LocalLumenTokens.current.textPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold)
+                            Text(strings.trackCountFull(tracks.size), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f), fontSize = 12.5.sp)
                         }
                         IconButton(onClick = { onDeletePlaylist(pl.id) }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = strings.delete, tint = Color.White.copy(alpha = 0.48f))
+                            Icon(Icons.Rounded.Delete, contentDescription = strings.delete, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.48f))
                         }
                     }
                 }
@@ -370,8 +373,8 @@ fun PlaylistScreen(
     if (showCreateDialog) {
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            containerColor = Color(0xFF151820),
-            titleContentColor = Color.White,
+            containerColor = LocalLumenTokens.current.surfaceElevated,
+            titleContentColor = LocalLumenTokens.current.textPrimary,
             title = { Text(strings.createPlaylist) },
             text = {
                 OutlinedTextField(
@@ -381,12 +384,12 @@ fun PlaylistScreen(
                     placeholder = { Text(strings.playlistNameHint) },
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = tokens.accent,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.24f),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
+                        unfocusedBorderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.24f),
+                        focusedTextColor = LocalLumenTokens.current.textPrimary,
+                        unfocusedTextColor = LocalLumenTokens.current.textPrimary,
                         cursorColor = tokens.accent,
-                        focusedPlaceholderColor = Color.White.copy(alpha = 0.48f),
-                        unfocusedPlaceholderColor = Color.White.copy(alpha = 0.48f)
+                        focusedPlaceholderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.48f),
+                        unfocusedPlaceholderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.48f)
                     )
                 )
             },
@@ -405,7 +408,7 @@ fun PlaylistScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) {
-                    Text(strings.cancel, color = Color.White.copy(alpha = 0.7f))
+                    Text(strings.cancel, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.7f))
                 }
             }
         )
@@ -415,8 +418,8 @@ fun PlaylistScreen(
 @Composable
 private fun StatCell(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(value, color = LocalLumenTokens.current.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(2.dp))
-        Text(label, color = Color.White.copy(alpha = 0.54f), fontSize = 11.sp)
+        Text(label, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.54f), fontSize = 11.sp)
     }
 }

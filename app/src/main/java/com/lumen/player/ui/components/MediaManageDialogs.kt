@@ -71,19 +71,19 @@ fun EditMediaDialog(
 
     val tfColors = OutlinedTextFieldDefaults.colors(
         focusedBorderColor = tokens.accent,
-        unfocusedBorderColor = Color.White.copy(alpha = 0.22f),
-        focusedTextColor = Color.White,
-        unfocusedTextColor = Color.White,
+        unfocusedBorderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.22f),
+        focusedTextColor = LocalLumenTokens.current.textPrimary,
+        unfocusedTextColor = LocalLumenTokens.current.textPrimary,
         cursorColor = tokens.accent,
         focusedLabelColor = tokens.accent,
-        unfocusedLabelColor = Color.White.copy(alpha = 0.62f)
+        unfocusedLabelColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.62f)
     )
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF151822),
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
+        containerColor = LocalLumenTokens.current.surfaceElevated,
+        titleContentColor = LocalLumenTokens.current.textPrimary,
+        textContentColor = LocalLumenTokens.current.textPrimary,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -149,7 +149,7 @@ fun EditMediaDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.05f))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
@@ -157,13 +157,13 @@ fun EditMediaDialog(
                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
                         Text(
                             text = strings.renamePhysicalToggleTitle,
-                            color = Color.White,
+                            color = LocalLumenTokens.current.textPrimary,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = strings.renamePhysicalToggleDesc,
-                            color = Color.White.copy(alpha = 0.56f),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                             fontSize = 11.sp,
                             lineHeight = 15.sp
                         )
@@ -174,8 +174,8 @@ fun EditMediaDialog(
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = tokens.onAccent,
                             checkedTrackColor = tokens.accent,
-                            uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
-                            uncheckedTrackColor = Color.White.copy(alpha = 0.14f)
+                            uncheckedThumbColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f),
+                            uncheckedTrackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.14f)
                         )
                     )
                 }
@@ -196,7 +196,7 @@ fun EditMediaDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(strings.cancel, color = Color.White.copy(alpha = 0.72f))
+                Text(strings.cancel, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f))
             }
         }
     )
@@ -225,9 +225,9 @@ fun DeleteMediaChoiceDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF151822),
-        titleContentColor = Color.White,
-        textContentColor = Color.White,
+        containerColor = LocalLumenTokens.current.surfaceElevated,
+        titleContentColor = LocalLumenTokens.current.textPrimary,
+        textContentColor = LocalLumenTokens.current.textPrimary,
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -250,12 +250,12 @@ fun DeleteMediaChoiceDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.05f))
                         .padding(12.dp)
                 ) {
                     Text(
                         text = displayTitle,
-                        color = Color.White,
+                        color = LocalLumenTokens.current.textPrimary,
                         fontSize = 14.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -264,7 +264,7 @@ fun DeleteMediaChoiceDialog(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = displaySub,
-                        color = Color.White.copy(alpha = 0.56f),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                         fontSize = 11.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -276,7 +276,7 @@ fun DeleteMediaChoiceDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.07f))
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.07f))
                         .border(0.8.dp, tokens.cardBorderTop, RoundedCornerShape(14.dp))
                         .bouncyClickable { onDeleteFromListOnly() }
                         .padding(13.dp),
@@ -300,14 +300,14 @@ fun DeleteMediaChoiceDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = strings.deleteOptionListTitle,
-                            color = Color.White,
+                            color = LocalLumenTokens.current.textPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = if (isFolder) strings.deleteOptionListFolderDesc else strings.deleteOptionListSongDesc,
-                            color = Color.White.copy(alpha = 0.62f),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.62f),
                             fontSize = 11.5.sp,
                             lineHeight = 16.sp
                         )
@@ -353,7 +353,7 @@ fun DeleteMediaChoiceDialog(
                                 is DeleteTarget.Single -> strings.deleteOptionDiskFileDesc
                                 is DeleteTarget.Folder -> strings.deleteOptionDiskFolderDesc(target.items.size)
                             },
-                            color = Color.White.copy(alpha = 0.68f),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.68f),
                             fontSize = 11.5.sp,
                             lineHeight = 16.sp
                         )
@@ -364,7 +364,7 @@ fun DeleteMediaChoiceDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text(strings.cancel, color = Color.White.copy(alpha = 0.78f), fontWeight = FontWeight.Medium)
+                Text(strings.cancel, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.78f), fontWeight = FontWeight.Medium)
             }
         }
     )

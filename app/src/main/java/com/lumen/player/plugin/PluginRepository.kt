@@ -1,6 +1,7 @@
 package com.lumen.player.plugin
 
 import android.content.Context
+import com.lumen.player.ui.i18n.t
 import android.net.Uri
 import com.lumen.player.domain.model.MediaItemModel
 import kotlinx.coroutines.CancellationException
@@ -81,9 +82,9 @@ class PluginRepository(
             extraHeaders.forEach { (k, v) -> builder.header(k, v) }
             httpClient.newCall(builder.build()).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    throw IllegalStateException("请求失败 (${resp.code})：$url")
+                    throw IllegalStateException(t("请求失败 (%s)：%s", resp.code, url))
                 }
-                resp.body?.string() ?: throw IllegalStateException("空响应内容")
+                resp.body?.string() ?: throw IllegalStateException(t("空响应内容"))
             }
         }
 
@@ -94,7 +95,7 @@ class PluginRepository(
     suspend fun syncFromServerManifest(manifestUrl: String): Int {
         val trimmed = manifestUrl.trim()
         require(trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-            "请输入有效的 http/https 链接"
+            t("请输入有效的 http/https 链接")
         }
         val body = fetchText(trimmed)
         if (!trimmed.endsWith(".json", ignoreCase = true) && !body.trimStart().startsWith("{")) {
@@ -130,7 +131,7 @@ class PluginRepository(
     suspend fun installFromLocalUri(uri: Uri): InstalledPlugin = withContext(Dispatchers.IO) {
         val code = context.contentResolver.openInputStream(uri)?.use {
             it.bufferedReader(Charsets.UTF_8).readText()
-        } ?: throw IllegalStateException("无法读取所选插件文件")
+        } ?: throw IllegalStateException(t("无法读取所选插件文件"))
         installFromCode(code, sourceUrl = uri.toString(), customId = null, customName = null, enabled = true)
     }
 
@@ -141,7 +142,7 @@ class PluginRepository(
         customName: String?,
         enabled: Boolean
     ): InstalledPlugin = withContext(Dispatchers.IO) {
-        val fallbackName = customName?.takeIf { it.isNotBlank() } ?: "自定义音源"
+        val fallbackName = customName?.takeIf { it.isNotBlank() } ?: t("自定义音源")
         val (detectedName, version, author) = runCatching {
             engine.inspectPluginMetadata(code, fallbackName)
         }.getOrElse {
@@ -253,7 +254,7 @@ class PluginRepository(
                     val title = item.optString("SONGNAME").ifBlank { item.optString("NAME") }
                         .replace("&nbsp;", " ")
                     if (rid.isBlank() || title.isBlank()) continue
-                    val artist = item.optString("ARTIST", "未知艺术家").replace("&nbsp;", " ")
+                    val artist = item.optString("ARTIST", t("未知艺术家")).replace("&nbsp;", " ")
                     val album = item.optString("ALBUM", "").replace("&nbsp;", " ")
                     val dur = item.optString("DURATION", "0").toLongOrNull() ?: 0L
                     val picShort = item.optString("web_albumpic_short")
@@ -305,7 +306,7 @@ class PluginRepository(
                                 append(artistsArr.optJSONObject(a)?.optString("name").orEmpty())
                             }
                         }
-                    }.ifBlank { "未知艺术家" }
+                    }.ifBlank { t("未知艺术家") }
                     val albumObj = item.optJSONObject("album")
                     val album = albumObj?.optString("name").orEmpty()
                     val dur = item.optLong("duration", 0L) / 1000L
@@ -429,14 +430,14 @@ class PluginRepository(
             val first = lxPlugins.first().first
             // 多类型真实榜单：每个榜单详情通过搜索关键词获取真实歌曲（自带封面）
             listOf(
-                OnlineTopList("lx_chart_hot", first.id, first.name, "热门流行", null, "当下最热流行歌曲"),
-                OnlineTopList("lx_chart_douyin", first.id, first.name, "抖音热歌", null, "短视频热门 BGM"),
-                OnlineTopList("lx_chart_classic", first.id, first.name, "经典老歌", null, "传唱多年的经典金曲"),
-                OnlineTopList("lx_chart_cantonese", first.id, first.name, "粤语经典", null, "经典粤语歌曲"),
-                OnlineTopList("lx_chart_film", first.id, first.name, "影视金曲", null, "影视剧主题曲精选"),
-                OnlineTopList("lx_chart_euro", first.id, first.name, "欧美流行", null, "欧美热门流行"),
-                OnlineTopList("lx_chart_guofeng", first.id, first.name, "国风古风", null, "国风古风歌曲"),
-                OnlineTopList("lx_chart_rock", first.id, first.name, "摇滚经典", null, "摇滚与乐队经典")
+                OnlineTopList("lx_chart_hot", first.id, first.name, t("热门流行"), null, t("当下最热流行歌曲")),
+                OnlineTopList("lx_chart_douyin", first.id, first.name, t("抖音热歌"), null, t("短视频热门 BGM")),
+                OnlineTopList("lx_chart_classic", first.id, first.name, t("经典老歌"), null, t("传唱多年的经典金曲")),
+                OnlineTopList("lx_chart_cantonese", first.id, first.name, t("粤语经典"), null, t("经典粤语歌曲")),
+                OnlineTopList("lx_chart_film", first.id, first.name, t("影视金曲"), null, t("影视剧主题曲精选")),
+                OnlineTopList("lx_chart_euro", first.id, first.name, t("欧美流行"), null, t("欧美热门流行")),
+                OnlineTopList("lx_chart_guofeng", first.id, first.name, t("国风古风"), null, t("国风古风歌曲")),
+                OnlineTopList("lx_chart_rock", first.id, first.name, t("摇滚经典"), null, t("摇滚与乐队经典"))
             )
         } else {
             emptyList()
@@ -447,14 +448,14 @@ class PluginRepository(
 
     suspend fun fetchTopListDetail(topList: OnlineTopList): List<OnlineTrackItem> {
         val lxKeywords = mapOf(
-            "lx_chart_hot" to "热门流行",
-            "lx_chart_douyin" to "抖音热歌",
-            "lx_chart_classic" to "经典老歌",
-            "lx_chart_cantonese" to "粤语经典",
-            "lx_chart_film" to "影视金曲",
-            "lx_chart_euro" to "欧美流行",
-            "lx_chart_guofeng" to "国风古风",
-            "lx_chart_rock" to "摇滚经典"
+            "lx_chart_hot" to t("热门流行"),
+            "lx_chart_douyin" to t("抖音热歌"),
+            "lx_chart_classic" to t("经典老歌"),
+            "lx_chart_cantonese" to t("粤语经典"),
+            "lx_chart_film" to t("影视金曲"),
+            "lx_chart_euro" to t("欧美流行"),
+            "lx_chart_guofeng" to t("国风古风"),
+            "lx_chart_rock" to t("摇滚经典")
         )
         if (topList.id in lxKeywords) {
             val lx = enabledLxPlugins().firstOrNull()?.first ?: return emptyList()
@@ -479,9 +480,9 @@ class PluginRepository(
             lyric = runCatching { fetchLxLyric(track) }.getOrNull()
         } else {
             val plugin = _plugins.value.firstOrNull { it.id == track.pluginId }
-                ?: throw IllegalStateException("找不到对应插件：${track.pluginName}")
+                ?: throw IllegalStateException(t("找不到对应插件：%s", track.pluginName))
             val code = readPluginCode(plugin)
-                ?: throw IllegalStateException("插件文件已丢失：${track.pluginName}")
+                ?: throw IllegalStateException(t("插件文件已丢失：%s", track.pluginName))
 
             source = engine.resolveMediaSource(code, track, quality = "standard")
             lyric = runCatching { engine.fetchLyric(code, track) }.getOrNull()
@@ -521,7 +522,7 @@ class PluginRepository(
             val songId = meta.optString("songmid")
                 .ifBlank { meta.optString("hash") }
                 .ifBlank { track.id.removePrefix("kw_").removePrefix("wy_") }
-            if (songId.isBlank()) throw IllegalStateException("缺少歌曲 ID")
+            if (songId.isBlank()) throw IllegalStateException(t("缺少歌曲 ID"))
 
             val candidates = when (origin) {
                 "wy" -> listOf("https://music.163.com/song/media/outer/url?id=$songId.mp3")
@@ -548,7 +549,7 @@ class PluginRepository(
                         val audioLike = ct.contains("audio") || ct.contains("mpeg") ||
                             ct.contains("octet-stream") || ct.contains("mp3")
                         if (!resp.isSuccessful || !audioLike) {
-                            throw IllegalStateException("直链不可用 (HTTP ${resp.code}, $ct)")
+                            throw IllegalStateException(t("直链不可用 (HTTP %d, %s)", resp.code, ct))
                         }
                         resp.request.url.toString()
                     }
@@ -560,14 +561,14 @@ class PluginRepository(
                 }
                 lastError = attempt.exceptionOrNull()?.message
             }
-            throw IllegalStateException(lastError ?: "官方直连不可用")
+            throw IllegalStateException(lastError ?: t("官方直连不可用"))
         }
 
     /** 官方直连失败时的兜底：按优先级逐个尝试已启用的 LX 音源脚本，并限制总耗时。 */
     private suspend fun resolveFromLxPlugins(track: OnlineTrackItem): ResolvedMediaSource {
         val candidates = enabledLxPlugins()
         if (candidates.isEmpty()) {
-            throw IllegalStateException("官方直连不可用，且未启用任何可用音源")
+            throw IllegalStateException(t("官方直连不可用，且未启用任何可用音源"))
         }
         val ordered = candidates.sortedBy { if (it.first.id == track.pluginId) 0 else 1 }
         var lastErr: Throwable? = null
@@ -596,7 +597,7 @@ class PluginRepository(
             resolved
         }
         return found ?: throw IllegalStateException(
-            "所有已启用音源均无法解析：${lastErr?.message ?: "音源服务暂不可用"}"
+            t("所有已启用音源均无法解析：%s", lastErr?.message ?: t("音源服务暂不可用"))
         )
     }
 
@@ -644,11 +645,11 @@ class PluginRepository(
             headers.forEach { (k, v) -> builder.header(k, v) }
             probeClient.newCall(builder.build()).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    throw IllegalStateException("直链不可用 (HTTP ${resp.code})")
+                    throw IllegalStateException(t("直链不可用 (HTTP %s)", resp.code))
                 }
                 val ct = resp.header("Content-Type").orEmpty().lowercase()
                 if (ct.contains("text/html")) {
-                    throw IllegalStateException("直链返回网页而非音频")
+                    throw IllegalStateException(t("直链返回网页而非音频"))
                 }
             }
         }

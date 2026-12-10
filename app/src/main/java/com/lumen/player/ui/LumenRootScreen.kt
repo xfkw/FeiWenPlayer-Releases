@@ -38,6 +38,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.ContentCut
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -77,6 +78,7 @@ import com.lumen.player.BuildConfig
 import com.lumen.player.data.local.CarUiMode
 import com.lumen.player.data.local.FileOpResult
 import com.lumen.player.data.remote.UpdateCheckResult
+import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.domain.model.IslandState
 import com.lumen.player.domain.model.MediaItemModel
 import com.lumen.player.ui.car.CarPlayCockpitScreen
@@ -87,8 +89,11 @@ import com.lumen.player.ui.components.FloatingMiniNowPlayingBar
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.i18n.LocalAppStrings
 import com.lumen.player.ui.i18n.resolveAppStrings
+import com.lumen.player.ui.home.HomeScreen
+import com.lumen.player.ui.home.NasBrowserScreen
 import com.lumen.player.ui.island.DynamicTopIsland
 import com.lumen.player.ui.island.rememberCutoutIslandSpec
+import com.lumen.player.ui.tools.MediaRepairScreen
 import com.lumen.player.ui.library.LibraryScreen
 import com.lumen.player.ui.player.NowPlayingSheet
 import com.lumen.player.ui.playlist.PlaylistScreen
@@ -96,6 +101,7 @@ import com.lumen.player.ui.settings.AboutScreen
 import com.lumen.player.ui.settings.NasSettingsScreen
 import com.lumen.player.ui.settings.PluginManagerScreen
 import com.lumen.player.ui.settings.SettingsScreen
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 import com.lumen.player.ui.theme.LumenTheme
 import com.lumen.player.ui.tools.AudioToolsScreen
@@ -107,6 +113,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 enum class RootTab {
+    HOME,
     MUSIC,
     VIDEO,
     PLAYLIST,
@@ -119,7 +126,8 @@ fun LumenRootScreen(
     hasStoragePermission: Boolean,
     isInPipMode: Boolean,
     onRequestPermissions: () -> Unit,
-    onEnterPip: () -> Unit
+    onEnterPip: () -> Unit,
+    onSetStatusBarHidden: (Boolean) -> Unit = {}
 ) {
     val prefsOrNull by container.preferencesStore.preferences.collectAsState(initial = null)
     val prefs = prefsOrNull ?: return
@@ -138,6 +146,10 @@ fun LumenRootScreen(
         initial = com.lumen.player.data.nas.NasConfig()
     )
     val nasStatus by container.nasMediaSource.status.collectAsState()
+    val backfillProgress by container.artworkBackfillService.progress.collectAsState()
+    val lyricsBackfillProgress by container.lyricsBackfillService.progress.collectAsState()
+    val lyricCachedIds by container.lyricsRepository.cachedLyricIds.collectAsState(initial = emptySet())
+    val artworkVerifiedIds by container.mediaRepository.verifiedArtworkIds.collectAsState(initial = emptySet())
 
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -146,13 +158,16 @@ fun LumenRootScreen(
 
     var activeTab by remember {
         mutableStateOf(
-            RootTab.entries.firstOrNull { it.name == prefs.lastRootTab } ?: RootTab.MUSIC
+            RootTab.entries.firstOrNull { it.name == prefs.lastRootTab } ?: RootTab.HOME
         )
     }
     var showSettings by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
     var showPluginManager by remember { mutableStateOf(false) }
     var showNasSettings by remember { mutableStateOf(false) }
+    var showRepairCenter by remember { mutableStateOf(false) }
+    // 音乐首页的子路由：null=新首页，其它=进入对应音乐库视图 / NAS 媒体库浏览
+    var musicSubRoute by remember { mutableStateOf<String?>(null) }
     var startInLyricsMode by remember { mutableStateOf(false) }
     var startWithQueueOpen by remember { mutableStateOf(false) }
 
@@ -251,8 +266,28 @@ fun LumenRootScreen(
             }
             val isFullscreenPlayerOpen = !isCarMode && playbackState.islandState == IslandState.FULLSCREEN && playbackState.currentItem != null
             val isExpandedIsland = !isCarMode && playbackState.islandState == IslandState.EXPANDED && playbackState.currentItem != null
+
+            // 状态栏策略：常规页默认显示系统状态栏（信号/时间/电量，可在设置中关闭），
+            // 播放页与视频页始终全屏沉浸隐藏
+            val immersiveForStatusBar = isFullscreenPlayerOpen || playbackState.isVideoScreenVisible
+            val statusBarShown = !prefs.hideStatusBar && !immersiveForStatusBar
+            LaunchedEffect(statusBarShown) {
+                onSetStatusBarHidden(!statusBarShown)
+            }
+
+            // 冷启动后台封面补全：首次有音频数据且开关打开时延迟触发一次增量补全，
+            // 只补缺封面的歌，带限流；不阻塞界面、每次会话仅一次。
+            var autoBackfillTriggered by remember { mutableStateOf(false) }
+            LaunchedEffect(audioItems.size, prefs.autoFetchOnlineArtwork) {
+                if (!autoBackfillTriggered && prefs.autoFetchOnlineArtwork && audioItems.isNotEmpty()) {
+                    autoBackfillTriggered = true
+                    kotlinx.coroutines.delay(8000L)
+                    container.artworkBackfillService.start(ignoreCache = false, onlyMissing = true)
+                }
+            }
+
             // 由系统 DisplayCutout 真实矩形推导顶部安全区，所有机型/分辨率/挖孔尺寸自适应
-            val cutoutSpec = rememberCutoutIslandSpec(statusBarVisible = !prefs.hideStatusBar)
+            val cutoutSpec = rememberCutoutIslandSpec(statusBarVisible = statusBarShown)
             // 首页不再显示紧凑态顶部胶囊（应用内界面全屏），仅展开态保留顶部卡片
             val hasTopIsland = isExpandedIsland
             val contentTopPad = cutoutSpec.headerTotalTopDp + if (hasTopIsland) 6.dp else 0.dp
@@ -263,16 +298,18 @@ fun LumenRootScreen(
                 !playbackState.isVideoScreenVisible &&
                 !showSettings &&
                 !showAbout &&
-                !showNasSettings
+                !showNasSettings &&
+                !showRepairCenter
             val listBottomPadding = 16.dp
 
             // BackHandler hierarchy for fullscreen sheet & expanded top card
-            BackHandler(enabled = isExpandedIsland && !isFullscreenPlayerOpen && !showSettings && !showAbout && !showNasSettings && !playbackState.isVideoScreenVisible) {
+            BackHandler(enabled = isExpandedIsland && !isFullscreenPlayerOpen && !showSettings && !showAbout && !showNasSettings && !showRepairCenter && !playbackState.isVideoScreenVisible) {
                 container.playerController.setIslandState(IslandState.COMPACT)
             }
             BackHandler(enabled = isFullscreenPlayerOpen && !playbackState.isVideoScreenVisible) {
                 container.playerController.setIslandState(IslandState.COMPACT)
             }
+            BackHandler(enabled = showRepairCenter) { showRepairCenter = false }
 
             val backdropScale by animateFloatAsState(
                 targetValue = if (isFullscreenPlayerOpen) 0.93f else 1.0f,
@@ -346,11 +383,11 @@ fun LumenRootScreen(
                                     verticalArrangement = Arrangement.Center,
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
-                                    Text(strings.welcomeTitle, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                    Text(strings.welcomeTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                                     Spacer(Modifier.height(10.dp))
                                     Text(
                                         text = strings.welcomeDesc,
-                                        color = Color.White.copy(alpha = 0.68f),
+                                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.68f),
                                         fontSize = 14.sp
                                     )
                                     Spacer(Modifier.height(22.dp))
@@ -364,7 +401,30 @@ fun LumenRootScreen(
                                 }
                             } else {
                                 when (activeTab) {
-                                    RootTab.MUSIC -> LibraryScreen(
+                                    // 首页与音乐库共用同一分支：首页固定渲染 HomeScreen，
+                                    // 音乐 Tab 固定渲染歌曲库（含 NAS 浏览子路由）
+                                    RootTab.HOME, RootTab.MUSIC -> if (activeTab == RootTab.MUSIC && musicSubRoute == "nas") {
+                                        NasBrowserScreen(
+                                            remoteItems = audioItems + videoItems,
+                                            status = nasStatus,
+                                            isConfigured = nasConfig.enabled && nasConfig.isConfigured,
+                                            isScanning = isScanning,
+                                            currentMediaId = playbackState.currentItem?.id,
+                                            isPlaying = playbackState.isPlaying,
+                                            cutoutSpec = cutoutSpec,
+                                            bottomContentPadding = listBottomPadding,
+                                            onBack = {
+                                                musicSubRoute = null
+                                                activeTab = RootTab.HOME
+                                            },
+                                            onOpenSettings = { showNasSettings = true },
+                                            onRefresh = { triggerManualScan() },
+                                            onPlaySong = { item, queue ->
+                                                container.playerController.playMedia(item, queue)
+                                            }
+                                        )
+                                    } else if (activeTab == RootTab.MUSIC) {
+                                        LibraryScreen(
                                         songs = audioItems,
                                         playlists = playlists,
                                         favoriteIds = favoriteIds,
@@ -442,10 +502,92 @@ fun LumenRootScreen(
                                                 }
                                                 container.playerController.playMedia(mediaItem, listOf(mediaItem))
                                             } catch (t: Throwable) {
-                                                snackbarHostState.showSnackbar("在线播放失败：${t.message ?: "无法解析播放链接"}")
+                                                snackbarHostState.showSnackbar(t("在线播放失败：%s", t.message ?: t("无法解析播放链接")))
                                             }
+                                        },
+                                        initialTab = when (musicSubRoute) {
+                                            "albums" -> com.lumen.player.ui.library.LibraryTab.ALBUMS
+                                            "artists" -> com.lumen.player.ui.library.LibraryTab.ARTISTS
+                                            "folders" -> com.lumen.player.ui.library.LibraryTab.FOLDERS
+                                            "discover" -> com.lumen.player.ui.library.LibraryTab.DISCOVER
+                                            else -> com.lumen.player.ui.library.LibraryTab.SONGS
+                                        },
+                                        showBackToHome = true,
+                                        onBackToHome = {
+                                            musicSubRoute = null
+                                            activeTab = RootTab.HOME
                                         }
                                     )
+                                    } else {
+                                        HomeScreen(
+                                            songs = audioItems,
+                                            playlists = playlists,
+                                            favoriteIds = favoriteIds,
+                                            playCountMap = playCountMap,
+                                            recentIds = recentIds,
+                                            currentMediaId = playbackState.currentItem?.id,
+                                            isPlaying = playbackState.isPlaying,
+                                            isScanning = isScanning,
+                                            layoutMode = prefs.libraryLayoutMode,
+                                            sortBy = prefs.librarySortBy,
+                                            sortAsc = prefs.librarySortAsc,
+                                            cutoutSpec = cutoutSpec,
+                                            bottomContentPadding = listBottomPadding,
+                                            onPlaySong = { item, queue ->
+                                                if (item.id == playbackState.currentItem?.id) {
+                                                    startInLyricsMode = false
+                                                    startWithQueueOpen = false
+                                                    container.playerController.setIslandState(IslandState.FULLSCREEN)
+                                                } else {
+                                                    container.playerController.playMedia(item, queue)
+                                                }
+                                            },
+                                            onEnqueueNext = { item ->
+                                                container.playerController.enqueueNext(item)
+                                                scope.launch { snackbarHostState.showSnackbar("${strings.enqueuedNextToast}: ${item.title}") }
+                                            },
+                                            onToggleFavorite = { mediaId ->
+                                                scope.launch { container.mediaRepository.toggleFavorite(mediaId) }
+                                            },
+                                            onShuffleAll = { list ->
+                                                if (list.isNotEmpty()) {
+                                                    val shuffled = list.shuffled()
+                                                    container.playerController.setShuffleEnabled(true)
+                                                    container.playerController.playMedia(shuffled.first(), shuffled)
+                                                }
+                                            },
+                                            onRefresh = { triggerManualScan() },
+                                            onOpenSettings = { showSettings = true },
+                                            onCycleTheme = {
+                                                val all = AppThemeStyle.entries
+                                                val next = all[(all.indexOf(prefs.themeStyle) + 1) % all.size]
+                                                scope.launch {
+                                                    container.preferencesStore.setThemeStyle(next)
+                                                    snackbarHostState.showSnackbar(t("主题已切换：%s", next.displayName))
+                                                }
+                                            },
+                                            onOpenSearch = { musicSubRoute = "songs"; activeTab = RootTab.MUSIC },
+                                            onOpenNas = { musicSubRoute = "nas"; activeTab = RootTab.MUSIC },
+                                            onOpenAllSongs = { musicSubRoute = "songs"; activeTab = RootTab.MUSIC },
+                                            onOpenAlbums = { musicSubRoute = "albums"; activeTab = RootTab.MUSIC },
+                                            onOpenArtists = { musicSubRoute = "artists"; activeTab = RootTab.MUSIC },
+                                            onOpenPlaylist = { musicSubRoute = "songs"; activeTab = RootTab.MUSIC },
+                                            onChangeLayout = { mode ->
+                                                scope.launch { container.preferencesStore.setLibraryLayoutMode(mode) }
+                                            },
+                                            onChangeSort = { by, asc ->
+                                                scope.launch { container.preferencesStore.setLibrarySort(by, asc) }
+                                            },
+                                            onAddToPlaylist = { pid, mid ->
+                                                scope.launch {
+                                                    container.mediaRepository.addToPlaylist(pid, mid)
+                                                    snackbarHostState.showSnackbar(strings.addedToPlaylistToast)
+                                                }
+                                            },
+                                            onEditMedia = { item -> editingItem = item },
+                                            onDeleteMedia = { item -> deleteTarget = DeleteTarget.Single(item) }
+                                        )
+                                    }
 
                                     RootTab.VIDEO -> VideoLibraryScreen(
                                         videos = videoItems,
@@ -518,7 +660,8 @@ fun LumenRootScreen(
                                         onRefreshLibrary = { triggerManualScan() },
                                         onShowMessage = { msg ->
                                             scope.launch { snackbarHostState.showSnackbar(msg) }
-                                        }
+                                        },
+                                        onOpenRepairCenter = { showRepairCenter = true }
                                     )
                                 }
                             }
@@ -549,13 +692,13 @@ fun LumenRootScreen(
                             )
                         }
 
-                        // Compact 56dp 3-Tab Bottom Navigation Bar
+                        // Compact 56dp 5-Tab Bottom Navigation Bar
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .background(tokens.background)
                         ) {
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.08f), thickness = 0.5.dp)
+                            HorizontalDivider(color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f), thickness = 0.5.dp)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -565,33 +708,38 @@ fun LumenRootScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 val tabs = listOf(
+                                    Triple(RootTab.HOME, t("首页"), Icons.Rounded.Home),
                                     Triple(RootTab.MUSIC, strings.tabMusic, Icons.Rounded.MusicNote),
                                     Triple(RootTab.VIDEO, strings.tabVideo, Icons.Rounded.Movie),
                                     Triple(RootTab.PLAYLIST, strings.tabPlaylist, Icons.AutoMirrored.Rounded.QueueMusic),
-                                    Triple(RootTab.TOOLS, "工具", Icons.Rounded.ContentCut)
+                                    Triple(RootTab.TOOLS, t("工具"), Icons.Rounded.ContentCut)
                                 )
                                 tabs.forEach { (tab, label, icon) ->
                                     val selected = tab == activeTab
                                     Column(
                                         modifier = Modifier
+                                            .weight(1f)
+                                            .padding(horizontal = 2.dp)
                                             .clip(RoundedCornerShape(12.dp))
                                             .bouncyClickable {
                                                 activeTab = tab
+                                                // 回到首页时清空音乐库子路由，避免下次进入音乐 Tab 停留在旧视图
+                                                if (tab == RootTab.HOME) musicSubRoute = null
                                                 scope.launch { container.preferencesStore.setLastRootTab(tab.name) }
                                             }
-                                            .padding(horizontal = 16.dp, vertical = 5.dp),
+                                            .padding(vertical = 5.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally
                                     ) {
                                         Icon(
                                             imageVector = icon,
                                             contentDescription = label,
-                                            tint = if (selected) tokens.accent else Color.White.copy(alpha = 0.45f),
+                                            tint = if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.45f),
                                             modifier = Modifier.size(21.dp)
                                         )
                                         Spacer(Modifier.height(2.dp))
                                         Text(
                                             text = label,
-                                            color = if (selected) tokens.accent else Color.White.copy(alpha = 0.45f),
+                                            color = if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.45f),
                                             fontSize = 11.sp,
                                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                                         )
@@ -605,7 +753,7 @@ fun LumenRootScreen(
 
                 // SETTINGS OVERLAY
                 AnimatedVisibility(
-                    visible = showSettings && !showAbout && !showNasSettings,
+                    visible = showSettings && !showAbout && !showNasSettings && !showRepairCenter,
                     enter = slideInVertically { it / 6 } + fadeIn(),
                     exit = slideOutVertically { it / 6 } + fadeOut()
                 ) {
@@ -617,16 +765,14 @@ fun LumenRootScreen(
                         enabledPluginCount = installedPlugins.count { it.enabled },
                         onOpenPluginManager = { showPluginManager = true },
                         nasSummary = if (!nasConfig.enabled) {
-                            "未启用"
+                            t("未启用")
                         } else if (nasStatus.error != null) {
-                            "同步异常"
+                            t("同步异常")
                         } else {
-                            "音频 ${nasStatus.audioCount} 首 · 视频 ${nasStatus.videoCount} 部"
+                            t("音频 %d 首 · 视频 %d 部", nasStatus.audioCount, nasStatus.videoCount)
                         },
                         onOpenNas = { showNasSettings = true },
                         onSelectLanguage = { lang -> scope.launch { container.preferencesStore.setAppLanguage(lang) } },
-                        onSelectTheme = { style -> scope.launch { container.preferencesStore.setThemeStyle(style) } },
-                        onSelectTrackSwitchAnim = { anim -> scope.launch { container.preferencesStore.setTrackSwitchAnim(anim) } },
                         onTogglePlayerEffects = { en -> scope.launch { container.preferencesStore.setEnablePlayerEffects(en) } },
                         onSelectVinylRhythmStyle = { style -> scope.launch { container.preferencesStore.setVinylRhythmStyle(style) } },
                         onToggleMilestoneWhispers = { en -> scope.launch { container.preferencesStore.setEnableMilestoneWhispers(en) } },
@@ -650,6 +796,11 @@ fun LumenRootScreen(
                         },
                         onToggleAutoOnlineArtwork = { enabled ->
                             scope.launch { container.preferencesStore.setAutoOnlineArtwork(enabled) }
+                        },
+                        backfillRunning = backfillProgress.running,
+                        backfillMessage = backfillProgress.message,
+                        onBackfillArtwork = {
+                            container.artworkBackfillService.start(ignoreCache = true, onlyMissing = true)
                         },
                         onToggleShowTranslation = { show ->
                             scope.launch { container.preferencesStore.setShowTranslation(show) }
@@ -718,6 +869,37 @@ fun LumenRootScreen(
                     )
                 }
 
+                // 本地音乐智能修复中心
+                AnimatedVisibility(
+                    visible = showRepairCenter,
+                    enter = slideInVertically { it / 6 } + fadeIn(),
+                    exit = slideOutVertically { it / 6 } + fadeOut()
+                ) {
+                    MediaRepairScreen(
+                        cutoutSpec = cutoutSpec,
+                        audioItems = audioItems,
+                        artworkVerifiedIds = artworkVerifiedIds,
+                        lyricCachedIds = lyricCachedIds,
+                        artworkProgress = backfillProgress,
+                        lyricsProgress = lyricsBackfillProgress,
+                        bottomPadding = 16.dp,
+                        onBack = { showRepairCenter = false },
+                        onRepairArtwork = {
+                            container.artworkBackfillService.start(
+                                ignoreCache = false,
+                                onlyMissing = true
+                            )
+                        },
+                        onRepairLyrics = {
+                            container.lyricsBackfillService.start()
+                        },
+                        onPlay = { item ->
+                            showRepairCenter = false
+                            container.playerController.playMedia(item, audioItems)
+                        }
+                    )
+                }
+
                 // ABOUT & GITHUB UPDATE OVERLAY
                 AnimatedVisibility(
                     visible = showAbout,
@@ -736,7 +918,7 @@ fun LumenRootScreen(
                 }
 
                 // TOP DYNAMIC ISLAND (仅展开态显示，紧凑态胶囊已隐藏以保持首页全屏)
-                if (isExpandedIsland && !playbackState.isVideoScreenVisible && !showSettings && !showAbout && !showNasSettings) {
+                if (isExpandedIsland && !playbackState.isVideoScreenVisible && !showSettings && !showAbout && !showNasSettings && !showRepairCenter) {
                     DynamicTopIsland(
                         playbackState = playbackState,
                         isFavorite = playbackState.currentItem?.id in favoriteIds,
@@ -789,6 +971,9 @@ fun LumenRootScreen(
                         startWithQueueOpen = startWithQueueOpen,
                         useVinylMode = prefs.useVinylMode,
                         trackSwitchAnim = prefs.trackSwitchAnim,
+                        onSelectTrackSwitchAnim = { anim ->
+                            scope.launch { container.preferencesStore.setTrackSwitchAnim(anim) }
+                        },
                         enableEffects = prefs.enablePlayerEffects,
                         rhythmStyle = prefs.vinylRhythmStyle,
                         onSelectRhythmStyle = { style -> scope.launch { container.preferencesStore.setVinylRhythmStyle(style) } },
@@ -990,9 +1175,9 @@ fun LumenRootScreen(
                         onDismissRequest = {
                             if (!isStartupUpdating) startupUpdatePrompt = null
                         },
-                        containerColor = Color(0xFF161922),
-                        titleContentColor = Color.White,
-                        textContentColor = Color.White.copy(alpha = 0.85f),
+                        containerColor = LocalLumenTokens.current.surfaceElevated,
+                        titleContentColor = LocalLumenTokens.current.textPrimary,
+                        textContentColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.85f),
                         title = {
                             Text(
                                 text = "${strings.newVersionFound} ${update.latestVersion}",
@@ -1004,13 +1189,13 @@ fun LumenRootScreen(
                             Column {
                                 Text(
                                     text = strings.currentVersionLabel(BuildConfig.VERSION_NAME),
-                                    color = Color.White.copy(alpha = 0.56f),
+                                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                                     fontSize = 12.sp
                                 )
                                 Spacer(Modifier.height(8.dp))
                                 Text(
                                     text = update.releaseNotes,
-                                    color = Color.White.copy(alpha = 0.82f),
+                                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.82f),
                                     fontSize = 13.sp,
                                     lineHeight = 19.sp
                                 )
@@ -1019,13 +1204,13 @@ fun LumenRootScreen(
                                     LinearProgressIndicator(
                                         progress = { startupDownloadProgress },
                                         color = LocalLumenTokens.current.accent,
-                                        trackColor = Color.White.copy(alpha = 0.14f),
+                                        trackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.14f),
                                         modifier = Modifier.fillMaxWidth()
                                     )
                                     Spacer(Modifier.height(6.dp))
                                     Text(
                                         text = "${strings.downloadingApk} ${(startupDownloadProgress * 100).toInt()}%",
-                                        color = Color.White.copy(alpha = 0.72f),
+                                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f),
                                         fontSize = 12.sp
                                     )
                                 }
@@ -1102,7 +1287,7 @@ fun LumenRootScreen(
                                         }
                                     }
                                 ) {
-                                    Text(strings.skipVersionBtn, color = Color.White.copy(alpha = 0.72f))
+                                    Text(strings.skipVersionBtn, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f))
                                 }
                             }
                         }

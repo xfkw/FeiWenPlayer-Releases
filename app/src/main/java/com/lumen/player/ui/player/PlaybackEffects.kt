@@ -74,6 +74,8 @@ import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.ln
 import kotlin.math.sin
+import com.lumen.player.ui.i18n.t
+import com.lumen.player.ui.theme.LocalLumenTokens
 
 /**
  * Unified icon-only control button with 300ms debounce, 1.0->1.15->1.0 spring feedback,
@@ -87,7 +89,7 @@ fun ControlButton(
     snackbarHostState: SnackbarHostState,
     feedbackMessage: String?,
     activeTint: Color,
-    inactiveTint: Color = Color.White.copy(alpha = 0.68f),
+    inactiveTint: Color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.68f),
     hapticEnabled: Boolean = true,
     onClick: () -> Unit
 ) {
@@ -584,7 +586,7 @@ fun FeiYueXunMinWordBanner(
 
             Text(
                 text = ch.toString(),
-                color = Color.White,
+                color = LocalLumenTokens.current.textPrimary,
                 fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 style = TextStyle(
@@ -624,7 +626,7 @@ fun LoveFullScreenOverlay(
     reduceMotion: Boolean,
     maxParticles: Int = 60,
     glowColor: Color = Color(0xFFFF7AA2),
-    whisperText: String = "被你发现啦。",
+    whisperText: String = t("被你发现啦。"),
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -744,7 +746,7 @@ fun LoveFullScreenOverlay(
             ) {
                 Text(
                     text = "LOVE",
-                    color = Color.White,
+                    color = LocalLumenTokens.current.textPrimary,
                     fontSize = 38.sp,
                     fontWeight = FontWeight.ExtraBold,
                     letterSpacing = 6.sp,
@@ -755,7 +757,7 @@ fun LoveFullScreenOverlay(
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = whisperText,
-                    color = Color.White.copy(alpha = 0.86f),
+                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.86f),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Medium
                 )
@@ -770,13 +772,13 @@ fun resolveCompanionWhisper(
     announcedKeys: Set<String>
 ): Pair<String, String?>? {
     val milestoneMap = mapOf(
-        1 to "第一次听这首歌，我记住你了。",
-        3 to "又来了，看来这首对你有点特别。",
-        5 to "第五次相遇，旋律已经开始熟悉。",
-        10 to "第十次了。有些歌，是会被听出感情的。",
-        20 to "第二十次。你按下播放的样子，我都快熟悉了。",
-        50 to "五十次。这首歌大概已经住进你的日常里了。",
-        100 to "一百次。谢谢你，一直没把它关掉。"
+        1 to t("第一次听这首歌，我记住你了。"),
+        3 to t("又来了，看来这首对你有点特别。"),
+        5 to t("第五次相遇，旋律已经开始熟悉。"),
+        10 to t("第十次了。有些歌，是会被听出感情的。"),
+        20 to t("第二十次。你按下播放的样子，我都快熟悉了。"),
+        50 to t("五十次。这首歌大概已经住进你的日常里了。"),
+        100 to t("一百次。谢谢你，一直没把它关掉。")
     )
 
     milestoneMap[playCount]?.let { line ->
@@ -786,15 +788,15 @@ fun resolveCompanionWhisper(
 
     if (playCount > 10 && playCount % 10 == 0) {
         val key = "${mediaId}_v_$playCount"
-        if (key !in announcedKeys) return "又是你，第 $playCount 次了。" to key
+        if (key !in announcedKeys) return t("又是你，第 %d 次了。", playCount) to key
     }
 
     // 8% chance random whisper when no milestone triggered
     if (playCount > 0 && kotlin.random.Random.nextFloat() < 0.08f) {
         val eggs = listOf(
-            "嘘——这次是悄悄话。",
-            "你发现了吗？我一直在。",
-            "这首歌的某个音符，其实是留给你的。"
+            t("嘘——这次是悄悄话。"),
+            t("你发现了吗？我一直在。"),
+            t("这首歌的某个音符，其实是留给你的。")
         )
         return eggs.random() to null
     }

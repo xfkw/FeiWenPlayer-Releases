@@ -121,6 +121,7 @@ import com.lumen.player.player.TrackOption
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.components.formatTimeMs
 import com.lumen.player.ui.i18n.LocalAppStrings
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -1013,10 +1014,10 @@ fun VideoPlayerScreen(
                                                 else -> Icons.Rounded.Repeat
                                             },
                                             contentDescription = when {
-                                                state.shuffleEnabled -> "随机播放"
-                                                state.repeatMode == RepeatMode.ALL -> "列表循环"
-                                                state.repeatMode == RepeatMode.ONE -> "单曲循环"
-                                                else -> "顺序播放"
+                                                state.shuffleEnabled -> t("随机播放")
+                                                state.repeatMode == RepeatMode.ALL -> t("列表循环")
+                                                state.repeatMode == RepeatMode.ONE -> t("单曲循环")
+                                                else -> t("顺序播放")
                                             },
                                             tint = if (isModeActive) tokens.accent else Color.White.copy(alpha = 0.60f),
                                             modifier = Modifier.size(16.dp)

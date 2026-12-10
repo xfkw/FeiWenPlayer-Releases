@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lumen.player.plugin.InstalledPlugin
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlinx.coroutines.launch
 
@@ -96,8 +97,8 @@ fun PluginManagerScreen(
             scope.launch {
                 isSyncing = true
                 runCatching { onInstallFromLocalUri(uri) }
-                    .onSuccess { p -> onShowMessage("已导入插件：${p.name}") }
-                    .onFailure { e -> onShowMessage("导入失败：${e.message ?: "未知错误"}") }
+                    .onSuccess { p -> onShowMessage(t("已导入插件：%s", p.name)) }
+                    .onFailure { e -> onShowMessage(t("导入失败：%s", e.message ?: t("未知错误"))) }
                 isSyncing = false
             }
         }
@@ -117,11 +118,11 @@ fun PluginManagerScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = Color.White)
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("返回"), tint = LocalLumenTokens.current.iconTint)
             }
             Text(
-                text = "音源与插件管理",
-                color = Color.White,
+                text = t("音源与插件管理"),
+                color = LocalLumenTokens.current.textPrimary,
                 fontSize = 21.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
@@ -154,11 +155,11 @@ fun PluginManagerScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.CloudSync, contentDescription = null, tint = tokens.accent)
                         Spacer(Modifier.width(8.dp))
-                        Text("服务器音源下发（兼容 MusicFree 协议）", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
+                        Text(t("服务器音源下发（兼容 MusicFree 协议）"), color = LocalLumenTokens.current.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Text(
-                        text = "清单地址：$currentManifestUrl",
-                        color = Color.White.copy(alpha = 0.62f),
+                        text = t("清单地址：%s", currentManifestUrl),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.62f),
                         fontSize = 12.sp,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -169,8 +170,8 @@ fun PluginManagerScreen(
                                 scope.launch {
                                     isSyncing = true
                                     runCatching { onSyncManifest(currentManifestUrl) }
-                                        .onSuccess { count -> onShowMessage("同步完成：共加载 $count 个音源") }
-                                        .onFailure { e -> onShowMessage("同步失败：${e.message ?: "请检查网络"}") }
+                                        .onSuccess { count -> onShowMessage(t("同步完成：共加载 %d 个音源", count)) }
+                                        .onFailure { e -> onShowMessage(t("同步失败：%s", e.message ?: "请检查网络")) }
                                     isSyncing = false
                                 }
                             },
@@ -179,13 +180,13 @@ fun PluginManagerScreen(
                             shape = CircleShape,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text("立即同步音源", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(t("立即同步音源"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
                         OutlinedButton(
                             onClick = { showEditManifestDialog = true },
                             shape = CircleShape
                         ) {
-                            Text("改地址", color = Color.White, fontSize = 12.5.sp)
+                            Text(t("改地址"), color = LocalLumenTokens.current.textPrimary, fontSize = 12.5.sp)
                         }
                     }
 
@@ -198,18 +199,18 @@ fun PluginManagerScreen(
                             shape = CircleShape,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Rounded.AddLink, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.AddLink, contentDescription = null, tint = LocalLumenTokens.current.iconTint, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("导入 .js 链接", color = Color.White, fontSize = 12.5.sp)
+                            Text(t("导入 .js 链接"), color = LocalLumenTokens.current.textPrimary, fontSize = 12.5.sp)
                         }
                         OutlinedButton(
                             onClick = { localJsLauncher.launch(arrayOf("*/*")) },
                             shape = CircleShape,
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.FolderOpen, contentDescription = null, tint = LocalLumenTokens.current.iconTint, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("本地导入 .js", color = Color.White, fontSize = 12.5.sp)
+                            Text(t("本地导入 .js"), color = LocalLumenTokens.current.textPrimary, fontSize = 12.5.sp)
                         }
                     }
                 }
@@ -221,16 +222,16 @@ fun PluginManagerScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(18.dp))
-                            .background(Color.White.copy(alpha = 0.04f))
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.04f))
                             .padding(28.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Rounded.Extension, contentDescription = null, tint = Color.White.copy(alpha = 0.35f), modifier = Modifier.size(38.dp))
+                            Icon(Icons.Rounded.Extension, contentDescription = null, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.35f), modifier = Modifier.size(38.dp))
                             Spacer(Modifier.height(10.dp))
-                            Text("尚未安装任何音源插件", color = Color.White.copy(alpha = 0.72f), fontSize = 14.sp)
+                            Text(t("尚未安装任何音源插件"), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f), fontSize = 14.sp)
                             Spacer(Modifier.height(4.dp))
-                            Text("请先在后台添加音源后点击上方“立即同步音源”，或直接导入 .js 插件", color = Color.White.copy(alpha = 0.48f), fontSize = 12.sp)
+                            Text(t("请先在后台添加音源后点击上方“立即同步音源”，或直接导入 .js 插件"), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.48f), fontSize = 12.sp)
                         }
                     }
                 }
@@ -248,22 +249,22 @@ fun PluginManagerScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(plugin.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(plugin.name, color = LocalLumenTokens.current.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Spacer(Modifier.width(6.dp))
                             Text("v${plugin.version}", color = tokens.accent, fontSize = 11.5.sp)
                         }
                         if (plugin.author.isNotBlank()) {
-                            Text("作者：${plugin.author}", color = Color.White.copy(alpha = 0.52f), fontSize = 11.5.sp)
+                            Text(t("作者：%s", plugin.author), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.52f), fontSize = 11.5.sp)
                         }
                     }
                     if (idx > 0) {
                         IconButton(onClick = { onMovePlugin(plugin.id, -1) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Rounded.ArrowUpward, contentDescription = "上移", tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.ArrowUpward, contentDescription = t("上移"), tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
                         }
                     }
                     if (idx < plugins.lastIndex) {
                         IconButton(onClick = { onMovePlugin(plugin.id, 1) }, modifier = Modifier.size(30.dp)) {
-                            Icon(Icons.Rounded.ArrowDownward, contentDescription = "下移", tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.ArrowDownward, contentDescription = t("下移"), tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
                         }
                     }
                     Switch(
@@ -272,7 +273,7 @@ fun PluginManagerScreen(
                         colors = SwitchDefaults.colors(checkedTrackColor = tokens.accent)
                     )
                     IconButton(onClick = { onRemovePlugin(plugin.id) }, modifier = Modifier.size(32.dp)) {
-                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "删除", tint = Color(0xFFFF7A85), modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = t("删除"), tint = Color(0xFFFF7A85), modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -282,15 +283,15 @@ fun PluginManagerScreen(
     if (showAddUrlDialog) {
         AlertDialog(
             onDismissRequest = { showAddUrlDialog = false },
-            containerColor = Color(0xFF171A24),
-            title = { Text("从 URL 导入插件", color = Color.White, fontWeight = FontWeight.Bold) },
+            containerColor = LocalLumenTokens.current.surfaceElevated,
+            title = { Text(t("从 URL 导入插件"), color = LocalLumenTokens.current.textPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = urlInput,
                     onValueChange = { urlInput = it },
-                    placeholder = { Text("https://.../plugin.js", color = Color.White.copy(alpha = 0.4f)) },
+                    placeholder = { Text("https://.../plugin.js", color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.4f)) },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = LocalLumenTokens.current.textPrimary, unfocusedTextColor = LocalLumenTokens.current.textPrimary)
                 )
             },
             confirmButton = {
@@ -301,15 +302,15 @@ fun PluginManagerScreen(
                         scope.launch {
                             isSyncing = true
                             runCatching { onInstallFromUrl(u) }
-                                .onSuccess { p -> onShowMessage("已安装插件：${p.name}") }
-                                .onFailure { e -> onShowMessage("安装失败：${e.message ?: "无效链接"}") }
+                                .onSuccess { p -> onShowMessage(t("已安装插件：%s", p.name)) }
+                                .onFailure { e -> onShowMessage(t("安装失败：%s", e.message ?: "无效链接")) }
                             isSyncing = false
                         }
                     }
-                }) { Text("导入", color = tokens.accent) }
+                }) { Text(t("导入"), color = tokens.accent) }
             },
             dismissButton = {
-                TextButton(onClick = { showAddUrlDialog = false }) { Text("取消", color = Color.White.copy(alpha = 0.7f)) }
+                TextButton(onClick = { showAddUrlDialog = false }) { Text("取消", color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.7f)) }
             }
         )
     }
@@ -318,14 +319,14 @@ fun PluginManagerScreen(
         var editManifest by remember { mutableStateOf(currentManifestUrl) }
         AlertDialog(
             onDismissRequest = { showEditManifestDialog = false },
-            containerColor = Color(0xFF171A24),
-            title = { Text("设置服务器订阅地址", color = Color.White, fontWeight = FontWeight.Bold) },
+            containerColor = LocalLumenTokens.current.surfaceElevated,
+            title = { Text(t("设置服务器订阅地址"), color = LocalLumenTokens.current.textPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 OutlinedTextField(
                     value = editManifest,
                     onValueChange = { editManifest = it },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = LocalLumenTokens.current.textPrimary, unfocusedTextColor = LocalLumenTokens.current.textPrimary)
                 )
             },
             confirmButton = {
@@ -336,7 +337,7 @@ fun PluginManagerScreen(
                 }) { Text("保存", color = tokens.accent) }
             },
             dismissButton = {
-                TextButton(onClick = { showEditManifestDialog = false }) { Text("取消", color = Color.White.copy(alpha = 0.7f)) }
+                TextButton(onClick = { showEditManifestDialog = false }) { Text("取消", color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.7f)) }
             }
         )
     }

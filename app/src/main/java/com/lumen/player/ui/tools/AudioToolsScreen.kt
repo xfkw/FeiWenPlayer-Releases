@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -29,7 +30,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.AudioFile
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCut
 import androidx.compose.material.icons.rounded.FolderOpen
@@ -83,14 +86,23 @@ import com.lumen.player.media.SavedMp3Result
 import com.lumen.player.ui.components.LumenArtwork
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.components.formatTimeMs
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private enum class ToolsSubTab(val label: String) {
-    VIDEO_TO_MP3("视频转 MP3"),
-    RINGTONE_CLIP("铃声剪辑")
+private enum class ToolsSubTab {
+    VIDEO_TO_MP3,
+    RINGTONE_CLIP;
+
+    // 文案在渲染时取，避免枚举初始化时锁定语言
+    val label: String get() = t(
+        when (this) {
+            VIDEO_TO_MP3 -> t("视频转 MP3")
+            RINGTONE_CLIP -> t("铃声剪辑")
+        }
+    )
 }
 
 private enum class PendingExportKind {
@@ -107,6 +119,7 @@ fun AudioToolsScreen(
     onPauseMainPlayback: () -> Unit,
     onRefreshLibrary: () -> Unit,
     onShowMessage: (String) -> Unit,
+    onOpenRepairCenter: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -202,13 +215,13 @@ fun AudioToolsScreen(
                     savedList.add(result)
                 }
                 onRefreshLibrary()
-                val dest = savedList.lastOrNull()?.displayPath ?: "指定文件夹"
-                onShowMessage("已转换 ${savedList.size} 个 MP3，保存至：$dest")
+                val dest = savedList.lastOrNull()?.displayPath ?: t("指定文件夹")
+                onShowMessage(t("已转换 %d 个 MP3，保存至：%s", savedList.size, dest))
                 if (isBatchMode) selectedVideoIds = emptySet()
             } catch (t: Throwable) {
                 android.util.Log.e("AudioToolsScreen", "Video-to-MP3 failed", t)
                 val detail = t.message?.takeIf { it.isNotBlank() } ?: t.cause?.message ?: t.javaClass.simpleName
-                onShowMessage("转换失败：$detail")
+                onShowMessage(t("转换失败：%s", detail))
             } finally {
                 isProcessing = false
                 pendingVideos = emptyList()
@@ -227,13 +240,13 @@ fun AudioToolsScreen(
             isProcessing = true
             totalCount = 1
             currentIndex = 1
-            currentFileTitle = "${audio.title}_铃声"
+            currentFileTitle = t("%s_铃声", audio.title)
             currentProgress = 0f
             try {
                 val res = AudioToolsEngine.transcodeToMp3(
                     context = context,
                     sourceUri = Uri.parse(audio.uri),
-                    outputFileName = "${audio.title}_铃声",
+                    outputFileName = t("%s_铃声", audio.title),
                     targetTreeUri = treeUri,
                     isRingtone = true,
                     bitrateKbps = 192,
@@ -244,11 +257,11 @@ fun AudioToolsScreen(
                 )
                 lastSavedRingtone = res
                 onRefreshLibrary()
-                onShowMessage("铃声已保存至：${res.displayPath}")
+                onShowMessage(t("铃声已保存至：%s", res.displayPath))
             } catch (t: Throwable) {
                 android.util.Log.e("AudioToolsScreen", "Ringtone export failed", t)
                 val detail = t.message?.takeIf { it.isNotBlank() } ?: t.cause?.message ?: t.javaClass.simpleName
-                onShowMessage("铃声截取失败：$detail")
+                onShowMessage(t("铃声截取失败：%s", detail))
             } finally {
                 isProcessing = false
             }
@@ -266,7 +279,7 @@ fun AudioToolsScreen(
                 )
             }
             lastTreeUri = uri
-            lastFolderName = DocumentFile.fromTreeUri(context, uri)?.name ?: "自定义文件夹"
+            lastFolderName = DocumentFile.fromTreeUri(context, uri)?.name ?: t("自定义文件夹")
             when (pendingExportKind) {
                 PendingExportKind.VIDEO_TO_MP3 -> startVideoConversion(uri)
                 PendingExportKind.RINGTONE_CLIP -> startRingtoneExport(uri)
@@ -281,47 +294,103 @@ fun AudioToolsScreen(
             .fillMaxSize()
             .padding(top = topPadding)
     ) {
-        // Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
+        // Header（标题与胶囊分两行，英文等长文案不会互相挤压溢出）
+        Column {
             Text(
-                text = "音频工具",
-                color = Color.White,
+                text = t("音频工具"),
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                color = LocalLumenTokens.current.textPrimary,
                 fontSize = 30.sp,
                 fontWeight = FontWeight.Bold,
-                letterSpacing = (-0.5).sp
+                letterSpacing = (-0.5).sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
 
             Row(
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.End
             ) {
-                ToolsSubTab.entries.forEach { tab ->
-                    val active = tab == activeTab
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .background(if (active) tokens.accent else Color.Transparent)
-                            .bouncyClickable { activeTab = tab }
-                            .padding(horizontal = 14.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = tab.label,
-                            color = if (active) tokens.onAccent else Color.White.copy(alpha = 0.78f),
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
+                        .padding(3.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ToolsSubTab.entries.forEach { tab ->
+                        val active = tab == activeTab
+                        Box(
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (active) tokens.accent else Color.Transparent)
+                                .bouncyClickable { activeTab = tab }
+                                .padding(horizontal = 14.dp, vertical = 6.dp)
+                        ) {
+                            Text(
+                                text = tab.label,
+                                color = if (active) tokens.onAccent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.78f),
+                                fontSize = 12.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
+        }
+
+        // 本地音乐智能修复入口
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 4.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(tokens.surfaceCard)
+                .bouncyClickable { onOpenRepairCenter() }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(tokens.subtleFill),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = tokens.brandTint,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = t("本地音乐智能修复"),
+                    color = tokens.textPrimary,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = t("检测标签、封面与歌词，批量补全缺失资料"),
+                    color = tokens.textTertiary,
+                    fontSize = 11.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = tokens.iconTint,
+                modifier = Modifier.size(18.dp)
+            )
         }
 
         // Live Transcode Progress Banner
@@ -341,8 +410,8 @@ fun AudioToolsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "正在编码 MP3 ($currentIndex/$totalCount)：$currentFileTitle",
-                        color = Color.White,
+                        text = t("正在编码 MP3 (%d/%d)：%s", currentIndex, totalCount, currentFileTitle),
+                        color = LocalLumenTokens.current.textPrimary,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -358,14 +427,14 @@ fun AudioToolsScreen(
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "取消",
+                        text = t("取消"),
                         color = Color(0xFFFF7A85),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.clickable {
                             activeJob?.cancel()
                             isProcessing = false
-                            onShowMessage("已取消转换")
+                            onShowMessage(t("已取消转换"))
                         }
                     )
                 }
@@ -377,7 +446,7 @@ fun AudioToolsScreen(
                         .height(4.dp)
                         .clip(CircleShape),
                     color = tokens.accent,
-                    trackColor = Color.White.copy(alpha = 0.16f)
+                    trackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.16f)
                 )
             }
         }
@@ -393,8 +462,8 @@ fun AudioToolsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = if (isBatchMode) "已选 ${selectedVideoIds.size} / ${videoItems.size} 个视频" else "点击视频即可提取真 MP3",
-                        color = Color.White.copy(alpha = 0.62f),
+                        text = if (isBatchMode) t("已选 %d / %d 个视频", selectedVideoIds.size, videoItems.size) else t("点击视频即可提取真 MP3"),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.62f),
                         fontSize = 12.5.sp
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -402,7 +471,7 @@ fun AudioToolsScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(Color.White.copy(alpha = 0.08f))
+                                    .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                     .bouncyClickable {
                                         selectedVideoIds = if (selectedVideoIds.size == videoItems.size) {
                                             emptySet()
@@ -413,11 +482,11 @@ fun AudioToolsScreen(
                                     .padding(horizontal = 10.dp, vertical = 5.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.SelectAll, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                                    Icon(Icons.Rounded.SelectAll, contentDescription = null, tint = LocalLumenTokens.current.iconTint, modifier = Modifier.size(14.dp))
                                     Spacer(Modifier.width(4.dp))
                                     Text(
-                                        text = if (selectedVideoIds.size == videoItems.size) "全不选" else "全选",
-                                        color = Color.White,
+                                        text = if (selectedVideoIds.size == videoItems.size) t("全不选") else t("全选"),
+                                        color = LocalLumenTokens.current.textPrimary,
                                         fontSize = 12.sp
                                     )
                                 }
@@ -426,8 +495,8 @@ fun AudioToolsScreen(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(if (isBatchMode) tokens.accent.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
-                                .border(0.6.dp, if (isBatchMode) tokens.accent else Color.White.copy(alpha = 0.18f), CircleShape)
+                                .background(if (isBatchMode) tokens.accent.copy(alpha = 0.25f) else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
+                                .border(0.6.dp, if (isBatchMode) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.18f), CircleShape)
                                 .bouncyClickable {
                                     isBatchMode = !isBatchMode
                                     if (!isBatchMode) selectedVideoIds = emptySet()
@@ -435,8 +504,8 @@ fun AudioToolsScreen(
                                 .padding(horizontal = 12.dp, vertical = 5.dp)
                         ) {
                             Text(
-                                text = if (isBatchMode) "退出批量" else "批量多选",
-                                color = if (isBatchMode) tokens.accent else Color.White,
+                                text = if (isBatchMode) t("退出批量") else t("批量多选"),
+                                color = if (isBatchMode) tokens.accent else LocalLumenTokens.current.textPrimary,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -446,7 +515,7 @@ fun AudioToolsScreen(
 
                 if (videoItems.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("暂无本地视频文件", color = Color.White.copy(alpha = 0.5f), fontSize = 14.sp)
+                        Text(t("暂无本地视频文件"), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.5f), fontSize = 14.sp)
                     }
                 } else {
                     Box(modifier = Modifier.weight(1f)) {
@@ -488,7 +557,7 @@ fun AudioToolsScreen(
                                         Icon(
                                             imageVector = if (checked) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked,
                                             contentDescription = null,
-                                            tint = if (checked) tokens.accent else Color.White.copy(alpha = 0.45f),
+                                            tint = if (checked) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.45f),
                                             modifier = Modifier.size(22.dp)
                                         )
                                         Spacer(Modifier.width(10.dp))
@@ -503,7 +572,7 @@ fun AudioToolsScreen(
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
                                             text = video.title,
-                                            color = Color.White,
+                                            color = LocalLumenTokens.current.textPrimary,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.SemiBold,
                                             maxLines = 1,
@@ -512,7 +581,7 @@ fun AudioToolsScreen(
                                         Spacer(Modifier.height(3.dp))
                                         Text(
                                             text = "${formatTimeMs(video.durationMs)} · ${video.folderName}",
-                                            color = Color.White.copy(alpha = 0.56f),
+                                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                                             fontSize = 12.sp,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
@@ -525,7 +594,7 @@ fun AudioToolsScreen(
                                                 .background(tokens.accent.copy(alpha = 0.22f))
                                                 .padding(horizontal = 10.dp, vertical = 5.dp)
                                         ) {
-                                            Text("转 MP3", color = tokens.accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
+                                            Text(t("转 MP3"), color = tokens.accent, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                 }
@@ -550,7 +619,7 @@ fun AudioToolsScreen(
                             ) {
                                 Icon(Icons.Rounded.AudioFile, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("批量转为 MP3 (${selectedVideoIds.size} 个)", fontWeight = FontWeight.Bold)
+                                Text(t("批量转为 MP3 (%d 个)", selectedVideoIds.size), fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -588,20 +657,20 @@ fun AudioToolsScreen(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = selectedAudioForClip?.title ?: "请先选择要截取的歌曲",
-                                color = Color.White,
+                                text = selectedAudioForClip?.title ?: t("请先选择要截取的歌曲"),
+                                color = LocalLumenTokens.current.textPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = selectedAudioForClip?.let { "${it.artist} · 总时长 ${formatTimeMs(it.durationMs)}" } ?: "点击从本地曲库选择",
-                                color = Color.White.copy(alpha = 0.56f),
+                                text = selectedAudioForClip?.let { t("%s · 总时长 %s", it.artist, formatTimeMs(it.durationMs)) } ?: t("点击从本地曲库选择"),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                                 fontSize = 12.sp
                             )
                         }
-                        Text("换歌", color = tokens.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(t("换歌"), color = tokens.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     val clipAudio = selectedAudioForClip
@@ -625,7 +694,7 @@ fun AudioToolsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("截取片段（建议 15–45 秒）", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text(t("截取片段（建议 15–45 秒）"), color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                                 Text(
                                     text = String.format("已选 %.1f 秒", clipLenSec),
                                     color = tokens.accent,
@@ -651,7 +720,7 @@ fun AudioToolsScreen(
                                     val h = (size.height * amp).coerceAtLeast(6f)
                                     val top = (size.height - h) / 2f
                                     drawRoundRect(
-                                        color = if (inRange) tokens.accent else Color.White.copy(alpha = 0.22f),
+                                        color = if (inRange) tokens.accent else tokens.iconTint.copy(alpha = 0.35f),
                                         topLeft = Offset(idx * step, top),
                                         size = Size(barW, h),
                                         cornerRadius = CornerRadius(barW / 2f, barW / 2f)
@@ -670,7 +739,7 @@ fun AudioToolsScreen(
                                 colors = SliderDefaults.colors(
                                     thumbColor = tokens.accent,
                                     activeTrackColor = tokens.accent,
-                                    inactiveTrackColor = Color.White.copy(alpha = 0.2f)
+                                    inactiveTrackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.2f)
                                 )
                             )
 
@@ -679,7 +748,7 @@ fun AudioToolsScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
                                 Column {
-                                    Text("起点 ${formatTimeMs(clipStartMs)}", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(t("起点 %s", formatTimeMs(clipStartMs)), color = LocalLumenTokens.current.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                                         SmallAdjustPill("-0.5s") {
                                             clipStartMs = (clipStartMs - 500L).coerceAtLeast(0L)
@@ -690,7 +759,7 @@ fun AudioToolsScreen(
                                     }
                                 }
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text("终点 ${formatTimeMs(clipEndMs)}", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(t("终点 %s", formatTimeMs(clipEndMs)), color = LocalLumenTokens.current.textPrimary, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
                                         SmallAdjustPill("-0.5s") {
                                             clipEndMs = (clipEndMs - 500L).coerceAtLeast(clipStartMs + 1000L)
@@ -708,7 +777,7 @@ fun AudioToolsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Text("首尾 1 秒平滑淡入淡出", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+                                Text(t("首尾 1 秒平滑淡入淡出"), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.85f), fontSize = 13.sp)
                                 Switch(
                                     checked = fadeInOut,
                                     onCheckedChange = { fadeInOut = it },
@@ -741,7 +810,7 @@ fun AudioToolsScreen(
                                             previewPlayer = mp
                                             isPreviewPlaying = true
                                         }.onFailure {
-                                            onShowMessage("无法试听该文件：${it.message}")
+                                            onShowMessage(t("无法试听该文件：%s", it.message))
                                         }
                                     }
                                 },
@@ -751,10 +820,10 @@ fun AudioToolsScreen(
                                 Icon(
                                     imageVector = if (isPreviewPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
                                     contentDescription = null,
-                                    tint = Color.White
+                                    tint = LocalLumenTokens.current.iconTint
                                 )
                                 Spacer(Modifier.width(6.dp))
-                                Text(if (isPreviewPlaying) "停止试听" else "试听片段", color = Color.White)
+                                Text(if (isPreviewPlaying) t("停止试听") else t("试听片段"), color = LocalLumenTokens.current.textPrimary)
                             }
 
                             Button(
@@ -769,7 +838,7 @@ fun AudioToolsScreen(
                             ) {
                                 Icon(Icons.Rounded.ContentCut, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("保存铃声片段", fontWeight = FontWeight.Bold)
+                                Text(t("保存铃声片段"), fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -783,13 +852,13 @@ fun AudioToolsScreen(
                                     .border(0.8.dp, Color(0xFF28D17C).copy(alpha = 0.45f), RoundedCornerShape(18.dp))
                                     .padding(14.dp)
                             ) {
-                                Text("已导出铃声：${saved.fileName}", color = Color.White, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
-                                Text("保存位置：${saved.displayPath}", color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
+                                Text(t("已导出铃声：%s", saved.fileName), color = LocalLumenTokens.current.textPrimary, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                                Text(t("保存位置：%s", saved.displayPath), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f), fontSize = 12.sp)
                                 Spacer(Modifier.height(10.dp))
                                 Button(
                                     onClick = {
                                         if (!AudioToolsEngine.canWriteSystemSettings(context)) {
-                                            onShowMessage("请在系统设置中允许修改系统设置，返回后再点一次即可")
+                                            onShowMessage(t("请在系统设置中允许修改系统设置，返回后再点一次即可"))
                                             val intent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).apply {
                                                 data = Uri.parse("package:${context.packageName}")
                                                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -797,7 +866,7 @@ fun AudioToolsScreen(
                                             context.startActivity(intent)
                                         } else {
                                             val ok = AudioToolsEngine.setAsPhoneRingtone(context, saved.uri)
-                                            onShowMessage(if (ok) "已设为手机来电铃声" else "设置铃声失败，请到系统声音设置中手动选择")
+                                            onShowMessage(if (ok) t("已设为手机来电铃声") else t("设置铃声失败，请到系统声音设置中手动选择"))
                                         }
                                     },
                                     shape = CircleShape,
@@ -806,7 +875,7 @@ fun AudioToolsScreen(
                                 ) {
                                     Icon(Icons.Rounded.NotificationsActive, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("一键设为手机来电铃声", fontWeight = FontWeight.Bold)
+                                    Text(t("一键设为手机来电铃声"), fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -821,31 +890,31 @@ fun AudioToolsScreen(
         val isVideoTask = pendingExportKind == PendingExportKind.VIDEO_TO_MP3
         AlertDialog(
             onDismissRequest = { showFolderDialog = false },
-            containerColor = Color(0xFF171A24),
+            containerColor = LocalLumenTokens.current.surfaceElevated,
             title = {
                 Text(
-                    text = if (isVideoTask) "选择 MP3 保存位置" else "选择铃声保存位置",
-                    color = Color.White,
+                    text = if (isVideoTask) t("选择 MP3 保存位置") else t("选择铃声保存位置"),
+                    color = LocalLumenTokens.current.textPrimary,
                     fontWeight = FontWeight.Bold
                 )
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (isVideoTask) {
-                        Text("编码音质（真 MP3 · LAME）", color = Color.White.copy(alpha = 0.72f), fontSize = 12.5.sp)
+                        Text(t("编码音质（真 MP3 · LAME）"), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f), fontSize = 12.5.sp)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(128, 192, 320).forEach { kbps ->
                                 val active = selectedBitrate == kbps
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(if (active) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                        .background(if (active) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                         .bouncyClickable { selectedBitrate = kbps }
                                         .padding(horizontal = 12.dp, vertical = 6.dp)
                                 ) {
                                     Text(
                                         text = "${kbps}k",
-                                        color = if (active) tokens.onAccent else Color.White,
+                                        color = if (active) tokens.onAccent else LocalLumenTokens.current.textPrimary,
                                         fontSize = 12.5.sp,
                                         fontWeight = FontWeight.SemiBold
                                     )
@@ -855,11 +924,11 @@ fun AudioToolsScreen(
                     }
                     Text(
                         text = if (isVideoTask) {
-                            "请选择要将转换后的 MP3 保存到哪个文件夹："
+                            t("请选择要将转换后的 MP3 保存到哪个文件夹：")
                         } else {
-                            "请选择要将截取的铃声 MP3 保存到哪个文件夹："
+                            t("请选择要将截取的铃声 MP3 保存到哪个文件夹：")
                         },
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.8f),
                         fontSize = 13.sp
                     )
                     if (lastTreeUri != null && lastFolderName != null) {
@@ -872,7 +941,7 @@ fun AudioToolsScreen(
                         ) {
                             Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("保存到上次文件夹（$lastFolderName）")
+                            Text(t("保存到上次文件夹（%s）", lastFolderName))
                         }
                     }
                     Button(
@@ -885,7 +954,7 @@ fun AudioToolsScreen(
                     ) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("选择自定义文件夹…", fontWeight = FontWeight.Bold)
+                        Text(t("选择自定义文件夹…"), fontWeight = FontWeight.Bold)
                     }
                     OutlinedButton(
                         onClick = {
@@ -894,14 +963,14 @@ fun AudioToolsScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (isVideoTask) "保存到默认目录（Music/FeiWenMP3）" else "保存到默认目录（Ringtones/FeiWen）")
+                        Text(if (isVideoTask) t("保存到默认目录（Music/FeiWenMP3）") else t("保存到默认目录（Ringtones/FeiWen）"))
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showFolderDialog = false }) {
-                    Text("取消", color = Color.White.copy(alpha = 0.7f))
+                    Text("取消", color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.7f))
                 }
             }
         )
@@ -911,8 +980,8 @@ fun AudioToolsScreen(
     if (showAudioPicker) {
         AlertDialog(
             onDismissRequest = { showAudioPicker = false },
-            containerColor = Color(0xFF171A24),
-            title = { Text("选择歌曲截取铃声", color = Color.White, fontWeight = FontWeight.Bold) },
+            containerColor = LocalLumenTokens.current.surfaceElevated,
+            title = { Text(t("选择歌曲截取铃声"), color = LocalLumenTokens.current.textPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 LazyColumn(
                     modifier = Modifier.height(340.dp),
@@ -924,7 +993,7 @@ fun AudioToolsScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (active) tokens.accent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.05f))
+                                .background(if (active) tokens.accent.copy(alpha = 0.18f) else LocalLumenTokens.current.textPrimary.copy(alpha = 0.05f))
                                 .clickable {
                                     selectedAudioForClip = song
                                     showAudioPicker = false
@@ -933,8 +1002,8 @@ fun AudioToolsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(song.title, color = Color.White, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${song.artist} · ${formatTimeMs(song.durationMs)}", color = Color.White.copy(alpha = 0.56f), fontSize = 11.5.sp)
+                                Text(song.title, color = LocalLumenTokens.current.textPrimary, fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${song.artist} · ${formatTimeMs(song.durationMs)}", color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f), fontSize = 11.5.sp)
                             }
                             if (active) {
                                 Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(18.dp))
@@ -957,10 +1026,10 @@ private fun SmallAdjustPill(label: String, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.09f))
+            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.09f))
             .bouncyClickable(onClick = onClick)
             .padding(horizontal = 9.dp, vertical = 4.dp)
     ) {
-        Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = LocalLumenTokens.current.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium)
     }
 }

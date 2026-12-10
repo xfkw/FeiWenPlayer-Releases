@@ -1,6 +1,7 @@
 package com.lumen.player.data.nas
 
 import com.lumen.player.domain.model.MediaItemModel
+import com.lumen.player.ui.i18n.t
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.CoroutineScope
@@ -170,8 +171,8 @@ class NasMediaSource(private val configStore: NasConfigStore) {
                 } else {
                     val message = result?.errorMessage
                         ?: if (!force) {
-                            "后台扫描目录较多，请在「家庭 NAS」中点击「保存并同步」完成完整扫描"
-                        } else "同步超时，请检查 NAS 是否在线"
+                            t("后台扫描目录较多，请在「家庭 NAS」中点击「保存并同步」完成完整扫描")
+                        } else t("同步超时，请检查 NAS 是否在线")
                     _status.value = _status.value.copy(syncing = false, error = message)
                 }
             }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 class MediaRepository(
     private val scanner: MediaScanner,
@@ -54,11 +55,17 @@ class MediaRepository(
         items.filter { it.id !in hiddenIds && it.folderPath !in excluded }
             .map { item ->
                 val cached = metaMap[item.id]
-                val withArt = if (cached?.artworkUrl != null) {
-                    val resolvedArt = if (item.album == "未知专辑") cached.artworkUrl else (item.artworkUri ?: cached.artworkUrl)
+                // 缓存里的封面都是"已验证可用"的（内嵌 APIC 已落盘 / 在线链接已探测），
+                // 因此优先于 MediaStore 的 albumart URI —— 后者经常是失效链接，
+                // 之前优先取它会吃掉刚补全成功的封面，导致列表始终显示占位块。
+                val withArt = if (!cached?.artworkUrl.isNullOrBlank()) {
                     item.copy(
-                        artworkUri = resolvedArt,
-                        album = if (item.album == "未知专辑" && !cached.albumName.isNullOrBlank()) cached.albumName else item.album
+                        artworkUri = cached!!.artworkUrl,
+                        album = if (item.album == "未知专辑" && !cached.albumName.isNullOrBlank()) {
+                            cached.albumName
+                        } else {
+                            item.album
+                        }
                     )
                 } else {
                     item
@@ -130,6 +137,14 @@ class MediaRepository(
             )
         }
     }
+
+    /** 封面"已验证可用"的媒体 ID 集合（缓存里存了非空封面地址即视为已验证）。 */
+    val verifiedArtworkIds: Flow<Set<String>> = metadataCacheDao.observeAll().map { list ->
+        list.filter { !it.artworkUrl.isNullOrBlank() }.map { it.mediaId }.toSet()
+    }
+
+    /** 当前原始音频列表快照（未过滤隐藏/排除项），供封面批量补全使用。 */
+    fun audioSnapshot(): List<MediaItemModel> = _rawAudioItems.value
 
     suspend fun refreshLibrary(
         forceSystemRescan: Boolean = false,

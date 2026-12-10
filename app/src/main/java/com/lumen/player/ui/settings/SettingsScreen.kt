@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Info
@@ -53,15 +54,14 @@ import com.lumen.player.BuildConfig
 import com.lumen.player.data.local.CarCockpitStyle
 import com.lumen.player.data.local.CarColorPalette
 import com.lumen.player.data.local.CarUiMode
-import com.lumen.player.data.local.TrackSwitchAnimationStyle
 import com.lumen.player.data.local.UserPreferences
 import com.lumen.player.data.local.VinylRhythmStyle
-import com.lumen.player.domain.model.AppThemeStyle
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.island.AdaptiveTopHeader
 import com.lumen.player.ui.island.CutoutIslandSpec
 import com.lumen.player.ui.i18n.AppLanguage
 import com.lumen.player.ui.i18n.LocalAppStrings
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 
 @Composable
@@ -72,11 +72,9 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     enabledPluginCount: Int = 0,
     onOpenPluginManager: () -> Unit = {},
-    nasSummary: String = "未启用",
+    nasSummary: String = t("未启用"),
     onOpenNas: () -> Unit = {},
     onSelectLanguage: (AppLanguage) -> Unit,
-    onSelectTheme: (AppThemeStyle) -> Unit,
-    onSelectTrackSwitchAnim: (TrackSwitchAnimationStyle) -> Unit,
     onTogglePlayerEffects: (Boolean) -> Unit,
     onSelectVinylRhythmStyle: (VinylRhythmStyle) -> Unit,
     onToggleMilestoneWhispers: (Boolean) -> Unit,
@@ -92,6 +90,9 @@ fun SettingsScreen(
     onSetMinDuration: (Int) -> Unit,
     onToggleAutoOnlineLyrics: (Boolean) -> Unit,
     onToggleAutoOnlineArtwork: (Boolean) -> Unit,
+    backfillRunning: Boolean = false,
+    backfillMessage: String = "",
+    onBackfillArtwork: () -> Unit = {},
     onToggleShowTranslation: (Boolean) -> Unit,
     onAddSafFolder: (Uri) -> Unit,
     onRestoreHidden: () -> Unit,
@@ -129,9 +130,9 @@ fun SettingsScreen(
             leading = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = Color.White)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = LocalLumenTokens.current.iconTint)
                     }
-                    Text(strings.settingsTitle, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(strings.settingsTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             },
             trailing = {}
@@ -144,7 +145,7 @@ fun SettingsScreen(
         ) {
             // Audio Source Plugins Manager
             item {
-                SectionCard(title = "音源与插件") {
+                SectionCard(title = t("音源与插件")) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -155,21 +156,21 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("音源与插件管理", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                            Text(t("音源与插件管理"), color = LocalLumenTokens.current.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                             Text(
-                                text = "已启用 $enabledPluginCount 个插件 · 支持服务器同步与本地 .js",
-                                color = Color.White.copy(alpha = 0.56f),
+                                text = t("已启用 %d 个插件 · 支持服务器同步与本地 .js", enabledPluginCount),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                                 fontSize = 12.sp
                             )
                         }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Color.White.copy(alpha = 0.6f))
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.6f))
                     }
                 }
             }
 
             // 家庭 NAS（WebDAV）
             item {
-                SectionCard(title = "媒体来源") {
+                SectionCard(title = t("媒体来源")) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -180,14 +181,14 @@ fun SettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("家庭 NAS", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                            Text(t("家庭 NAS"), color = LocalLumenTokens.current.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                             Text(
-                                text = "WebDAV 接入 · $nasSummary",
-                                color = Color.White.copy(alpha = 0.56f),
+                                text = t("WebDAV 接入 · %s", nasSummary),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                                 fontSize = 12.sp
                             )
                         }
-                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Color.White.copy(alpha = 0.6f))
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.6f))
                     }
                 }
             }
@@ -197,7 +198,7 @@ fun SettingsScreen(
                 SectionCard(title = strings.sectionLanguage) {
                     Text(
                         text = strings.languageSubtitle,
-                        color = Color.White.copy(alpha = 0.62f),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.62f),
                         fontSize = 12.sp
                     )
                     Spacer(Modifier.height(10.dp))
@@ -212,10 +213,10 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .background(if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                     .border(
                                         width = if (selected) 1.dp else 0.5.dp,
-                                        color = if (selected) tokens.accent else Color.White.copy(alpha = 0.12f),
+                                        color = if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.12f),
                                         shape = CircleShape
                                     )
                                     .bouncyClickable { onSelectLanguage(lang) }
@@ -223,7 +224,7 @@ fun SettingsScreen(
                             ) {
                                 Text(
                                     text = lang.nativeLabel,
-                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.84f),
+                                    color = if (selected) tokens.onAccent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.84f),
                                     fontSize = 12.5.sp,
                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
                                 )
@@ -233,73 +234,15 @@ fun SettingsScreen(
                 }
             }
 
-            // Theme Picker
-            item {
-                SectionCard(title = strings.sectionTheme) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AppThemeStyle.entries.forEach { style ->
-                            val selected = style == prefs.themeStyle
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (selected) tokens.accent.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.04f))
-                                    .border(
-                                        width = if (selected) 1.dp else 0.5.dp,
-                                        color = if (selected) tokens.accent else Color.White.copy(alpha = 0.08f),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                    .bouncyClickable { onSelectTheme(style) }
-                                    .padding(12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(strings.themeName(style), color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold)
-                                    Text(strings.themeSubtitle(style), color = Color.White.copy(alpha = 0.58f), fontSize = 11.5.sp)
-                                }
-                                if (selected) {
-                                    Text(strings.currentBadge, color = tokens.accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(14.dp))
-                    Text(strings.trackSwitchAnimTitle, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        TrackSwitchAnimationStyle.entries.forEach { animStyle ->
-                            val selected = animStyle == prefs.trackSwitchAnim
-                            Box(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
-                                    .bouncyClickable { onSelectTrackSwitchAnim(animStyle) }
-                                    .padding(horizontal = 14.dp, vertical = 7.dp)
-                            ) {
-                                Text(
-                                    text = strings.trackSwitchAnimName(animStyle),
-                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
-                                    fontSize = 12.5.sp,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            // 界面主题风格（已移至首页右上角小按钮顺序轮换）
+            // 切歌封面动效（已移至播放页顶部胶囊按钮）
 
             // Player Effects & Interactive Feedback Toggles
             item {
                 SectionCard(title = strings.sectionEffectsTitle) {
                     ToggleRow(
                         title = strings.toggleEffectsLabel,
-                        subtitle = "4 套胶片律动特效 · 免权限驱动",
+                        subtitle = t("4 套律动特效 · 仅胶片模式生效"),
                         checked = prefs.enablePlayerEffects,
                         onCheckedChange = onTogglePlayerEffects
                     )
@@ -349,7 +292,7 @@ fun SettingsScreen(
             // CarPlay Automotive Mode & Steering Wheel Keys
             item {
                 SectionCard(title = strings.sectionCarMode) {
-                    Text(strings.carUiModeTitle, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Text(strings.carUiModeTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
@@ -366,13 +309,13 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .background(if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                     .bouncyClickable { onSelectCarUiMode(mode) }
                                     .padding(horizontal = 14.dp, vertical = 7.dp)
                             ) {
                                 Text(
                                     text = label,
-                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
+                                    color = if (selected) tokens.onAccent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.78f),
                                     fontSize = 12.5.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                 )
@@ -380,7 +323,7 @@ fun SettingsScreen(
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Text(strings.carCockpitStyleTitle, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Text(strings.carCockpitStyleTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
@@ -393,13 +336,13 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .background(if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                     .bouncyClickable { onSelectCarCockpitStyle(style) }
                                     .padding(horizontal = 14.dp, vertical = 7.dp)
                             ) {
                                 Text(
                                     text = strings.carStyleName(style),
-                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
+                                    color = if (selected) tokens.onAccent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.78f),
                                     fontSize = 12.5.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                 )
@@ -408,7 +351,7 @@ fun SettingsScreen(
                     }
 
                     Spacer(Modifier.height(12.dp))
-                    Text(strings.carPaletteTitle, color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
+                    Text(strings.carPaletteTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 14.5.sp, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
@@ -421,7 +364,7 @@ fun SettingsScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .background(if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                     .bouncyClickable { onSelectCarColorPalette(palette) }
                                     .padding(horizontal = 12.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -435,7 +378,7 @@ fun SettingsScreen(
                                 )
                                 Text(
                                     text = strings.carPaletteName(palette),
-                                    color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.78f),
+                                    color = if (selected) tokens.onAccent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.78f),
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                                 )
@@ -470,6 +413,44 @@ fun SettingsScreen(
                         onCheckedChange = onToggleAutoOnlineArtwork
                     )
                     Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(tokens.accent.copy(alpha = 0.12f))
+                            .border(0.6.dp, tokens.accent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                            .bouncyClickable(onClick = onBackfillArtwork, enabled = !backfillRunning)
+                            .padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = tokens.accent)
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(strings.backfillArtworkTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(
+                                text = if (backfillMessage.isNotBlank()) backfillMessage else strings.backfillArtworkDesc,
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.6f),
+                                fontSize = 11.5.sp,
+                                maxLines = 2,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
+                        if (backfillRunning) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = tokens.accent
+                            )
+                        } else {
+                            Text(
+                                text = strings.backfillArtworkBtn,
+                                color = tokens.accent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
                     ToggleRow(
                         title = strings.showTranslationTitle,
                         subtitle = strings.showTranslationDesc,
@@ -482,7 +463,7 @@ fun SettingsScreen(
             // Media Scan & Rare Formats
             item {
                 SectionCard(title = strings.sectionScanFilter) {
-                    Text(strings.minAudioDurTitle, color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
+                    Text(strings.minAudioDurTitle, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f), fontSize = 13.sp)
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(
@@ -495,13 +476,13 @@ fun SettingsScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                                    .background(if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                                     .clickable { onSetMinDuration(sec) }
                                     .padding(horizontal = 12.dp, vertical = 6.dp)
                             ) {
                                 Text(
                                     text = label,
-                                    color = if (selected) tokens.onAccent else Color.White,
+                                    color = if (selected) tokens.onAccent else LocalLumenTokens.current.textPrimary,
                                     fontSize = 12.5.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
                                 )
@@ -514,7 +495,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.06f))
                             .bouncyClickable { folderPicker.launch(null) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -522,10 +503,10 @@ fun SettingsScreen(
                         Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, tint = tokens.accent)
                         Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(strings.addSafFolderTitle, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(strings.addSafFolderTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Text(
                                 text = strings.safFolderSummary(prefs.safTreeUris.size),
-                                color = Color.White.copy(alpha = 0.56f),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                                 fontSize = 11.5.sp
                             )
                         }
@@ -546,8 +527,8 @@ fun SettingsScreen(
                             Icon(Icons.Rounded.Restore, contentDescription = null, tint = tokens.accent)
                             Spacer(Modifier.width(10.dp))
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(strings.restoreHiddenTitle, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                                Text(strings.restoreHiddenDesc, color = Color.White.copy(alpha = 0.6f), fontSize = 11.5.sp)
+                                Text(strings.restoreHiddenTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                                Text(strings.restoreHiddenDesc, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.6f), fontSize = 11.5.sp)
                             }
                         }
                     }
@@ -557,14 +538,14 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.06f))
                             .bouncyClickable(onClick = onClearCaches)
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = Color.White.copy(alpha = 0.8f))
+                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.8f))
                         Spacer(Modifier.width(10.dp))
-                        Text(strings.clearCacheTitle, color = Color.White, fontSize = 14.sp)
+                        Text(strings.clearCacheTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp)
                     }
                 }
             }
@@ -586,15 +567,15 @@ fun SettingsScreen(
                         Icon(Icons.Rounded.Info, contentDescription = null, tint = tokens.accent)
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(strings.aboutEntryTitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            Text(strings.aboutEntryTitle, color = LocalLumenTokens.current.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                             Text(
                                 "v${BuildConfig.VERSION_NAME} · ${prefs.authorName}",
-                                color = Color.White.copy(alpha = 0.58f),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.58f),
                                 fontSize = 12.sp
                             )
                         }
                     }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = Color.White.copy(alpha = 0.55f))
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.55f))
                 }
                 Spacer(Modifier.height(14.dp))
             }
@@ -636,8 +617,8 @@ private fun ToggleRow(
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-            Text(subtitle, color = Color.White.copy(alpha = 0.56f), fontSize = 11.5.sp)
+            Text(title, color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f), fontSize = 11.5.sp)
         }
         Switch(
             checked = checked,
@@ -645,8 +626,8 @@ private fun ToggleRow(
             colors = SwitchDefaults.colors(
                 checkedThumbColor = tokens.onAccent,
                 checkedTrackColor = tokens.accent,
-                uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
-                uncheckedTrackColor = Color.White.copy(alpha = 0.14f)
+                uncheckedThumbColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f),
+                uncheckedTrackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.14f)
             )
         )
     }

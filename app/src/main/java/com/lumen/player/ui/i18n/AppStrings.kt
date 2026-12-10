@@ -1,5 +1,6 @@
 package com.lumen.player.ui.i18n
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.lumen.player.data.local.CarCockpitStyle
@@ -20,6 +21,7 @@ enum class AppLanguage(val nativeLabel: String) {
 
 @Immutable
 data class AppStrings(
+    val lang: AppLanguage,
     val appName: String,
     val appTagline: String,
     // Root & Permission
@@ -201,6 +203,10 @@ data class AppStrings(
     val autoLyricsDesc: String,
     val autoArtworkTitle: String,
     val autoArtworkDesc: String,
+    val backfillArtworkTitle: String,
+    val backfillArtworkDesc: String,
+    val backfillArtworkBtn: String,
+    val backfillArtworkRunning: String,
     val showTranslationTitle: String,
     val showTranslationDesc: String,
     val sectionScanFilter: String,
@@ -323,6 +329,9 @@ data class AppStrings(
         else -> "${sec}초"
     }
 
+    // 补充文案查表：以中文原文为键，未收录时回退中文
+    fun ui(zh: String, vararg args: Any?): String = uiText(lang, zh, *args)
+
     fun sleepMinLabel(mins: Int): String = when (tabMusic) {
         "音乐" -> "${mins} 分钟"
         "Music" -> "${mins} min"
@@ -353,6 +362,7 @@ data class AppStrings(
     }
 
     fun themeName(style: AppThemeStyle): String = when (style) {
+        AppThemeStyle.LUXURY_LIGHT, AppThemeStyle.LUXURY_DARK -> ui(style.displayName)
         AppThemeStyle.IPOD_MINIMAL -> themeIpodName
         AppThemeStyle.APPLE_LIQUID_GLASS -> themeAppleName
         AppThemeStyle.GOOGLE_M3 -> themeGoogleName
@@ -361,6 +371,7 @@ data class AppStrings(
     }
 
     fun themeSubtitle(style: AppThemeStyle): String = when (style) {
+        AppThemeStyle.LUXURY_LIGHT, AppThemeStyle.LUXURY_DARK -> ui(style.subtitle)
         AppThemeStyle.IPOD_MINIMAL -> themeIpodSub
         AppThemeStyle.APPLE_LIQUID_GLASS -> themeAppleSub
         AppThemeStyle.GOOGLE_M3 -> themeGoogleSub
@@ -550,6 +561,7 @@ data class AppStrings(
 }
 
 val ZhAppStrings = AppStrings(
+    lang = AppLanguage.ZH,
     appName = "飞文",
     appTagline = "FeiWen · 极简影音乐库",
     tabMusic = "音乐",
@@ -723,7 +735,11 @@ val ZhAppStrings = AppStrings(
     autoLyricsTitle = "自动在线匹配同步歌词",
     autoLyricsDesc = "本地无 .lrc 时自动从 LRCLIB 开放歌词库拉取并缓存",
     autoArtworkTitle = "自动补全高清封面与资料",
-    autoArtworkDesc = "缺少内嵌封面时通过 iTunes 公开搜索获取高清封面",
+    autoArtworkDesc = "缺少内嵌封面时通过 iTunes / MusicBrainz 公开搜索获取高清封面",
+    backfillArtworkTitle = "一键补全缺失封面",
+    backfillArtworkDesc = "批量扫描本地歌曲，为没有封面的曲目在线匹配并缓存封面",
+    backfillArtworkBtn = "开始补全",
+    backfillArtworkRunning = "补全中…",
     showTranslationTitle = "显示双语翻译歌词",
     showTranslationDesc = "存在翻译轨时自动显示中英对照",
     sectionScanFilter = "本地全格式扫描与过滤",
@@ -789,6 +805,7 @@ val ZhAppStrings = AppStrings(
 )
 
 val EnAppStrings = AppStrings(
+    lang = AppLanguage.EN,
     appName = "FeiWen",
     appTagline = "FeiWen · Minimalist Cinema & Audio",
     tabMusic = "Music",
@@ -962,7 +979,11 @@ val EnAppStrings = AppStrings(
     autoLyricsTitle = "Auto-Fetch Synced Lyrics",
     autoLyricsDesc = "Fetch and cache lyrics from LRCLIB when no local .lrc exists",
     autoArtworkTitle = "Auto-Fetch HD Cover Art",
-    autoArtworkDesc = "Fetch missing album artwork via public iTunes Search",
+    autoArtworkDesc = "Fetch missing cover art via public iTunes / MusicBrainz search",
+    backfillArtworkTitle = "Backfill missing covers",
+    backfillArtworkDesc = "Scan local songs in bulk and cache online matches for tracks without covers",
+    backfillArtworkBtn = "Start backfill",
+    backfillArtworkRunning = "Backfilling…",
     showTranslationTitle = "Show Bilingual Lyrics",
     showTranslationDesc = "Display translated line below original lyric when available",
     sectionScanFilter = "Media Scan & Library Management",
@@ -1028,6 +1049,7 @@ val EnAppStrings = AppStrings(
 )
 
 val JaAppStrings = AppStrings(
+    lang = AppLanguage.JA,
     appName = "FeiWen",
     appTagline = "FeiWen · ミニマルメディアプレーヤー",
     tabMusic = "音楽",
@@ -1201,7 +1223,11 @@ val JaAppStrings = AppStrings(
     autoLyricsTitle = "同期歌詞を自動取得",
     autoLyricsDesc = "ローカルに .lrc がない場合 LRCLIB から取得",
     autoArtworkTitle = "高画質ジャケットを自動取得",
-    autoArtworkDesc = "カバー画像がない曲に iTunes 公開検索から補完",
+    autoArtworkDesc = "カバー画像がない曲に iTunes / MusicBrainz 公開検索から補完",
+    backfillArtworkTitle = "不足しているカバーを一括補完",
+    backfillArtworkDesc = "ローカル曲を一括スキャンし、カバーがない曲にオンライン画像をキャッシュ",
+    backfillArtworkBtn = "補完を開始",
+    backfillArtworkRunning = "補完中…",
     showTranslationTitle = "対訳歌詞を表示",
     showTranslationDesc = "翻訳トラックがある場合に自動表示",
     sectionScanFilter = "スキャンとライブラリ管理",
@@ -1267,6 +1293,7 @@ val JaAppStrings = AppStrings(
 )
 
 val KoAppStrings = AppStrings(
+    lang = AppLanguage.KO,
     appName = "FeiWen",
     appTagline = "FeiWen · 미니멀 시네마 & 오디오",
     tabMusic = "음악",
@@ -1440,7 +1467,11 @@ val KoAppStrings = AppStrings(
     autoLyricsTitle = "싱크 가사 자동 검색",
     autoLyricsDesc = "로컬 .lrc 파일이 없을 때 LRCLIB에서 자동 불러오기",
     autoArtworkTitle = "고화질 커버 아트 자동 보완",
-    autoArtworkDesc = "커버가 없는 곡에 iTunes 공개 검색 이미지 적용",
+    autoArtworkDesc = "커버가 없는 곡에 iTunes / MusicBrainz 공개 검색 이미지 적용",
+    backfillArtworkTitle = "누락된 커버 일괄 보완",
+    backfillArtworkDesc = "로컬 곡을 일괄 스캔해 커버가 없는 곡에 온라인 이미지를 캐시",
+    backfillArtworkBtn = "보완 시작",
+    backfillArtworkRunning = "보완 중…",
     showTranslationTitle = "번역 가사 함께 보기",
     showTranslationDesc = "번역 데이터가 있을 때 원문 아래에 표시",
     sectionScanFilter = "미디어 스캔 및 목록 관리",
@@ -1506,7 +1537,7 @@ val KoAppStrings = AppStrings(
 )
 
 fun resolveAppStrings(language: AppLanguage, locale: Locale = Locale.getDefault()): AppStrings {
-    return when (language) {
+    val resolved = when (language) {
         AppLanguage.ZH -> ZhAppStrings
         AppLanguage.EN -> EnAppStrings
         AppLanguage.JA -> JaAppStrings
@@ -1518,6 +1549,37 @@ fun resolveAppStrings(language: AppLanguage, locale: Locale = Locale.getDefault(
             else -> EnAppStrings
         }
     }
+    // 同步全局语言，供事件回调/非组合代码里的 t() 取到同一语言
+    UiLanguage.current = resolved.lang
+    return resolved
 }
 
 val LocalAppStrings = staticCompositionLocalOf { ZhAppStrings }
+
+/** 当前界面语言（由 resolveAppStrings 在解析语言时同步写入，供非组合代码取文案）。 */
+object UiLanguage {
+    @Volatile
+    var current: AppLanguage = AppLanguage.ZH
+}
+
+/** 按指定语言取补充文案：键为中文原文，缺失时回退中文。 */
+fun uiText(lang: AppLanguage, zh: String, vararg args: Any?): String {
+    val table = when (lang) {
+        AppLanguage.EN -> EN_UI
+        AppLanguage.JA -> JA_UI
+        AppLanguage.KO -> KO_UI
+        else -> null
+    }
+    val text = table?.get(zh) ?: zh
+    if (args.isEmpty()) return text
+    return runCatching { String.format(text, *args) }.getOrDefault(text)
+}
+
+/** 取当前语言的补充文案，可在任意位置（含事件回调、非组合函数）调用。 */
+fun t(zh: String, vararg args: Any?): String = uiText(UiLanguage.current, zh, *args)
+
+/** 曲库里的哨兵值（未知艺术家/未知专辑等）按当前语言显示，其它值原样返回。 */
+fun String.localizedTag(): String = when (this) {
+    "未知曲目", "未知艺术家", "未知专辑", "本地视频", "内部存储", "自定义目录", "自定义音源" -> t(this)
+    else -> this
+}

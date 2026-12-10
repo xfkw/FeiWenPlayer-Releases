@@ -96,6 +96,8 @@ import com.lumen.player.ui.components.WaveformIndicator
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.components.formatTimeMs
 import com.lumen.player.ui.i18n.LocalAppStrings
+import com.lumen.player.ui.i18n.localizedTag
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -147,12 +149,15 @@ fun LibraryScreen(
     onFetchTopLists: suspend () -> List<OnlineTopList> = { emptyList() },
     onFetchTopListDetail: suspend (OnlineTopList) -> List<OnlineTrackItem> = { emptyList() },
     onPlayOnlineTrack: suspend (OnlineTrackItem, List<OnlineTrackItem>) -> Unit = { _, _ -> },
+    initialTab: LibraryTab = LibraryTab.SONGS,
+    showBackToHome: Boolean = false,
+    onBackToHome: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalLumenTokens.current
     val strings = LocalAppStrings.current
 
-    var selectedTab by remember { mutableStateOf(LibraryTab.SONGS) }
+    var selectedTab by remember { mutableStateOf(initialTab) }
     var searchVisible by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var drillKind by remember { mutableStateOf<DrillKind?>(null) }
@@ -246,11 +251,11 @@ fun LibraryScreen(
                         drillKey = null
                         drillDisplayName = null
                     }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = Color.White)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = strings.back, tint = LocalLumenTokens.current.iconTint)
                     }
                     Text(
                         text = drillDisplayName.orEmpty(),
-                        color = Color.White,
+                        color = LocalLumenTokens.current.textPrimary,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -258,13 +263,33 @@ fun LibraryScreen(
                     )
                 }
             } else {
-                Text(
-                    text = strings.libraryTitle,
-                    color = Color.White,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.5).sp
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (showBackToHome) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(tokens.subtleFill)
+                                .bouncyClickable(onClick = onBackToHome),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = strings.back,
+                                tint = tokens.iconTint,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(Modifier.width(10.dp))
+                    }
+                    Text(
+                        text = strings.libraryTitle,
+                        color = tokens.textPrimary,
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.5).sp
+                    )
+                }
             }
 
             },
@@ -297,11 +322,11 @@ fun LibraryScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.09f))
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.09f))
                         .bouncyClickable { searchVisible = !searchVisible },
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Search, contentDescription = strings.search, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Search, contentDescription = strings.search, tint = LocalLumenTokens.current.iconTint, modifier = Modifier.size(18.dp))
                 }
                 RefreshScanButton(
                     isScanning = isScanning,
@@ -311,11 +336,11 @@ fun LibraryScreen(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.09f))
+                        .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.09f))
                         .bouncyClickable(onClick = onOpenSettings),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(Icons.Rounded.Settings, contentDescription = strings.settings, tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Settings, contentDescription = strings.settings, tint = LocalLumenTokens.current.iconTint, modifier = Modifier.size(18.dp))
                 }
             }
             }
@@ -330,18 +355,18 @@ fun LibraryScreen(
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { searchQuery = "" }) {
-                            Icon(Icons.Rounded.Close, contentDescription = strings.clear, tint = Color.White.copy(alpha = 0.6f))
+                            Icon(Icons.Rounded.Close, contentDescription = strings.clear, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.6f))
                         }
                     }
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = tokens.accent,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White,
+                    unfocusedBorderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.16f),
+                    focusedTextColor = LocalLumenTokens.current.textPrimary,
+                    unfocusedTextColor = LocalLumenTokens.current.textPrimary,
                     cursorColor = tokens.accent,
-                    focusedPlaceholderColor = Color.White.copy(alpha = 0.48f),
-                    unfocusedPlaceholderColor = Color.White.copy(alpha = 0.48f)
+                    focusedPlaceholderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.48f),
+                    unfocusedPlaceholderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.48f)
                 ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -362,7 +387,7 @@ fun LibraryScreen(
                     val selected = tab == selectedTab
                     val tabLabel = when (tab) {
                         LibraryTab.SONGS -> strings.tabSongs
-                        LibraryTab.DISCOVER -> "发现"
+                        LibraryTab.DISCOVER -> t("发现")
                         LibraryTab.ALBUMS -> strings.tabAlbums
                         LibraryTab.ARTISTS -> strings.tabArtists
                         LibraryTab.FOLDERS -> strings.tabFolders
@@ -370,13 +395,13 @@ fun LibraryScreen(
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (selected) tokens.accent else Color.White.copy(alpha = 0.08f))
+                            .background(if (selected) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
                             .bouncyClickable { selectedTab = tab }
                             .padding(horizontal = 16.dp, vertical = 7.dp)
                     ) {
                         Text(
                             text = tabLabel,
-                            color = if (selected) tokens.onAccent else Color.White.copy(alpha = 0.74f),
+                            color = if (selected) tokens.onAccent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.74f),
                             fontSize = 13.sp,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
                         )
@@ -462,7 +487,7 @@ fun LibraryScreen(
             ) {
                 Text(
                     text = if (isScanning) strings.scanning else strings.songCount(activeList.size),
-                    color = Color.White.copy(alpha = 0.50f),
+                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.50f),
                     fontSize = 12.sp
                 )
 
@@ -475,23 +500,23 @@ fun LibraryScreen(
                         Row(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.07f))
+                                .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.07f))
                                 .clickable { showSortMenu = true }
                                 .padding(horizontal = 10.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = strings.sortLabelTitle, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(14.dp))
+                            Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = strings.sortLabelTitle, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.8f), modifier = Modifier.size(14.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(
                                 text = "${strings.sortLabel(sortBy)} ${if (sortAsc) "↑" else "↓"}",
-                                color = Color.White.copy(alpha = 0.85f),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.85f),
                                 fontSize = 11.5.sp
                             )
                         }
                         DropdownMenu(
                             expanded = showSortMenu,
                             onDismissRequest = { showSortMenu = false },
-                            containerColor = Color(0xFF1A1D26)
+                            containerColor = LocalLumenTokens.current.surfaceElevated
                         ) {
                             LibrarySortBy.entries.forEach { option ->
                                 val isCur = option == sortBy
@@ -500,7 +525,7 @@ fun LibraryScreen(
                                         val arrow = if (isCur) (if (sortAsc) " ↑" else " ↓") else ""
                                         Text(
                                             text = "${strings.sortLabel(option)}$arrow",
-                                            color = if (isCur) tokens.accent else Color.White,
+                                            color = if (isCur) tokens.accent else LocalLumenTokens.current.textPrimary,
                                             fontWeight = if (isCur) FontWeight.Bold else FontWeight.Normal
                                         )
                                     },
@@ -526,7 +551,7 @@ fun LibraryScreen(
                         modifier = Modifier
                             .size(28.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.07f))
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.07f))
                             .bouncyClickable {
                                 val next = when (layoutMode) {
                                     LibraryLayoutMode.CLASSIC -> LibraryLayoutMode.COMPACT
@@ -537,7 +562,7 @@ fun LibraryScreen(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(layoutIcon, contentDescription = strings.switchLayout, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
+                        Icon(layoutIcon, contentDescription = strings.switchLayout, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.85f), modifier = Modifier.size(16.dp))
                     }
 
                     if (activeList.isNotEmpty()) {
@@ -560,7 +585,7 @@ fun LibraryScreen(
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
                         text = if (isScanning) strings.scanning else strings.emptyAudioHint,
-                        color = Color.White.copy(alpha = 0.5f),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.5f),
                         fontSize = 14.sp,
                         textAlign = TextAlign.Center
                     )
@@ -629,15 +654,15 @@ fun LibraryScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = item.title,
-                                        color = if (isCurrent) tokens.accent else Color.White,
+                                        color = LocalLumenTokens.current.textPrimary,
                                         fontSize = 13.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${item.artist}${strings.playCountShort(count)}",
-                                        color = Color.White.copy(alpha = 0.56f),
+                                        text = "${item.artist.localizedTag()}${strings.playCountShort(count)}",
+                                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                                         fontSize = 11.5.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -645,7 +670,7 @@ fun LibraryScreen(
                                 }
                                 Box {
                                     IconButton(onClick = { gridMenuExpanded = true }, modifier = Modifier.size(28.dp)) {
-                                        Icon(Icons.Rounded.MoreVert, contentDescription = strings.more, tint = Color.White.copy(alpha = 0.55f), modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.MoreVert, contentDescription = strings.more, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.55f), modifier = Modifier.size(16.dp))
                                     }
                                     SongContextDropdownMenu(
                                         expanded = gridMenuExpanded,
@@ -709,7 +734,7 @@ fun LibraryScreen(
                                 letters.take(18).forEach { (ch, index) ->
                                     Text(
                                         text = ch.toString(),
-                                        color = Color.White.copy(alpha = 0.42f),
+                                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.42f),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         modifier = Modifier
@@ -738,7 +763,7 @@ private fun AlbumsCoverFlowView(
     val strings = LocalAppStrings.current
     if (groups.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(strings.emptyAlbumsHint, color = Color.White.copy(alpha = 0.5f))
+            Text(strings.emptyAlbumsHint, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.5f))
         }
         return
     }
@@ -793,12 +818,12 @@ private fun AlbumsCoverFlowView(
                             modifier = Modifier
                                 .size(164.dp)
                                 .shadow(18.dp, RoundedCornerShape(18.dp))
-                                .border(0.8.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
+                                .border(0.8.dp, LocalLumenTokens.current.textPrimary.copy(alpha = 0.22f), RoundedCornerShape(18.dp))
                         )
                         Spacer(Modifier.height(8.dp))
                         Text(
                             text = albumName,
-                            color = Color.White,
+                            color = LocalLumenTokens.current.textPrimary,
                             fontSize = 13.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -806,7 +831,7 @@ private fun AlbumsCoverFlowView(
                         )
                         Text(
                             text = strings.songCount(tracks.size),
-                            color = Color.White.copy(alpha = 0.56f),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                             fontSize = 11.sp
                         )
                     }
@@ -835,7 +860,7 @@ private fun AlbumsCoverFlowView(
                         modifier = Modifier
                             .size(50.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.08f)),
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Rounded.Album, contentDescription = null, tint = tokens.accent)
@@ -843,9 +868,9 @@ private fun AlbumsCoverFlowView(
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(name, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, color = LocalLumenTokens.current.textPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
-                    Text(strings.trackCountFull(items.size), color = Color.White.copy(alpha = 0.56f), fontSize = 12.5.sp)
+                    Text(strings.trackCountFull(items.size), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f), fontSize = 12.5.sp)
                 }
             }
         }
@@ -906,7 +931,7 @@ private fun SongRowItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.title,
-                    color = if (isCurrent) tokens.accent else Color.White,
+                    color = LocalLumenTokens.current.textPrimary,
                     fontSize = if (isCompact) 14.sp else 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -916,8 +941,8 @@ private fun SongRowItem(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     val countTag = strings.playCountInline(playCount)
                     Text(
-                        text = "${item.artist} · ${formatTimeMs(item.durationMs)}$countTag",
-                        color = Color.White.copy(alpha = 0.58f),
+                        text = "${item.artist.localizedTag()} · ${formatTimeMs(item.durationMs)}$countTag",
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.58f),
                         fontSize = if (isCompact) 11.sp else 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -926,13 +951,13 @@ private fun SongRowItem(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(0.5.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(4.dp))
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f))
+                            .border(0.5.dp, LocalLumenTokens.current.textPrimary.copy(alpha = 0.16f), RoundedCornerShape(4.dp))
                             .padding(horizontal = 5.dp, vertical = 1.dp)
                     ) {
                         Text(
                             text = item.formatBadge,
-                            color = Color.White.copy(alpha = 0.78f),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.78f),
                             fontSize = 9.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -950,7 +975,7 @@ private fun SongRowItem(
 
             Box {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = strings.more, tint = Color.White.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.MoreVert, contentDescription = strings.more, tint = LocalLumenTokens.current.iconTint.copy(alpha = 0.5f), modifier = Modifier.size(18.dp))
                 }
                 SongContextDropdownMenu(
                     expanded = menuExpanded,
@@ -966,7 +991,7 @@ private fun SongRowItem(
             }
         }
         HorizontalDivider(
-            color = Color.White.copy(alpha = 0.07f),
+            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.07f),
             thickness = 0.5.dp,
             modifier = Modifier.padding(start = if (isCompact) 6.dp else 66.dp)
         )
@@ -991,11 +1016,11 @@ private fun SongContextDropdownMenu(
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF1A1D26)
+        containerColor = LocalLumenTokens.current.surfaceElevated
     ) {
         DropdownMenuItem(
             leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistPlay, contentDescription = null, tint = tokens.accent) },
-            text = { Text(strings.playNext, color = Color.White) },
+            text = { Text(strings.playNext, color = LocalLumenTokens.current.textPrimary) },
             onClick = {
                 onEnqueueNext()
                 onDismiss()
@@ -1009,7 +1034,7 @@ private fun SongContextDropdownMenu(
                     tint = tokens.accent
                 )
             },
-            text = { Text(if (isFavorite) strings.toggleFavRemove else strings.toggleFavAdd, color = Color.White) },
+            text = { Text(if (isFavorite) strings.toggleFavRemove else strings.toggleFavAdd, color = LocalLumenTokens.current.textPrimary) },
             onClick = {
                 onToggleFavorite()
                 onDismiss()
@@ -1017,7 +1042,7 @@ private fun SongContextDropdownMenu(
         )
         DropdownMenuItem(
             leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, contentDescription = null, tint = tokens.accent) },
-            text = { Text(strings.editRenameMenu, color = Color.White) },
+            text = { Text(strings.editRenameMenu, color = LocalLumenTokens.current.textPrimary) },
             onClick = {
                 onEditMedia()
                 onDismiss()
@@ -1025,14 +1050,14 @@ private fun SongContextDropdownMenu(
         )
         if (playlists.isEmpty()) {
             DropdownMenuItem(
-                text = { Text(strings.goToPlaylistHint, color = Color.White.copy(alpha = 0.6f)) },
+                text = { Text(strings.goToPlaylistHint, color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.6f)) },
                 onClick = onDismiss
             )
         } else {
             playlists.forEach { pl ->
                 DropdownMenuItem(
                     leadingIcon = { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = tokens.accent) },
-                    text = { Text("${strings.addToPlaylistPrefix}${pl.name}", color = Color.White) },
+                    text = { Text("${strings.addToPlaylistPrefix}${pl.name}", color = LocalLumenTokens.current.textPrimary) },
                     onClick = {
                         onAddToPlaylist(pl.id)
                         onDismiss()
@@ -1040,7 +1065,7 @@ private fun SongContextDropdownMenu(
                 )
             }
         }
-        HorizontalDivider(color = Color.White.copy(alpha = 0.1f))
+        HorizontalDivider(color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.1f))
         DropdownMenuItem(
             leadingIcon = { Icon(Icons.Rounded.DeleteOutline, contentDescription = null, tint = Color(0xFFFF5E6C)) },
             text = { Text(strings.deleteSongMenu, color = Color(0xFFFF5E6C)) },
@@ -1085,7 +1110,7 @@ private fun GroupListView(
                         modifier = Modifier
                             .size(50.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.08f)),
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(icon, contentDescription = null, tint = tokens.accent)
@@ -1093,9 +1118,9 @@ private fun GroupListView(
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(name, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(name, color = LocalLumenTokens.current.textPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
-                    Text(strings.trackCountFull(items.size), color = Color.White.copy(alpha = 0.56f), fontSize = 12.5.sp)
+                    Text(strings.trackCountFull(items.size), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f), fontSize = 12.5.sp)
                 }
             }
         }
@@ -1139,7 +1164,7 @@ private fun FolderGroupListView(
                         modifier = Modifier
                             .size(50.dp)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.08f)),
+                            .background(LocalLumenTokens.current.textPrimary.copy(alpha = 0.08f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(Icons.Rounded.Folder, contentDescription = null, tint = tokens.accent)
@@ -1147,11 +1172,11 @@ private fun FolderGroupListView(
                 }
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(folderName, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(folderName, color = LocalLumenTokens.current.textPrimary, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = "${strings.trackCountFull(items.size)} · $folderPath",
-                        color = Color.White.copy(alpha = 0.56f),
+                        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.56f),
                         fontSize = 11.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

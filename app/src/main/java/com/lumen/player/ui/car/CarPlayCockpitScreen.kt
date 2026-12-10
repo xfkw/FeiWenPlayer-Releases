@@ -118,6 +118,7 @@ import com.lumen.player.ui.components.WaveformIndicator
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.components.formatTimeMs
 import com.lumen.player.ui.i18n.LocalAppStrings
+import com.lumen.player.ui.i18n.localizedTag
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -856,7 +857,7 @@ private fun PorscheObsidianStage(
                     modifier = Modifier.basicMarquee()
                 )
                 Text(
-                    text = item?.let { "${it.artist}  ·  ${it.album}" } ?: LocalAppStrings.current.noLyricsYet,
+                    text = item?.let { "${it.artist.localizedTag()}  ·  ${it.album.localizedTag()}" } ?: LocalAppStrings.current.noLyricsYet,
                     color = Color.White.copy(alpha = 0.56f),
                     fontSize = 14.sp,
                     maxLines = 1,
@@ -1121,7 +1122,7 @@ private fun AppleAlignedPlayerDeck(
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = item?.let { "${it.artist} · ${it.album}" } ?: "",
+                        text = item?.let { "${it.artist.localizedTag()} · ${it.album.localizedTag()}" } ?: "",
                         color = Color.White.copy(alpha = 0.65f),
                         fontSize = 13.5.sp,
                         maxLines = 1,
@@ -1458,7 +1459,7 @@ private fun AppleQueueLibraryPanel(
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(item.title, color = Color.White, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("${item.artist} · ${item.formatBadge}", color = Color.White.copy(alpha = 0.62f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${item.artist.localizedTag()} · ${item.formatBadge}", color = Color.White.copy(alpha = 0.62f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (isCurrent) {
                             Spacer(Modifier.width(8.dp))

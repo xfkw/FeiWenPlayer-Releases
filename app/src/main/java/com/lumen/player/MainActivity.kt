@@ -1,6 +1,7 @@
 package com.lumen.player
 
 import android.Manifest
+import com.lumen.player.ui.i18n.t
 import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -53,7 +54,9 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.lumen.player.security.AppIntegrityGuard
 import com.lumen.player.ui.LumenRootScreen
+import com.lumen.player.ui.theme.tokensForStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -124,13 +127,18 @@ class MainActivity : ComponentActivity() {
             requestMediaPermissions()
         }
 
+        // 状态栏显隐由界面层动态控制：常规页显示系统状态栏（信号/时间），
+        // 播放页/视频页进入全屏沉浸时隐藏。这里只保留入口，初始按偏好设置一次。
+        lifecycleScope.launch {
+            applyStatusBarVisibility(appContainer.preferencesStore.preferences.first().hideStatusBar)
+        }
+
+        // 主题变化时同步系统栏图标明暗：浅色主题用深色图标，深色主题用浅色图标
         lifecycleScope.launch {
             appContainer.preferencesStore.preferences
-                .map { it.hideStatusBar }
+                .map { tokensForStyle(it.themeStyle).isLight }
                 .distinctUntilChanged()
-                .collect { hide ->
-                    applyStatusBarVisibility(hide)
-                }
+                .collect { light -> applySystemBarAppearance(light) }
         }
 
         lifecycleScope.launch {
@@ -148,7 +156,8 @@ class MainActivity : ComponentActivity() {
                 hasStoragePermission = hasStoragePermission,
                 isInPipMode = isInPipMode,
                 onRequestPermissions = { requestMediaPermissions() },
-                onEnterPip = { enterVideoPipMode() }
+                onEnterPip = { enterVideoPipMode() },
+                onSetStatusBarHidden = { hidden -> applyStatusBarVisibility(hidden) }
             )
         }
     }
@@ -212,6 +221,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         permissionLauncher.launch(perms.toTypedArray())
+    }
+
+    private fun applySystemBarAppearance(isLight: Boolean) {
+        val controller = WindowCompat.getInsetsController(window, window.decorView)
+        controller.isAppearanceLightStatusBars = isLight
+        controller.isAppearanceLightNavigationBars = isLight
     }
 
     private fun applyStatusBarVisibility(hide: Boolean) {
@@ -286,13 +301,13 @@ private fun TamperBlockedScreen(
                 modifier = Modifier.size(56.dp)
             )
             Text(
-                text = "安装包签名校验异常",
+                text = t("安装包签名校验异常"),
                 color = Color.White,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "检测到当前 飞文 (FeiWen) 安装包可能已被第三方二次打包或篡改（$reason），已自动停止加载本地媒体与网络服务。",
+                text = t("检测到当前 飞文 (FeiWen) 安装包可能已被第三方二次打包或篡改（%s），已自动停止加载本地媒体与网络服务。", reason),
                 color = Color.White.copy(alpha = 0.72f),
                 fontSize = 13.5.sp,
                 textAlign = TextAlign.Center,

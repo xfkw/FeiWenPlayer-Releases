@@ -62,6 +62,7 @@ import com.lumen.player.data.nas.NasMediaSource
 import com.lumen.player.data.nas.normalizeWebDavPath
 import com.lumen.player.ui.island.AdaptiveTopHeader
 import com.lumen.player.ui.island.CutoutIslandSpec
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -87,7 +88,7 @@ fun NasSettingsScreen(
     val syncStatus by nasMediaSource.status.collectAsState()
 
     var enabled by remember { mutableStateOf(false) }
-    var label by remember { mutableStateOf("家庭 NAS") }
+    var label by remember { mutableStateOf(t("家庭 NAS")) }
     var host by remember { mutableStateOf("") }
     var port by remember { mutableStateOf("5006") }
     var useHttps by remember { mutableStateOf(true) }
@@ -109,7 +110,7 @@ fun NasSettingsScreen(
     LaunchedEffect(Unit) {
         val saved = configStore.snapshot()
         enabled = saved.enabled
-        label = saved.label
+        label = saved.label.ifBlank { t("家庭 NAS") }
         host = saved.host
         port = saved.port.toString()
         useHttps = saved.useHttps
@@ -144,7 +145,7 @@ fun NasSettingsScreen(
             val result = runCatching {
                 nasMediaSource.browseDirectory(currentConfig(forceEnabled = true), path)
             }.getOrElse {
-                NasDirectoryResult(currentPath = path, errorMessage = it.message ?: "读取目录失败")
+                NasDirectoryResult(currentPath = path, errorMessage = it.message ?: t("读取目录失败"))
             }
             browseResult = result
             browsePath = result.currentPath
@@ -153,13 +154,13 @@ fun NasSettingsScreen(
     }
 
     val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = Color.White,
-        unfocusedTextColor = Color.White,
+        focusedTextColor = LocalLumenTokens.current.textPrimary,
+        unfocusedTextColor = LocalLumenTokens.current.textPrimary,
         cursorColor = tokens.accent,
         focusedBorderColor = tokens.accent,
-        unfocusedBorderColor = Color.White.copy(alpha = 0.22f),
+        unfocusedBorderColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.22f),
         focusedLabelColor = tokens.accent,
-        unfocusedLabelColor = Color.White.copy(alpha = 0.58f)
+        unfocusedLabelColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.58f)
     )
 
     Column(
@@ -174,9 +175,9 @@ fun NasSettingsScreen(
             leading = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "返回", tint = Color.White)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = t("返回"), tint = LocalLumenTokens.current.iconTint)
                     }
-                    Text("家庭 NAS", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Text(t("家庭 NAS"), color = LocalLumenTokens.current.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 }
             },
             trailing = {}
@@ -189,25 +190,25 @@ fun NasSettingsScreen(
         ) {
             // 状态总览
             item {
-                NasCard(title = "连接状态") {
+                NasCard(title = t("连接状态")) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             Icons.Rounded.Cloud,
                             contentDescription = null,
-                            tint = if (enabled && syncStatus.error == null) tokens.accent else Color.White.copy(alpha = 0.45f),
+                            tint = if (enabled && syncStatus.error == null) tokens.accent else LocalLumenTokens.current.textPrimary.copy(alpha = 0.45f),
                             modifier = Modifier.size(26.dp)
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = if (!enabled) "未启用" else if (syncStatus.error != null) "同步异常" else "已连接",
-                                color = Color.White,
+                                text = if (!enabled) t("未启用") else if (syncStatus.error != null) t("同步异常") else t("已连接"),
+                                color = LocalLumenTokens.current.textPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "音频 ${syncStatus.audioCount} 首 · 视频 ${syncStatus.videoCount} 部",
-                                color = Color.White.copy(alpha = 0.58f),
+                                text = t("音频 %d 首 · 视频 %d 部", syncStatus.audioCount, syncStatus.videoCount),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.58f),
                                 fontSize = 12.sp
                             )
                         }
@@ -215,9 +216,9 @@ fun NasSettingsScreen(
                     if (syncStatus.lastSyncAt > 0L) {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "上次同步：" + SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault())
+                            text = t("上次同步：") + SimpleDateFormat("MM-dd HH:mm:ss", Locale.getDefault())
                                 .format(Date(syncStatus.lastSyncAt)),
-                            color = Color.White.copy(alpha = 0.48f),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.48f),
                             fontSize = 11.5.sp
                         )
                     }
@@ -238,15 +239,15 @@ fun NasSettingsScreen(
 
             // 连接参数
             item {
-                NasCard(title = "连接参数") {
+                NasCard(title = t("连接参数")) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("启用家庭 NAS", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                            Text("关闭后远端媒体不再出现在曲库中", color = Color.White.copy(alpha = 0.55f), fontSize = 11.5.sp)
+                            Text(t("启用家庭 NAS"), color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(t("关闭后远端媒体不再出现在曲库中"), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.55f), fontSize = 11.5.sp)
                         }
                         Switch(
                             checked = enabled,
@@ -254,22 +255,22 @@ fun NasSettingsScreen(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = tokens.onAccent,
                                 checkedTrackColor = tokens.accent,
-                                uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
-                                uncheckedTrackColor = Color.White.copy(alpha = 0.14f)
+                                uncheckedThumbColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f),
+                                uncheckedTrackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.14f)
                             )
                         )
                     }
                     Spacer(Modifier.height(14.dp))
-                    NasField(label, { label = it }, "显示名称", fieldColors)
+                    NasField(label, { label = it }, t("显示名称"), fieldColors)
                     NasField(host, { host = it }, "NAS 地址（IP 或域名，不带 http://）", fieldColors)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         NasField(
                             port, { port = it.filter { ch -> ch.isDigit() }.take(5) },
-                            "端口", fieldColors, Modifier.weight(1f), KeyboardType.Number
+                            t("端口"), fieldColors, Modifier.weight(1f), KeyboardType.Number
                         )
                         NasField(
                             basePath, { basePath = it },
-                            "共享目录路径", fieldColors, Modifier.weight(1.4f)
+                            t("共享目录路径"), fieldColors, Modifier.weight(1.4f)
                         )
                     }
                     Row(
@@ -278,10 +279,10 @@ fun NasSettingsScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("使用 HTTPS", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                            Text(t("使用 HTTPS"), color = LocalLumenTokens.current.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Text(
-                                "常用端口 5006（HTTPS）/ 5005（HTTP）",
-                                color = Color.White.copy(alpha = 0.55f),
+                                t("常用端口 5006（HTTPS）/ 5005（HTTP）"),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.55f),
                                 fontSize = 11.5.sp
                             )
                         }
@@ -294,15 +295,15 @@ fun NasSettingsScreen(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = tokens.onAccent,
                                 checkedTrackColor = tokens.accent,
-                                uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
-                                uncheckedTrackColor = Color.White.copy(alpha = 0.14f)
+                                uncheckedThumbColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f),
+                                uncheckedTrackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.14f)
                             )
                         )
                     }
                     Spacer(Modifier.height(14.dp))
-                    NasField(username, { username = it }, "账号", fieldColors)
+                    NasField(username, { username = it }, t("账号"), fieldColors)
                     NasField(
-                        password, { password = it }, "密码", fieldColors,
+                        password, { password = it }, t("密码"), fieldColors,
                         Modifier.fillMaxWidth(), KeyboardType.Password,
                         isPassword = true
                     )
@@ -311,8 +312,8 @@ fun NasSettingsScreen(
                         Icon(Icons.Rounded.Lock, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "密码由系统密钥库加密后保存，应用内不写入明文",
-                            color = Color.White.copy(alpha = 0.5f),
+                            t("密码由系统密钥库加密后保存，应用内不写入明文"),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.5f),
                             fontSize = 11.sp
                         )
                     }
@@ -321,14 +322,14 @@ fun NasSettingsScreen(
 
             // 子目录读取 + 目录浏览
             item {
-                NasCard(title = "子目录读取") {
+                NasCard(title = t("子目录读取")) {
                     Text(
                         text = if (pickedPaths.isEmpty()) {
-                            "扫描范围：整个共享目录（可在下方多选指定目录）"
+                            t("扫描范围：整个共享目录（可在下方多选指定目录）")
                         } else {
-                            "扫描范围：已选 ${pickedPaths.size} 个目录，仅扫描它们及其下级"
+                            t("扫描范围：已选 %d 个目录，仅扫描它们及其下级", pickedPaths.size)
                         },
-                        color = if (pickedPaths.isEmpty()) Color.White.copy(alpha = 0.6f) else tokens.accent,
+                        color = if (pickedPaths.isEmpty()) LocalLumenTokens.current.textPrimary.copy(alpha = 0.6f) else tokens.accent,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -347,14 +348,14 @@ fun NasSettingsScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "递归读取子目录",
-                                color = Color.White,
+                                t("递归读取子目录"),
+                                color = LocalLumenTokens.current.textPrimary,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                "开启后会自动进入共享目录下的所有子文件夹",
-                                color = Color.White.copy(alpha = 0.55f),
+                                t("开启后会自动进入共享目录下的所有子文件夹"),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.55f),
                                 fontSize = 11.5.sp
                             )
                         }
@@ -364,15 +365,15 @@ fun NasSettingsScreen(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = tokens.onAccent,
                                 checkedTrackColor = tokens.accent,
-                                uncheckedThumbColor = Color.White.copy(alpha = 0.72f),
-                                uncheckedTrackColor = Color.White.copy(alpha = 0.14f)
+                                uncheckedThumbColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.72f),
+                                uncheckedTrackColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.14f)
                             )
                         )
                     }
 
                     if (subdirsEnabled) {
                         Spacer(Modifier.height(14.dp))
-                        Text("扫描深度", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+                        Text(t("扫描深度"), color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.75f), fontSize = 12.sp)
                         Spacer(Modifier.height(8.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(2, 4, 8, 16).forEach { depth ->
@@ -383,17 +384,17 @@ fun NasSettingsScreen(
                                     contentPadding = PaddingValues(horizontal = 4.dp, vertical = 7.dp),
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = if (scanDepth == depth) tokens.accent else tokens.surfaceElevated,
-                                        contentColor = if (scanDepth == depth) tokens.onAccent else Color.White
+                                        contentColor = if (scanDepth == depth) tokens.onAccent else LocalLumenTokens.current.textPrimary
                                     )
                                 ) {
-                                    Text(if (depth == 16) "全部" else "$depth 层", fontSize = 12.sp)
+                                    Text(if (depth == 16) t("全部") else t("%d 层", depth), fontSize = 12.sp)
                                 }
                             }
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "当前最多向下读取 $scanDepth 层；目录很多时建议指定更具体的共享目录",
-                            color = Color.White.copy(alpha = 0.5f),
+                            t("当前最多向下读取 %d 层；目录很多时建议指定更具体的共享目录", scanDepth),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.5f),
                             fontSize = 11.sp
                         )
                     }
@@ -401,9 +402,9 @@ fun NasSettingsScreen(
                     syncStatus.stats?.let { stats ->
                         Spacer(Modifier.height(14.dp))
                         Text(
-                            "上次扫描：${stats.scannedDirs} 个目录 · ${stats.requests} 次请求 · " +
-                                String.format(Locale.getDefault(), "%.1f", stats.elapsedMs / 1000.0) + " 秒",
-                            color = Color.White.copy(alpha = 0.62f),
+                            t("上次扫描：%d 个目录 · %d 次请求 · ", stats.scannedDirs, stats.requests) +
+                                t("%.1f 秒", String.format(Locale.getDefault(), "%.1f", stats.elapsedMs / 1000.0)),
+                            color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.62f),
                             fontSize = 11.5.sp
                         )
                         stats.truncated?.let {
@@ -421,16 +422,16 @@ fun NasSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = tokens.surfaceElevated,
-                            contentColor = Color.White
+                            contentColor = LocalLumenTokens.current.textPrimary
                         )
                     ) {
-                        Text(if (browseOpen) "收起目录浏览" else "浏览 NAS 子目录", fontSize = 13.sp)
+                        Text(if (browseOpen) t("收起目录浏览") else t("浏览 NAS 子目录"), fontSize = 13.sp)
                     }
 
                     if (browseOpen) {
                         Spacer(Modifier.height(12.dp))
                         Text(
-                            "当前目录：" + Uri.decode(browsePath),
+                            t("当前目录：") + Uri.decode(browsePath),
                             color = tokens.accent,
                             fontSize = 12.sp
                         )
@@ -442,30 +443,30 @@ fun NasSettingsScreen(
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = tokens.surfaceElevated,
-                                    contentColor = Color.White
+                                    contentColor = LocalLumenTokens.current.textPrimary
                                 )
-                            ) { Text("返回上级", fontSize = 12.sp) }
+                            ) { Text(t("返回上级"), fontSize = 12.sp) }
                             Button(
                                 onClick = {
                                     basePath = Uri.decode(browsePath)
                                     pickedPaths = emptyList()
-                                    browseNote = "已设为共享目录（多选已清空），请点击「保存并同步」生效"
+                                    browseNote = t("已设为共享目录（多选已清空），请点击「保存并同步」生效")
                                 },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = tokens.accent,
                                     contentColor = tokens.onAccent
                                 )
-                            ) { Text("设为共享目录", fontSize = 12.sp) }
+                            ) { Text(t("设为共享目录"), fontSize = 12.sp) }
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
                             text = if (pickedPaths.isEmpty()) {
-                                "勾选目录可固定扫描范围；未勾选时保存后会扫描整个共享目录"
+                                t("勾选目录可固定扫描范围；未勾选时保存后会扫描整个共享目录")
                             } else {
-                                "已勾选 ${pickedPaths.size} 个目录，点击「保存并同步」后仅扫描这些目录及其下级"
+                                t("已勾选 %d 个目录，点击「保存并同步」后仅扫描这些目录及其下级", pickedPaths.size)
                             },
-                            color = if (pickedPaths.isEmpty()) Color.White.copy(alpha = 0.55f) else Color(0xFF7BE0A8),
+                            color = if (pickedPaths.isEmpty()) LocalLumenTokens.current.textPrimary.copy(alpha = 0.55f) else Color(0xFF7BE0A8),
                             fontSize = 11.5.sp,
                             lineHeight = 17.sp
                         )
@@ -479,14 +480,14 @@ fun NasSettingsScreen(
                             Button(
                                 onClick = {
                                     pickedPaths = emptyList()
-                                    browseNote = "已清空所选目录，保存后将恢复扫描整个共享目录"
+                                    browseNote = t("已清空所选目录，保存后将恢复扫描整个共享目录")
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = tokens.surfaceElevated,
-                                    contentColor = Color.White
+                                    contentColor = LocalLumenTokens.current.textPrimary
                                 )
-                            ) { Text("清空所选目录（${pickedPaths.size}）", fontSize = 12.sp) }
+                            ) { Text(t("清空所选目录（%d）", pickedPaths.size), fontSize = 12.sp) }
                         }
                         browseNote?.let {
                             Spacer(Modifier.height(8.dp))
@@ -510,15 +511,15 @@ fun NasSettingsScreen(
                         if (listing != null && listing.errorMessage == null) {
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                "本层直属媒体 ${listing.mediaFileCount} 个 · 子目录 ${listing.folders.size} 个",
-                                color = Color.White.copy(alpha = 0.6f),
+                                t("本层直属媒体 %d 个 · 子目录 %d 个", listing.mediaFileCount, listing.folders.size),
+                                color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.6f),
                                 fontSize = 11.5.sp
                             )
                             Spacer(Modifier.height(8.dp))
                             if (listing.folders.isEmpty()) {
                                 Text(
-                                    "该目录下没有更多子目录",
-                                    color = Color.White.copy(alpha = 0.45f),
+                                    t("该目录下没有更多子目录"),
+                                    color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.45f),
                                     fontSize = 11.5.sp
                                 )
                             }
@@ -548,13 +549,13 @@ fun NasSettingsScreen(
                                         },
                                         colors = CheckboxDefaults.colors(
                                             checkedColor = tokens.accent,
-                                            uncheckedColor = Color.White.copy(alpha = 0.5f),
+                                            uncheckedColor = LocalLumenTokens.current.textPrimary.copy(alpha = 0.5f),
                                             checkmarkColor = tokens.onAccent
                                         )
                                     )
                                     Text(
                                         folder.name,
-                                        color = Color.White,
+                                        color = LocalLumenTokens.current.textPrimary,
                                         fontSize = 13.sp,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -569,7 +570,7 @@ fun NasSettingsScreen(
 
             // 操作
             item {
-                NasCard(title = "操作") {
+                NasCard(title = t("操作")) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(
                             onClick = {
@@ -579,9 +580,9 @@ fun NasSettingsScreen(
                                     note = null
                                     val error = runCatching {
                                         nasMediaSource.test(currentConfig(forceEnabled = true))
-                                    }.getOrElse { it.message ?: "测试失败" }
+                                    }.getOrElse { it.message ?: t("测试失败") }
                                     noteIsError = error != null
-                                    note = error ?: "连接成功，账号与共享目录可用"
+                                    note = error ?: t("连接成功，账号与共享目录可用")
                                     busy = false
                                 }
                             },
@@ -589,9 +590,9 @@ fun NasSettingsScreen(
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = tokens.surfaceElevated,
-                                contentColor = Color.White
+                                contentColor = LocalLumenTokens.current.textPrimary
                             )
-                        ) { Text("测试连接", fontSize = 13.sp) }
+                        ) { Text(t("测试连接"), fontSize = 13.sp) }
 
                         Button(
                             onClick = {
@@ -601,7 +602,7 @@ fun NasSettingsScreen(
                                     note = null
                                     if (host.isBlank() || username.isBlank() || password.isBlank()) {
                                         noteIsError = true
-                                        note = "请先填写地址、账号和密码"
+                                        note = t("请先填写地址、账号和密码")
                                         busy = false
                                         return@launch
                                     }
@@ -611,7 +612,7 @@ fun NasSettingsScreen(
                                     val status = nasMediaSource.status.value
                                     noteIsError = status.error != null
                                     note = status.error
-                                        ?: "已保存并同步：音频 ${status.audioCount} 首 · 视频 ${status.videoCount} 部"
+                                        ?: t("已保存并同步：音频 %d 首 · 视频 %d 部", status.audioCount, status.videoCount)
                                     busy = false
                                 }
                             },
@@ -621,7 +622,7 @@ fun NasSettingsScreen(
                                 containerColor = tokens.accent,
                                 contentColor = tokens.onAccent
                             )
-                        ) { Text("保存并同步", fontSize = 13.sp) }
+                        ) { Text(t("保存并同步"), fontSize = 13.sp) }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -634,7 +635,7 @@ fun NasSettingsScreen(
                                     onRefreshLibrary(true)
                                     val status = nasMediaSource.status.value
                                     noteIsError = status.error != null
-                                    note = status.error ?: "列表已刷新"
+                                    note = status.error ?: t("列表已刷新")
                                     busy = false
                                 }
                             },
@@ -642,9 +643,9 @@ fun NasSettingsScreen(
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = tokens.surfaceElevated,
-                                contentColor = Color.White
+                                contentColor = LocalLumenTokens.current.textPrimary
                             )
-                        ) { Text("刷新列表", fontSize = 13.sp) }
+                        ) { Text(t("刷新列表"), fontSize = 13.sp) }
                         Button(
                             onClick = {
                                 if (busy) return@Button
@@ -660,7 +661,7 @@ fun NasSettingsScreen(
                                     browseOpen = false
                                     onRefreshLibrary(true)
                                     noteIsError = false
-                                    note = "已断开并清除本机保存的连接信息与密码"
+                                    note = t("已断开并清除本机保存的连接信息与密码")
                                     busy = false
                                 }
                             },
@@ -670,7 +671,7 @@ fun NasSettingsScreen(
                                 containerColor = Color(0xFFFF5E6C).copy(alpha = 0.18f),
                                 contentColor = Color(0xFFFF8A93)
                             )
-                        ) { Text("断开并清除", fontSize = 13.sp) }
+                        ) { Text(t("断开并清除"), fontSize = 13.sp) }
                     }
                     if (busy) {
                         Spacer(Modifier.height(14.dp))
@@ -687,16 +688,16 @@ fun NasSettingsScreen(
 
             // 使用说明
             item {
-                NasCard(title = "使用说明") {
-                    NasHint("1. 在 NAS 的文件共享协议设置中启用 WebDAV，并只把媒体目录加入可见范围。")
-                    NasHint("2. 建议单独创建只读账号；仅在内网使用，不要把 WebDAV 直接暴露到公网。")
-                    NasHint("3. HTTPS 自签名证书会连接失败，可改用 HTTP 端口或在系统中安装证书。")
-                    NasHint("4. 「浏览 NAS 子目录」可逐级进入文件夹并勾选多个目录；已选目录会列出完整路径，可逐条移除。保存后后续同步只扫描这些目录及其下级。")
-                    NasHint("5. 也可以把当前目录「设为共享目录」来缩小范围；这一步会清空多选。")
-                    NasHint("6. 递归扫描默认开启，深度可调；目录极多时建议用多选固定扫描范围。")
-                    NasHint("7. 同步结果会缓存在本机，冷启动立即显示上次列表，后台再增量刷新。")
-                    NasHint("8. 远端媒体会合并进曲库，在音乐 / 视频页的「文件夹」分组中以「NAS ·」开头显示；不支持「从磁盘删除」，移除请用「仅从列表移除」。")
-                    NasHint("9. 若 NAS 升级后连接失败，请重新检查 WebDAV 服务是否被系统更新关闭。")
+                NasCard(title = t("使用说明")) {
+                    NasHint(t("1. 在 NAS 的文件共享协议设置中启用 WebDAV，并只把媒体目录加入可见范围。"))
+                    NasHint(t("2. 建议单独创建只读账号；仅在内网使用，不要把 WebDAV 直接暴露到公网。"))
+                    NasHint(t("3. HTTPS 自签名证书会连接失败，可改用 HTTP 端口或在系统中安装证书。"))
+                    NasHint(t("4. 「浏览 NAS 子目录」可逐级进入文件夹并勾选多个目录；已选目录会列出完整路径，可逐条移除。保存后后续同步只扫描这些目录及其下级。"))
+                    NasHint(t("5. 也可以把当前目录「设为共享目录」来缩小范围；这一步会清空多选。"))
+                    NasHint(t("6. 递归扫描默认开启，深度可调；目录极多时建议用多选固定扫描范围。"))
+                    NasHint(t("7. 同步结果会缓存在本机，冷启动立即显示上次列表，后台再增量刷新。"))
+                    NasHint(t("8. 远端媒体会合并进曲库，在音乐 / 视频页的「文件夹」分组中以「NAS ·」开头显示；不支持「从磁盘删除」，移除请用「仅从列表移除」。"))
+                    NasHint(t("9. 若 NAS 升级后连接失败，请重新检查 WebDAV 服务是否被系统更新关闭。"))
                 }
             }
         }
@@ -712,7 +713,7 @@ private fun NasSelectedPaths(
     val tokens = LocalLumenTokens.current
     Column {
         Text(
-            "已选目录（${paths.size}）",
+            t("已选目录（%d）", paths.size),
             color = tokens.accent,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium
@@ -729,7 +730,7 @@ private fun NasSelectedPaths(
             ) {
                 Text(
                     text = Uri.decode(path),
-                    color = Color.White,
+                    color = LocalLumenTokens.current.textPrimary,
                     fontSize = 12.sp,
                     lineHeight = 16.sp,
                     modifier = Modifier.weight(1f)
@@ -737,7 +738,7 @@ private fun NasSelectedPaths(
                 TextButton(
                     onClick = { onRemove(path) },
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
-                ) { Text("移除", color = Color(0xFFFF8A93), fontSize = 11.5.sp) }
+                ) { Text(t("移除"), color = Color(0xFFFF8A93), fontSize = 11.5.sp) }
             }
             Spacer(Modifier.height(6.dp))
         }
@@ -789,7 +790,7 @@ private fun NasField(
 private fun NasHint(text: String) {
     Text(
         text = text,
-        color = Color.White.copy(alpha = 0.58f),
+        color = LocalLumenTokens.current.textPrimary.copy(alpha = 0.58f),
         fontSize = 11.8.sp,
         lineHeight = 18.sp,
         modifier = Modifier.padding(bottom = 6.dp)

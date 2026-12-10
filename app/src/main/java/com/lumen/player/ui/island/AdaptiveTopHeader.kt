@@ -27,7 +27,10 @@ fun AdaptiveTopHeader(
     needsWideTrailing: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val canAlign = spec.hasTopCutout &&
+    // 仅当状态栏隐藏时才把标题分列挖孔两侧；状态栏显示时，状态栏图标占据挖孔两侧，
+    // 标题必须退到状态栏下方，避免与时间/信号/电量重叠。
+    val canAlign = !spec.statusBarVisible &&
+        spec.hasTopCutout &&
         spec.alignment == CutoutAlignment.CENTERED &&
         spec.leftAvailableDp >= 100.dp &&
         (!needsWideTrailing || spec.rightAvailableDp >= 132.dp)

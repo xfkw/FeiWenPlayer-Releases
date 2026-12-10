@@ -107,6 +107,10 @@ data class FluidPalette(
 }
 
 enum class AppThemeStyle(val displayName: String, val subtitle: String) {
+    /** 轻奢浅色（默认）：暖雾白 + 低饱和灰紫，明亮通透 */
+    LUXURY_LIGHT("轻奢浅色", "暖雾白 · 低饱和灰紫"),
+    /** 轻奢深色：石墨灰 + 柔雾紫，克制通透 */
+    LUXURY_DARK("轻奢深色", "石墨灰 · 柔雾紫"),
     IPOD_MINIMAL("经典随身听", "纯黑精工极简 · 玫瑰红"),
     APPLE_LIQUID_GLASS("液态玻璃", "高折射悬浮胶囊 · 极光模糊"),
     GOOGLE_M3("动态暖调", "自适应暖色 · 波浪几何"),

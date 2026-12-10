@@ -1,6 +1,7 @@
 package com.lumen.player.media
 
 import android.content.ContentValues
+import com.lumen.player.ui.i18n.t
 import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -206,7 +207,7 @@ object AudioToolsEngine {
                     break
                 }
             }
-            require(audioTrackIdx >= 0 && trackFormat != null) { "未找到音频轨道，无法转换为 MP3" }
+            require(audioTrackIdx >= 0 && trackFormat != null) { t("未找到音频轨道，无法转换为 MP3") }
 
             extractor.selectTrack(audioTrackIdx)
             val mime = trackFormat.getString(MediaFormat.KEY_MIME)!!
@@ -423,7 +424,7 @@ object AudioToolsEngine {
     ): OutputTarget {
         if (targetTreeUri != null) {
             val dir = DocumentFile.fromTreeUri(context, targetTreeUri)
-                ?: throw IllegalStateException("所选文件夹不可访问，请重新选择")
+                ?: throw IllegalStateException(t("所选文件夹不可访问，请重新选择"))
             val existing = dir.findFile(fileName)
             val finalName = if (existing == null) {
                 fileName
@@ -432,10 +433,10 @@ object AudioToolsEngine {
                 "${base}_${System.currentTimeMillis() % 10000}.mp3"
             }
             val doc = dir.createFile("audio/mpeg", finalName)
-                ?: throw IllegalStateException("无法在所选文件夹创建 MP3 文件")
+                ?: throw IllegalStateException(t("无法在所选文件夹创建 MP3 文件"))
             val out = context.contentResolver.openOutputStream(doc.uri)
-                ?: throw IllegalStateException("无法写入所选文件夹")
-            val folderLabel = dir.name ?: "自定义文件夹"
+                ?: throw IllegalStateException(t("无法写入所选文件夹"))
+            val folderLabel = dir.name ?: t("自定义文件夹")
             return OutputTarget(
                 uri = doc.uri,
                 displayPath = "$folderLabel/$finalName",
@@ -466,9 +467,9 @@ object AudioToolsEngine {
         }
         val resolver = context.contentResolver
         val itemUri = resolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
-            ?: throw IllegalStateException("无法在系统音乐目录创建文件")
+            ?: throw IllegalStateException(t("无法在系统音乐目录创建文件"))
         val out = resolver.openOutputStream(itemUri)
-            ?: throw IllegalStateException("无法打开输出流")
+            ?: throw IllegalStateException(t("无法打开输出流"))
         return OutputTarget(
             uri = itemUri,
             displayPath = "$relativeDir/$fileName",

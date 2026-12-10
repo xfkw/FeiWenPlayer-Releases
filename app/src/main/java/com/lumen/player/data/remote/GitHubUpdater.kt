@@ -1,6 +1,7 @@
 package com.lumen.player.data.remote
 
 import android.content.Context
+import com.lumen.player.ui.i18n.t
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -92,7 +93,7 @@ class GitHubUpdater(private val context: Context) {
             return@withContext checkGitHubOnly(repoSlug)
         }
 
-        val customHost = runCatching { Uri.parse(cleanCustom).host }.getOrNull().orEmpty().ifBlank { "备用服务器" }
+        val customHost = runCatching { Uri.parse(cleanCustom).host }.getOrNull().orEmpty().ifBlank { t("备用服务器") }
 
         coroutineScope {
             val channel = Channel<UpdateCheckResult>(capacity = 2)
@@ -146,17 +147,17 @@ class GitHubUpdater(private val context: Context) {
         return runCatching {
             client.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) {
-                    return@runCatching UpdateCheckResult.Error("备用服务器响应异常 (${resp.code})")
+                    return@runCatching UpdateCheckResult.Error(t("备用服务器响应异常 (%s)", resp.code))
                 }
                 val body = resp.body?.string().orEmpty()
                 val manifest = json.decodeFromString<CustomServerReleaseManifest>(body)
                 if (manifest.version.isBlank()) {
-                    return@runCatching UpdateCheckResult.Error("备用服务器返回缺少 version 字段")
+                    return@runCatching UpdateCheckResult.Error(t("备用服务器返回缺少 version 字段"))
                 }
                 if (isNewerVersion(manifest.version, BuildConfig.VERSION_NAME)) {
                     UpdateCheckResult.UpdateAvailable(
                         latestVersion = manifest.version,
-                        releaseNotes = manifest.releaseNotes.ifBlank { "来自备用服务器的新版本 ${manifest.version}" },
+                        releaseNotes = manifest.releaseNotes.ifBlank { t("来自备用服务器的新版本 %s", manifest.version) },
                         htmlUrl = manifest.htmlUrl.ifBlank { manifest.apkUrl },
                         apkDownloadUrl = manifest.apkUrl.takeIf { it.isNotBlank() },
                         apkSizeBytes = manifest.apkSizeBytes
@@ -166,14 +167,14 @@ class GitHubUpdater(private val context: Context) {
                 }
             }
         }.getOrElse { err ->
-            UpdateCheckResult.Error("备用服务器连接失败：${err.localizedMessage ?: "未知错误"}")
+            UpdateCheckResult.Error(t("备用服务器连接失败：%s", err.localizedMessage ?: t("未知错误")))
         }
     }
 
     private fun checkGitHubOnly(repoSlug: String): UpdateCheckResult {
         val cleanSlug = repoSlug.trim().trim('/')
         if (!cleanSlug.contains("/")) {
-            return UpdateCheckResult.Error("仓库格式应为 owner/repo")
+            return UpdateCheckResult.Error(t("仓库格式应为 owner/repo"))
         }
         val url = "https://api.github.com/repos/$cleanSlug/releases/latest"
         val req = Request.Builder()
@@ -192,7 +193,7 @@ class GitHubUpdater(private val context: Context) {
                         val apkAsset = release.assets.firstOrNull { it.name.endsWith(".apk", ignoreCase = true) }
                         UpdateCheckResult.UpdateAvailable(
                             latestVersion = latestTag,
-                            releaseNotes = release.body.ifBlank { "包含体验优化与问题修复" },
+                            releaseNotes = release.body.ifBlank { t("包含体验优化与问题修复") },
                             htmlUrl = release.htmlUrl,
                             apkDownloadUrl = apkAsset?.browserDownloadUrl,
                             apkSizeBytes = apkAsset?.size ?: 0L
@@ -202,7 +203,7 @@ class GitHubUpdater(private val context: Context) {
                     }
                 }
                 if (resp.code == 404) {
-                    return@runCatching UpdateCheckResult.Error("未找到 Release（请先在 GitHub 发布版本）")
+                    return@runCatching UpdateCheckResult.Error(t("未找到 Release（请先在 GitHub 发布版本）"))
                 }
                 // api.github.com unauthenticated 403 rate limit or 429: fall back to github.com web release redirect
                 checkLatestViaWeb(cleanSlug)
@@ -231,7 +232,7 @@ class GitHubUpdater(private val context: Context) {
                             .trim()
                     )
                     if (latestTag.isBlank()) {
-                        return@runCatching UpdateCheckResult.Error("GitHub 检查更新失败 (${resp.code})")
+                        return@runCatching UpdateCheckResult.Error(t("GitHub 检查更新失败 (%s)", resp.code))
                     }
                     if (!isNewerVersion(latestTag, BuildConfig.VERSION_NAME)) {
                         return@runCatching UpdateCheckResult.UpToDate(BuildConfig.VERSION_NAME)
@@ -239,20 +240,20 @@ class GitHubUpdater(private val context: Context) {
                     val apkUrl = fetchApkUrlFromExpandedAssets(cleanSlug, latestTag)
                     return@runCatching UpdateCheckResult.UpdateAvailable(
                         latestVersion = latestTag,
-                        releaseNotes = "发现新版本 $latestTag，点击下方按钮下载安装包更新",
+                        releaseNotes = t("发现新版本 %s，点击下方按钮下载安装包更新", latestTag),
                         htmlUrl = "https://github.com/$cleanSlug/releases/tag/$latestTag",
                         apkDownloadUrl = apkUrl,
                         apkSizeBytes = 0L
                     )
                 }
                 if (resp.code == 404 || location.endsWith("/releases")) {
-                    UpdateCheckResult.Error("未找到 Release（请先在 GitHub 发布版本）")
+                    UpdateCheckResult.Error(t("未找到 Release（请先在 GitHub 发布版本）"))
                 } else {
-                    UpdateCheckResult.Error("GitHub 检查更新失败 (${resp.code})")
+                    UpdateCheckResult.Error(t("GitHub 检查更新失败 (%s)", resp.code))
                 }
             }
         }.getOrElse { err ->
-            UpdateCheckResult.Error("网络连接异常：${err.localizedMessage ?: "请稍后重试"}")
+            UpdateCheckResult.Error(t("网络连接异常：%s", err.localizedMessage ?: "请稍后重试"))
         }
     }
 

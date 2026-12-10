@@ -1,6 +1,7 @@
 package com.lumen.player.data.local
 
 import android.app.RecoverableSecurityException
+import com.lumen.player.ui.i18n.t
 import android.content.ContentValues
 import android.content.Context
 import android.content.IntentSender
@@ -96,7 +97,7 @@ class MediaFileManager(private val context: Context) {
         // 远端媒体没有本地文件，交给 MediaStore.delete 会失败或产生误导性结果
         if (items.any { it.isRemote }) {
             return@withContext FileOpResult.Error(
-                "家庭 NAS 中的媒体无法从本机删除，请使用「仅从列表移除」"
+                t("家庭 NAS 中的媒体无法从本机删除，请使用「仅从列表移除」")
             )
         }
 

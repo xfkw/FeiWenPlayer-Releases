@@ -1,6 +1,7 @@
 package com.lumen.player.player
 
 import android.content.ComponentName
+import com.lumen.player.ui.i18n.t
 import android.content.Context
 import android.media.audiofx.Equalizer
 import android.net.Uri
@@ -72,7 +73,7 @@ data class PlaybackUiState(
     val isSearchingLyrics: Boolean = false,
     val sleepTimerRemainingSec: Int = 0,
     val equalizerPresetIndex: Int = 0,
-    val equalizerPresets: List<String> = listOf("关闭", "Hi-Fi 清晰", "人声增强", "重低音", "流行", "古典"),
+    val equalizerPresets: List<String> = listOf(t("关闭"), t("Hi-Fi 清晰"), t("人声增强"), t("重低音"), t("流行"), t("古典")),
     val audioTrackOptions: List<TrackOption> = emptyList(),
     val subtitleTrackOptions: List<TrackOption> = emptyList(),
     val lastError: String? = null
@@ -189,7 +190,7 @@ class PlayerController(
 
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 _uiState.update {
-                    it.copy(lastError = "无法解码此文件格式 (${error.errorCodeName})")
+                    it.copy(lastError = t("无法解码此文件格式 (%s)", error.errorCodeName))
                 }
             }
         })
@@ -377,7 +378,7 @@ class PlayerController(
                         val updatedItem = if (state.currentItem?.id == item.id && shouldUseOnlineArt) {
                             state.currentItem.copy(
                                 artworkUri = onlineUrl,
-                                album = if (state.currentItem.album == "未知专辑" && !info.albumName.isNullOrBlank()) {
+                                album = if (state.currentItem.album == t("未知专辑") && !info.albumName.isNullOrBlank()) {
                                     info.albumName
                                 } else {
                                     state.currentItem.album
@@ -722,7 +723,7 @@ class PlayerController(
                 C.TRACK_TYPE_AUDIO -> {
                     for (tIdx in 0 until group.length) {
                         val fmt = group.getTrackFormat(tIdx)
-                        val lang = fmt.language ?: "音轨 ${audioOpts.size + 1}"
+                        val lang = fmt.language ?: t("音轨 %s", audioOpts.size + 1)
                         val label = fmt.label ?: lang
                         audioOpts += TrackOption(gIdx, tIdx, label, group.isTrackSelected(tIdx))
                     }
@@ -730,7 +731,7 @@ class PlayerController(
                 C.TRACK_TYPE_TEXT -> {
                     for (tIdx in 0 until group.length) {
                         val fmt = group.getTrackFormat(tIdx)
-                        val label = fmt.label ?: fmt.language ?: "字幕 ${subOpts.size + 1}"
+                        val label = fmt.label ?: fmt.language ?: t("字幕 %s", subOpts.size + 1)
                         subOpts += TrackOption(gIdx, tIdx, label, group.isTrackSelected(tIdx))
                     }
                 }

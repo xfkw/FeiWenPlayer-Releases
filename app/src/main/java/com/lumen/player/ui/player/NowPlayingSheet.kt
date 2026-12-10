@@ -45,6 +45,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
@@ -121,6 +122,8 @@ import com.lumen.player.ui.components.WaveformIndicator
 import com.lumen.player.ui.components.bouncyClickable
 import com.lumen.player.ui.components.formatTimeMs
 import com.lumen.player.ui.i18n.LocalAppStrings
+import com.lumen.player.ui.i18n.localizedTag
+import com.lumen.player.ui.i18n.t
 import com.lumen.player.ui.theme.FluidShaderBackground
 import com.lumen.player.ui.theme.LocalLumenTokens
 import kotlin.math.sin
@@ -136,6 +139,7 @@ fun NowPlayingSheet(
     startWithQueueOpen: Boolean,
     useVinylMode: Boolean,
     trackSwitchAnim: TrackSwitchAnimationStyle = TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE,
+    onSelectTrackSwitchAnim: (TrackSwitchAnimationStyle) -> Unit = {},
     enableEffects: Boolean = true,
     rhythmStyle: VinylRhythmStyle = VinylRhythmStyle.PULSE_AURA,
     onSelectRhythmStyle: (VinylRhythmStyle) -> Unit = {},
@@ -368,11 +372,46 @@ fun NowPlayingSheet(
                                         }
                                     }
 
-                                    // 胶片四周律动特效切换小按钮
-                                    if (enableEffects) {
+                                    // 封面动态（切歌封面动效）切换小按钮：顺序轮换
+                                    Box(
+                                        modifier = Modifier
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.12f))
+                                            .border(0.6.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                                            .bouncyClickable {
+                                                val entries = TrackSwitchAnimationStyle.entries
+                                                val next = entries[(entries.indexOf(trackSwitchAnim) + 1) % entries.size]
+                                                onSelectTrackSwitchAnim(next)
+                                            }
+                                            .padding(horizontal = 9.dp, vertical = 4.dp)
+                                    ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Icon(
+                                                Icons.Rounded.Animation,
+                                                contentDescription = t("切换封面动态"),
+                                                tint = Color.White.copy(alpha = 0.85f),
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                            Spacer(Modifier.width(3.dp))
+                                            Text(
+                                                text = when (trackSwitchAnim) {
+                                                    TrackSwitchAnimationStyle.DIRECTIONAL_SLIDE -> t("滑切")
+                                                    TrackSwitchAnimationStyle.COVER_FLOW_3D -> t("唱片流")
+                                                },
+                                                color = Color.White,
+                                                fontSize = 11.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
+                                        }
+                                    }
+
+                                    // 胶片四周律动特效切换小按钮（仅胶片模式显示）
+                                    if (enableEffects && useVinylMode) {
                                         val rhythmShortLabel = when (rhythmStyle) {
-                                            VinylRhythmStyle.PULSE_AURA -> "光环"
-                                            VinylRhythmStyle.LIQUID_RIBBON -> "丝带"
+                                            VinylRhythmStyle.PULSE_AURA -> t("光环")
+                                            VinylRhythmStyle.LIQUID_RIBBON -> t("丝带")
                                         }
                                         Box(
                                             modifier = Modifier
@@ -387,7 +426,7 @@ fun NowPlayingSheet(
                                                 .padding(horizontal = 9.dp, vertical = 4.dp)
                                         ) {
                                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(Icons.Rounded.GraphicEq, contentDescription = "切换律动特效", tint = tokens.accent, modifier = Modifier.size(13.dp))
+                                                Icon(Icons.Rounded.GraphicEq, contentDescription = t("切换律动特效"), tint = tokens.accent, modifier = Modifier.size(13.dp))
                                                 Spacer(Modifier.width(3.dp))
                                                 Text(
                                                     text = rhythmShortLabel,
@@ -448,7 +487,7 @@ fun NowPlayingSheet(
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = item.artist,
+                                            text = item.artist.localizedTag(),
                                             color = Color.White.copy(alpha = 0.65f),
                                             fontSize = 12.5.sp,
                                             maxLines = 1,
@@ -467,7 +506,7 @@ fun NowPlayingSheet(
                                         }
                                     }
                                     IconButton(onClick = { isLyricsMode = false }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = "返回封面", tint = Color.White.copy(alpha = 0.8f))
+                                        Icon(Icons.Rounded.Close, contentDescription = t("返回封面"), tint = Color.White.copy(alpha = 0.8f))
                                     }
                                 }
                             }
@@ -498,7 +537,8 @@ fun NowPlayingSheet(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        if (enableEffects && !isLyricsMode) {
+                        // 胶片四周律动光环：仅胶片模式开启，封面模式关闭
+                        if (enableEffects && !isLyricsMode && useVinylMode) {
                             VinylOuterRhythmHalo(
                                 rhythm = rhythm,
                                 rhythmStyle = rhythmStyle,
@@ -632,7 +672,7 @@ fun NowPlayingSheet(
                                         .padding(horizontal = 10.dp, vertical = 3.dp)
                                 ) {
                                     Text(
-                                        text = "老友 · 第 $playCount 次",
+                                        text = t("老友 · 第 %d 次", playCount),
                                         color = Color(0xFFFFE599),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.SemiBold
@@ -675,7 +715,7 @@ fun NowPlayingSheet(
                                 )
                                 Spacer(Modifier.height(3.dp))
                                 Text(
-                                    text = "${item.artist} · ${item.album}",
+                                    text = "${item.artist.localizedTag()} · ${item.album.localizedTag()}",
                                     color = Color.White.copy(alpha = 0.68f),
                                     fontSize = 14.sp,
                                     maxLines = 1,
@@ -686,8 +726,8 @@ fun NowPlayingSheet(
                                 isFavorite = isFavorite,
                                 snackbarHostState = sheetSnackbarHost,
                                 hapticEnabled = enableHaptic,
-                                addedText = "已加入收藏",
-                                removedText = "已取消收藏",
+                                addedText = t("已加入收藏"),
+                                removedText = t("已取消收藏"),
                                 onToggle = onToggleFavorite
                             )
                         }
@@ -781,9 +821,9 @@ fun NowPlayingSheet(
                         ControlButton(
                             icon = Icons.Rounded.Shuffle,
                             active = state.shuffleEnabled,
-                            contentDescriptionText = if (state.shuffleEnabled) "随机播放，已开启" else "随机播放，已关闭",
+                            contentDescriptionText = if (state.shuffleEnabled) t("随机播放，已开启") else t("随机播放，已关闭"),
                             snackbarHostState = sheetSnackbarHost,
-                            feedbackMessage = if (!state.shuffleEnabled) "已开启随机播放" else "已关闭随机播放",
+                            feedbackMessage = if (!state.shuffleEnabled) t("已开启随机播放") else t("已关闭随机播放"),
                             activeTint = tokens.accent,
                             hapticEnabled = enableHaptic,
                             onClick = onToggleShuffle
@@ -796,7 +836,7 @@ fun NowPlayingSheet(
                                 .bouncyClickable(hapticFeedback = true, onClick = onPrev),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.SkipPrevious, contentDescription = "上一曲", tint = Color.White, modifier = Modifier.size(36.dp))
+                            Icon(Icons.Rounded.SkipPrevious, contentDescription = t("上一曲"), tint = Color.White, modifier = Modifier.size(36.dp))
                         }
 
                         val playCorner by animateDpAsState(
@@ -814,7 +854,7 @@ fun NowPlayingSheet(
                         ) {
                             Icon(
                                 imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = "播放/暂停",
+                                contentDescription = t("播放/暂停"),
                                 tint = Color(0xFF0C0F18),
                                 modifier = Modifier.size(34.dp)
                             )
@@ -827,24 +867,24 @@ fun NowPlayingSheet(
                                 .bouncyClickable(hapticFeedback = true, onClick = onNext),
                             contentAlignment = Alignment.Center
                         ) {
-                            Icon(Icons.Rounded.SkipNext, contentDescription = "下一曲", tint = Color.White, modifier = Modifier.size(36.dp))
+                            Icon(Icons.Rounded.SkipNext, contentDescription = t("下一曲"), tint = Color.White, modifier = Modifier.size(36.dp))
                         }
 
                         val repeatIcon = if (state.repeatMode == RepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat
                         val nextRepeatText = when (state.repeatMode) {
-                            RepeatMode.ALL -> "单曲循环"
-                            RepeatMode.ONE -> "顺序播放"
-                            RepeatMode.OFF -> "列表循环"
+                            RepeatMode.ALL -> t("单曲循环")
+                            RepeatMode.ONE -> t("顺序播放")
+                            RepeatMode.OFF -> t("列表循环")
                         }
                         val currentRepeatDesc = when (state.repeatMode) {
-                            RepeatMode.ALL -> "列表循环"
-                            RepeatMode.ONE -> "单曲循环"
-                            RepeatMode.OFF -> "顺序播放"
+                            RepeatMode.ALL -> t("列表循环")
+                            RepeatMode.ONE -> t("单曲循环")
+                            RepeatMode.OFF -> t("顺序播放")
                         }
                         ControlButton(
                             icon = repeatIcon,
                             active = state.repeatMode != RepeatMode.OFF,
-                            contentDescriptionText = "循环模式：$currentRepeatDesc",
+                            contentDescriptionText = t("循环模式：%s", currentRepeatDesc),
                             snackbarHostState = sheetSnackbarHost,
                             feedbackMessage = nextRepeatText,
                             activeTint = tokens.accent,
@@ -864,7 +904,7 @@ fun NowPlayingSheet(
                         IconButton(onClick = { isLyricsMode = !isLyricsMode }) {
                             Icon(
                                 imageVector = Icons.Rounded.Lyrics,
-                                contentDescription = "歌词",
+                                contentDescription = t("歌词"),
                                 tint = if (isLyricsMode) tokens.accent else Color.White.copy(alpha = 0.68f),
                                 modifier = Modifier.size(22.dp)
                             )
@@ -873,7 +913,7 @@ fun NowPlayingSheet(
                         IconButton(onClick = { showInfoAndLyricsSheet = true }) {
                             Icon(
                                 imageVector = Icons.Rounded.Info,
-                                contentDescription = "歌曲详情与歌词纠偏",
+                                contentDescription = t("歌曲详情与歌词纠偏"),
                                 tint = Color.White.copy(alpha = 0.68f),
                                 modifier = Modifier.size(22.dp)
                             )
@@ -882,7 +922,7 @@ fun NowPlayingSheet(
                         IconButton(onClick = { showQueueSheet = true }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                                contentDescription = "播放队列",
+                                contentDescription = t("播放队列"),
                                 tint = Color.White.copy(alpha = 0.68f),
                                 modifier = Modifier.size(22.dp)
                             )
@@ -892,7 +932,7 @@ fun NowPlayingSheet(
                             val activeExtras = state.sleepTimerRemainingSec > 0 || state.equalizerPresetIndex > 0
                             Icon(
                                 imageVector = if (state.equalizerPresetIndex > 0) Icons.Rounded.GraphicEq else Icons.Rounded.Timer,
-                                contentDescription = "定时关闭与均衡器",
+                                contentDescription = t("定时关闭与均衡器"),
                                 tint = if (activeExtras) tokens.accent else Color.White.copy(alpha = 0.68f),
                                 modifier = Modifier.size(22.dp)
                             )
@@ -916,10 +956,10 @@ fun NowPlayingSheet(
 
     if (showQueueSheet) {
         val modeBadge = when {
-            state.repeatMode == RepeatMode.ONE -> "单曲循环"
-            state.shuffleEnabled -> "随机播放中"
-            state.repeatMode == RepeatMode.ALL -> "列表循环"
-            else -> "顺序播放"
+            state.repeatMode == RepeatMode.ONE -> t("单曲循环")
+            state.shuffleEnabled -> t("随机播放中")
+            state.repeatMode == RepeatMode.ALL -> t("列表循环")
+            else -> t("顺序播放")
         }
         val listState = rememberLazyListState()
         val density = androidx.compose.ui.platform.LocalDensity.current
@@ -957,7 +997,7 @@ fun NowPlayingSheet(
                     }
                     if (state.shuffleEnabled && state.originalQueueBackup.isNotEmpty()) {
                         TextButton(onClick = onUndoShuffle) {
-                            Text("撤销打乱", color = tokens.accent, fontSize = 12.5.sp)
+                            Text(t("撤销打乱"), color = tokens.accent, fontSize = 12.5.sp)
                         }
                     }
                 }
@@ -1083,7 +1123,7 @@ fun NowPlayingSheet(
 
     if (showInfoAndLyricsSheet) {
         var searchQuery by remember(item.id) {
-            val artist = if (item.artist == "未知艺术家") "" else item.artist
+            val artist = if (item.artist == t("未知艺术家")) "" else item.artist
             mutableStateOf(listOf(item.title, artist).filter { it.isNotBlank() }.joinToString(" "))
         }
 
@@ -1105,7 +1145,7 @@ fun NowPlayingSheet(
                 state.onlineTrackInfo?.let { info ->
                     val extra = listOfNotNull(info.genre, info.releaseYear).joinToString(" · ")
                     if (extra.isNotBlank()) {
-                        Text("在线资料：$extra", color = tokens.accent, fontSize = 12.5.sp)
+                        Text(t("在线资料：%s", extra), color = tokens.accent, fontSize = 12.5.sp)
                     }
                 }
 
@@ -1117,7 +1157,7 @@ fun NowPlayingSheet(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "时间轴微调 (${String.format("%+.1fs", currentOffset / 1000f)})",
+                        text = t("时间轴微调 (%s)", String.format("%+.1fs", currentOffset / 1000f)),
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1153,13 +1193,13 @@ fun NowPlayingSheet(
                         onClick = { onSearchLyrics(searchQuery) },
                         colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
                     ) {
-                        Icon(Icons.Rounded.Search, contentDescription = "搜索", tint = tokens.onAccent)
+                        Icon(Icons.Rounded.Search, contentDescription = t("搜索"), tint = tokens.onAccent)
                     }
                 }
 
                 Spacer(Modifier.height(12.dp))
                 if (state.isSearchingLyrics) {
-                    Text("正在从 LRCLIB / 网易云检索...", color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp)
+                    Text(t("正在从 LRCLIB / 网易云检索..."), color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp)
                 } else {
                     LazyColumn(modifier = Modifier.height(230.dp)) {
                         itemsIndexed(state.lyricCandidates) { _, cand ->
@@ -1183,7 +1223,7 @@ fun NowPlayingSheet(
                                         fontSize = 11.5.sp
                                     )
                                 }
-                                Text("应用", color = Color.White.copy(alpha = 0.85f), fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
+                                Text(t("应用"), color = Color.White.copy(alpha = 0.85f), fontSize = 12.5.sp, fontWeight = FontWeight.Medium)
                             }
                         }
                     }

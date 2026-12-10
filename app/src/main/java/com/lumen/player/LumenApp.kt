@@ -15,6 +15,9 @@ import com.lumen.player.data.nas.NasMediaSource
 import com.lumen.player.data.remote.DeviceHeartbeatManager
 import com.lumen.player.data.remote.GitHubUpdater
 import com.lumen.player.data.remote.OnlineMetadataClient
+import com.lumen.player.data.local.EmbeddedArtworkExtractor
+import com.lumen.player.data.repository.ArtworkBackfillService
+import com.lumen.player.data.repository.LyricsBackfillService
 import com.lumen.player.data.repository.LyricsRepository
 import com.lumen.player.data.repository.MediaRepository
 import com.lumen.player.domain.parser.ColorExtractor
@@ -63,6 +66,22 @@ class AppContainer(app: Application, imageLoader: ImageLoader) {
         lyricsCacheDao = database.lyricsCacheDao(),
         metadataCacheDao = database.metadataCacheDao(),
         remoteClient = onlineClient
+    )
+
+    val embeddedArtworkExtractor = EmbeddedArtworkExtractor(app)
+
+    val artworkBackfillService = ArtworkBackfillService(
+        context = app,
+        mediaRepository = mediaRepository,
+        metadataCacheDao = database.metadataCacheDao(),
+        lyricsRepository = lyricsRepository,
+        colorExtractor = colorExtractor,
+        embeddedArtwork = embeddedArtworkExtractor
+    )
+
+    val lyricsBackfillService = LyricsBackfillService(
+        mediaRepository = mediaRepository,
+        lyricsRepository = lyricsRepository
     )
 
     val playerController = PlayerController(
