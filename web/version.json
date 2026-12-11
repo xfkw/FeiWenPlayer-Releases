@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.5",
-  "versionCode": 26,
+  "version": "v1.3.6",
+  "versionCode": 27,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "封面模式独占 Cover Flow：主封面与侧卡整组跟手 + 轻微 3D 侧倾；胶片模式不显示侧卡但保留跟手切歌；快滑最多连续切 8 首并按速度承接惯性；修正循环按钮提示文字",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.5-android-release.apk",
-  "apkSizeBytes": 11315689,
+  "releaseNotes": "v1.3.6 正式版：封面模式独占 Cover Flow，主封面与侧卡整组跟手并带轻微 3D 侧倾；胶片模式不显示侧卡但保留跟手切歌；快滑最多连续切 8 首并按速度承接惯性；升级 versionCode 修复应用内更新提示",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.6-android-release.apk",
+  "apkSizeBytes": 11315677,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.5",
-  "sha256": "e1faf385bc3965016d85102a960c4c3ddfaa5ed2ab95d57a20dbe9714b0f8b6b"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.6",
+  "sha256": "8db61cce4db3e33ebb60d7d99f365f32f74ca934e704e7ba5d3c804162f19395"
 }
