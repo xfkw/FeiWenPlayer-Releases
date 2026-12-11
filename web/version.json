@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.13",
-  "versionCode": 34,
+  "version": "v1.3.14",
+  "versionCode": 35,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "v1.3.13：修掉封面流根因——手势块 pointerInput(Unit) 里读到的是首次组合的旧 currentIndex，导致每次松手把封面拽回旧下标±1、与真实曲目错开几首；改为 rememberUpdatedState 实时下标为基准，距离超过一张时直接归位，回弹一律落整数位",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.13-android-release.apk",
-  "apkSizeBytes": 11319376,
+  "releaseNotes": "v1.3.14：修掉滑动时“来向封面压在主封面上”的重叠——dragDirection 抬层逻辑在连续封面流里让下一张盖住了当前这张；现在中心卡永远最上层，其余卡片从背后滑出，跨中线时对称换层不可见",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.14-android-release.apk",
+  "apkSizeBytes": 11319374,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.13",
-  "sha256": "7c58e366264e711541b9a46d9e77f3a95679dffa40482d3ee14d26ccef1295b3"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.14",
+  "sha256": "dbe8a518801c4a356c707e78da661b15ac968f918a7f8a7924421c0d93766d4e"
 }
