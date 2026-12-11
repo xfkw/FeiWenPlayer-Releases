@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.8",
-  "versionCode": 29,
+  "version": "v1.3.9",
+  "versionCode": 30,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "v1.3.8：修复封面模式侧卡层级残留（右滑后侧封面会永久压住主封面）；侧封面改为不透明+渐变压暗，不再被流光背景冲淡成灰片；主卡退场尺寸与侧卡静止尺寸对齐，连切片尾无跳动；位移/缩放/侧倾全部搬进绘制层，拖动只重绘不重组；顶部下拉抓手移到胶囊上方",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.8-android-release.apk",
-  "apkSizeBytes": 11315666,
+  "releaseNotes": "v1.3.9：快滑改成有节奏的单张过渡（180~300ms 起手、逐张 +18ms 递增、卡间 34ms 呼吸，最多 6 张约 1.5s）；每张封面落位同时触发程序合成的 click 音效与 CLOCK_TICK 轻震，iPod / Apple TV 手感；音效跟随系统触摸提示音开关",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.9-android-release.apk",
+  "apkSizeBytes": 11319375,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.8",
-  "sha256": "517394b82c722e4354d5c3946a5f01657eab560169cb6bee6bb09aa472d1389e"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.9",
+  "sha256": "24c0a0223bc04480f23c815a3d2b930f610c8538c90448b209d80f648fa3e0db"
 }
