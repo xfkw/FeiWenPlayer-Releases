@@ -2,10 +2,10 @@
   "version": "v1.3.5",
   "versionCode": 26,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "唱片/封面整组联动跟手、快速甩动按速度连续划过多张卡片、松手平滑归位；修正循环按钮提示文字",
+  "releaseNotes": "封面模式独占 Cover Flow：主封面与侧卡整组跟手 + 轻微 3D 侧倾；胶片模式不显示侧卡但保留跟手切歌；快滑最多连续切 8 首并按速度承接惯性；修正循环按钮提示文字",
   "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.5-android-release.apk",
-  "apkSizeBytes": 11315677,
+  "apkSizeBytes": 11315689,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
   "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.5",
-  "sha256": "3a82eff72559212c74f492bf3bf084da54271da648c551f42074927a7dcf6c65"
+  "sha256": "e1faf385bc3965016d85102a960c4c3ddfaa5ed2ab95d57a20dbe9714b0f8b6b"
 }
