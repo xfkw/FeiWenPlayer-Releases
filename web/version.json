@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.14",
-  "versionCode": 35,
+  "version": "v1.3.15",
+  "versionCode": 36,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "v1.3.14：修掉滑动时“来向封面压在主封面上”的重叠——dragDirection 抬层逻辑在连续封面流里让下一张盖住了当前这张；现在中心卡永远最上层，其余卡片从背后滑出，跨中线时对称换层不可见",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.14-android-release.apk",
-  "apkSizeBytes": 11319374,
+  "releaseNotes": "v1.3.15：应用内所有提示改成透明悬浮文字——主题切换/加入歌单/扫描完成/错误提示不再有实心胶囊底色，只留一行文字加柔和光晕；浅色主题深字白晕、深色主题白字黑晕；播放页悬浮提示同步统一",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.15-android-release.apk",
+  "apkSizeBytes": 11316252,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.14",
-  "sha256": "dbe8a518801c4a356c707e78da661b15ac968f918a7f8a7924421c0d93766d4e"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.15",
+  "sha256": "12255da76a0e1331cd4fa3d36451b58f21534d914d7b59b4d219128b0bc616ff"
 }
