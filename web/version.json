@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.9",
-  "versionCode": 30,
+  "version": "v1.3.10",
+  "versionCode": 31,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "v1.3.9：快滑改成有节奏的单张过渡（180~300ms 起手、逐张 +18ms 递增、卡间 34ms 呼吸，最多 6 张约 1.5s）；每张封面落位同时触发程序合成的 click 音效与 CLOCK_TICK 轻震，iPod / Apple TV 手感；音效跟随系统触摸提示音开关",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.9-android-release.apk",
-  "apkSizeBytes": 11319375,
+  "releaseNotes": "v1.3.10：快滑节奏重塑（180~300ms 起手、逐张 +18ms 递增、卡间 34ms 呼吸，最多 6 张约 1.5s），每张封面落位同时触发程序合成的 click 音效与 CLOCK_TICK 轻震；音色加直流阻断与 180Hz 高通并抬高响度，音乐播放中也能听清；音效跟随系统触摸提示音开关",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.10-android-release.apk",
+  "apkSizeBytes": 11319367,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.9",
-  "sha256": "24c0a0223bc04480f23c815a3d2b930f610c8538c90448b209d80f648fa3e0db"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.10",
+  "sha256": "b5e290e81e1849b7dac531b0677f7a4ba0e015a5a589bae212576a427dc6c2a4"
 }
