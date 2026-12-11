@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>飞文播放器 FeiWen v1.3.11 正式版 · 官方下载与更新日志</title>
-  <meta name="description" content="飞文播放器（FeiWen）v1.3.11 官方发布页：纯本地音视频播放、全屏挖孔自适应、系统原生媒体通知与多源解析能力。提供 APK 下载、完整更新日志与版权合规声明。" />
+  <title>飞文播放器 FeiWen v1.3.12 正式版 · 官方下载与更新日志</title>
+  <meta name="description" content="飞文播放器（FeiWen）v1.3.12 官方发布页：纯本地音视频播放、全屏挖孔自适应、系统原生媒体通知与多源解析能力。提供 APK 下载、完整更新日志与版权合规声明。" />
   <style>
     :root {
       --bg: #fbfbfd;
@@ -625,22 +625,22 @@
       <a href="#compliance">合规声明</a>
       <a href="https://v.exdnd.com/releases/">AuraOS</a>
       <a href="https://github.com/xfkw/FeiWenPlayer-Releases" target="_blank" rel="noopener">GitHub</a>
-      <a class="nav-buy" id="navDownload" href="./FeiWen-v1.3.11-android-release.apk">下载 v1.3.11</a>
+      <a class="nav-buy" id="navDownload" href="./FeiWen-v1.3.12-android-release.apk">下载 v1.3.12</a>
     </nav>
   </div>
 </header>
 
 <section class="hero">
-  <div class="hero-eyebrow" id="heroEyebrow">v1.3.11 正式版发布 · 无广告 · 10.79 MB</div>
+  <div class="hero-eyebrow" id="heroEyebrow">v1.3.12 正式版发布 · 无广告 · 10.79 MB</div>
   <h1 class="hero-title">把音乐与电影，<br />还原成最纯粹的模样。</h1>
   <p class="hero-sub">
     AndroidX Media3 与 FFmpeg 硬核驱动。以本地媒体播放为核心，支持全屏挖孔自适应、系统原生媒体通知与多源解析能力，配合双套车机驾驶舱与国内高速节点低延迟竞速更新。
   </p>
   <div class="hero-actions">
-    <a class="btn-apple" id="heroDownload" href="./FeiWen-v1.3.11-android-release.apk">立即下载 v1.3.11（国内高速节点）</a>
-    <a class="btn-outline" id="githubReleaseLink" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.11" target="_blank" rel="noopener">前往 GitHub Releases</a>
+    <a class="btn-apple" id="heroDownload" href="./FeiWen-v1.3.12-android-release.apk">立即下载 v1.3.12（国内高速节点）</a>
+    <a class="btn-outline" id="githubReleaseLink" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.12" target="_blank" rel="noopener">前往 GitHub Releases</a>
   </div>
-  <div class="hero-meta">兼容 Android 10 及以上（arm64-v8a / armeabi-v7a）· 支持中 / 英 / 日 / 韩四语 · <span id="heroBuildMeta">versionCode 32 · 2026-12-11</span></div>
+  <div class="hero-meta">兼容 Android 10 及以上（arm64-v8a / armeabi-v7a）· 支持中 / 英 / 日 / 韩四语 · <span id="heroBuildMeta">versionCode 33 · 2026-12-11</span></div>
 
   <!-- Interactive Apple-style Hardware Preview -->
   <div class="product-showcase">
@@ -685,30 +685,47 @@
 </section>
 
 <section class="section" id="changelog">
-  <h2 class="section-heading">v1.3.11 正式版，<span>封面流终于“连”起来了。</span></h2>
+  <h2 class="section-heading">v1.3.12 正式版，<span>一次滑动，只换一首。</span></h2>
 
   <div class="release-hero">
-    <div class="release-badge"><small>当前版本 · 2026-12-11</small>v1.3.11</div>
+    <div class="release-badge"><small>当前版本 · 2026-12-11</small>v1.3.12</div>
     <div>
       <p class="release-lead">
-        上一版给快滑配了节奏和咔哒声，但底层还是“一张一张跳”：每切一首歌就要重排一次卡片树，25~40ms 的位移被压缩在 2~3 帧里，甩起来仍然是硬切。这一版直接把封面流换成一条连续滚动的 Cover Flow——整条队列由一个连续的小数下标驱动，5 张封面同屏，拖动时位移、缩放、±42° 偏航、黑纱压暗全部按小数下标实时求解，指尖到哪封面就到哪。甩动时长按“380ms + 210ms × 卡片数”给，缓出曲线就是 iPod Touch 那种甩出去再软着落，跨过每个整数位轻响一次，多张甩动只在终点提交曲目。黑胶模式同时收紧到一次滑动只切一首。v1.3.11 / versionCode 32，旧版用户可正常收到更新提示。
+        上一版把封面流改成连续滚动，甩起来是顺了，但“一口气连跳 6 首”并不是想要的：翻太多、还容易听不清从哪首跳到哪首。这一版把封面模式锁成严格的一页一张——一次手势最多推一张卡，拖满就顶住，手速再快也只换一首；翻页时长跟着剩余距离走，只剩一点距离就 150ms 收尾，整张约 580ms，落位那一刻才响一声 click。另一半是反向需求：按上一曲 / 下一曲换歌时封面不再做位移动效，直接换到新位置，干净利落。v1.3.12 / versionCode 33，旧版用户可正常收到更新提示。
       </p>
       <div class="release-chips">
-        <span class="release-chip">versionCode 32</span>
+        <span class="release-chip">versionCode 33</span>
         <span class="release-chip">10.79 MB</span>
         <span class="release-chip">Android 10+</span>
         <span class="release-chip">无广告 · 无登录</span>
         <span class="release-chip">官方签名</span>
       </div>
       <div class="download-strip">
-        <a class="btn-apple" id="downloadMain" href="./FeiWen-v1.3.11-android-release.apk">下载官方 APK（国内高速）</a>
-        <a class="btn-outline" id="downloadGithub" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/download/v1.3.11/FeiWen-v1.3.11-android-release.apk" target="_blank" rel="noopener">GitHub Release 备用下载</a>
+        <a class="btn-apple" id="downloadMain" href="./FeiWen-v1.3.12-android-release.apk">下载官方 APK（国内高速）</a>
+        <a class="btn-outline" id="downloadGithub" href="https://github.com/xfkw/FeiWenPlayer-Releases/releases/download/v1.3.12/FeiWen-v1.3.12-android-release.apk" target="_blank" rel="noopener">GitHub Release 备用下载</a>
       </div>
       <p class="release-note-sm" style="margin-top:12px;">安装前系统会校验证书签名；覆盖安装可直接保留本地歌单、播放进度与全部设置。</p>
     </div>
   </div>
 
   <div class="release-grid">    <article class="release-card">
+      <div class="rc-kicker">One Swipe, One Track · v1.3.12</div>
+      <h3>一次滑动只换一首，按钮切歌不再有动效</h3>
+      <ul>
+        <li><strong>一页一张：</strong>封面模式一次手势只前进/后退一首，拖满一张卡就顶住（越界钳到 ±1 卡），甩多快都只换一首。</li>
+        <li><strong>翻页判定：</strong>位移过半张、或手速 ≥ 620dp/s 就翻一张；不够就原路滑回去，不会因为手抖换歌。</li>
+        <li><strong>时长跟距离：</strong>150ms + 430ms × 剩余卡数，只剩一点距离就快速收尾，整张约 580ms，不再固定 590ms 空等。</li>
+        <li><strong>落位才响：</strong>翻页动画结束的那一帧才触发 click + CLOCK_TICK，中途不响，就是 iPod 那种“到位咔哒”。</li>
+        <li><strong>按钮零动效：</strong>上一曲 / 下一曲 / 自动连播 / 列表点选换歌时，封面直接跳到新位置（snapTo），不做滑动位移。</li>
+        <li><strong>打断安全：</strong>甩动过程中按按钮，动画立即中断，状态在 finally 里清理，不会卡住拖动或压住卡片层级。</li>
+        <li><strong>兜底回位：</strong>“上一曲”命中回到开头（播放超过 4s）或队列到头没真换歌时，封面会自动滑回原位，避免封面和歌曲错位。</li>
+        <li><strong>黑胶保持单步：</strong>黑胶模式依旧一次滑动只切一首，唱片回位、歌已换好。</li>
+        <li><strong>版本升级：</strong>v1.3.12 / versionCode 33。</li>
+      </ul>
+    </article>
+
+
+    <article class="release-card">
       <div class="rc-kicker">Continuous Cover Flow · v1.3.11</div>
       <h3>封面模式重写：一整条会跟手的封面流</h3>
       <ul>
