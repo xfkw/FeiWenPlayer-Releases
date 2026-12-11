@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.7",
-  "versionCode": 28,
+  "version": "v1.3.8",
+  "versionCode": 29,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "v1.3.7：封面模式改为 iPod Touch 风格牌堆切换，慢拖旧封面缩小退后、来向封面放大顶到前面，左右一致；快滑按速度连续替换主封面；首页主题按钮尺寸与其他头部按钮统一",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.7-android-release.apk",
-  "apkSizeBytes": 11315669,
+  "releaseNotes": "v1.3.8：修复封面模式侧卡层级残留（右滑后侧封面会永久压住主封面）；侧封面改为不透明+渐变压暗，不再被流光背景冲淡成灰片；主卡退场尺寸与侧卡静止尺寸对齐，连切片尾无跳动；位移/缩放/侧倾全部搬进绘制层，拖动只重绘不重组；顶部下拉抓手移到胶囊上方",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.8-android-release.apk",
+  "apkSizeBytes": 11315666,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.7",
-  "sha256": "75c329fad89b2fd2aed999a132bf3d64a4562ae4f84389eaaba61443c64e18da"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.8",
+  "sha256": "517394b82c722e4354d5c3946a5f01657eab560169cb6bee6bb09aa472d1389e"
 }
