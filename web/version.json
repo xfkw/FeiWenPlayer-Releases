@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.12",
-  "versionCode": 33,
+  "version": "v1.3.13",
+  "versionCode": 34,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "v1.3.12：封面模式一次手势只换一首——拖满一张就顶住，甩得再快也翻一张；翻页时长跟剩余距离走（150ms 起手、整张约 580ms），落位时才响一声 click；上一曲 / 下一曲 / 自动连播 / 列表点选切歌时封面直接换过去，不再有位移动效；甩动中按按钮立刻中断并在 finally 收尾，不会卡在拖动状态",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.12-android-release.apk",
-  "apkSizeBytes": 11319378,
+  "releaseNotes": "v1.3.13：修掉封面流根因——手势块 pointerInput(Unit) 里读到的是首次组合的旧 currentIndex，导致每次松手把封面拽回旧下标±1、与真实曲目错开几首；改为 rememberUpdatedState 实时下标为基准，距离超过一张时直接归位，回弹一律落整数位",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.13-android-release.apk",
+  "apkSizeBytes": 11319376,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.12",
-  "sha256": "7dcd3382c624ab8dd664337ac0542e0b97c2cab9faf99ed1faa37fad2dd334f5"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.13",
+  "sha256": "7c58e366264e711541b9a46d9e77f3a95679dffa40482d3ee14d26ccef1295b3"
 }
