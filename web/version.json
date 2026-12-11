@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.10",
-  "versionCode": 31,
+  "version": "v1.3.11",
+  "versionCode": 32,
   "releaseDate": "2026-12-11",
-  "releaseNotes": "v1.3.10：快滑节奏重塑（180~300ms 起手、逐张 +18ms 递增、卡间 34ms 呼吸，最多 6 张约 1.5s），每张封面落位同时触发程序合成的 click 音效与 CLOCK_TICK 轻震；音色加直流阻断与 180Hz 高通并抬高响度，音乐播放中也能听清；音效跟随系统触摸提示音开关",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.10-android-release.apk",
-  "apkSizeBytes": 11319367,
+  "releaseNotes": "v1.3.11：封面模式整体重写为连续滚动 Cover Flow——单根小数下标驱动，5 张同屏，圆柱透视（1/(1+0.62d)）、±42° 偏航、黑纱渐隐实时跟手，快速滑动不再是逐张跳格；甩动时长按卡片数 380ms+210ms×张，贝塞尔缓出，跨整数落位逐张轻响，多张甩动只在终点提交曲目；黑胶模式一次滑动只切一首，唱片回位、歌已换好",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.11-android-release.apk",
+  "apkSizeBytes": 11319385,
   "htmlUrl": "https://v.exdnd.com/feiwen/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.10",
-  "sha256": "b5e290e81e1849b7dac531b0677f7a4ba0e015a5a589bae212576a427dc6c2a4"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.11",
+  "sha256": "c87c07380cb90a4ae7f92f9a2bb7725e0023a07ef6a8a9f6250e10623da94ecc"
 }
