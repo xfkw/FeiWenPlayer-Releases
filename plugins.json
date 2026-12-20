@@ -1,0 +1,53 @@
+{
+    "updatedAt":  "2026-12-20 10:11:53",
+    "plugins":  [
+                    {
+                        "id":  "lx_qingliang",
+                        "name":  "QingLiang",
+                        "enabled":  true,
+                        "author":  "pdone",
+                        "url":  "https://gh-proxy.org/raw.githubusercontent.com/pdone/lx-music-source/main/qingliang/latest.js",
+                        "version":  "1.0.0"
+                    },
+                    {
+                        "id":  "lx_huanyin",
+                        "name":  "HuanYin",
+                        "enabled":  true,
+                        "author":  "pdone",
+                        "url":  "https://gh-proxy.org/raw.githubusercontent.com/pdone/lx-music-source/main/huanyin/latest.js",
+                        "version":  "1.0.0"
+                    },
+                    {
+                        "id":  "lx_feichangdao",
+                        "name":  "FeiChangDao",
+                        "enabled":  true,
+                        "author":  "pdone",
+                        "url":  "https://gh-proxy.org/raw.githubusercontent.com/pdone/lx-music-source/main/feichangdao/latest.js",
+                        "version":  "1.0.0"
+                    },
+                    {
+                        "id":  "lx_xinglan",
+                        "name":  "XingLan",
+                        "enabled":  true,
+                        "author":  "pdone",
+                        "url":  "https://gh-proxy.org/raw.githubusercontent.com/pdone/lx-music-source/main/xinglan/latest.js",
+                        "version":  "1.0.0"
+                    },
+                    {
+                        "id":  "lx_fish",
+                        "name":  "Fish",
+                        "enabled":  true,
+                        "author":  "pdone",
+                        "url":  "https://gh-proxy.org/raw.githubusercontent.com/pdone/lx-music-source/main/fish/latest.js",
+                        "version":  "1.0.0"
+                    },
+                    {
+                        "id":  "musicfree_sub",
+                        "name":  "MusicFree音源",
+                        "enabled":  true,
+                        "author":  "Huibq",
+                        "url":  "https://fastly.jsdelivr.net/gh/Huibq/keep-alive/Music_Free/myPlugins.json",
+                        "version":  "1.0.0"
+                    }
+                ]
+}
