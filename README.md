@@ -6,7 +6,10 @@
 
 把手机与车机里的歌和视频，用最舒服的方式放出来。
 
+[![官方官网](https://img.shields.io/badge/%E5%AE%98%E6%96%B9%E5%8F%91%E5%B8%83%E9%A1%B5-xfkw.github.io-1d1d1f?style=for-the-badge)](https://xfkw.github.io/FeiWenPlayer-Releases/)
 [![下载最新版](https://img.shields.io/github/v/release/xfkw/FeiWenPlayer-Releases?label=%E4%B8%8B%E8%BD%BD%E6%9C%80%E6%96%B0%E7%89%88&style=for-the-badge&color=ff2d55)](https://github.com/xfkw/FeiWenPlayer-Releases/releases/latest)
+
+[🌐 官方介绍与国内加速下载页](https://xfkw.github.io/FeiWenPlayer-Releases/) · [📦 GitHub Releases](https://github.com/xfkw/FeiWenPlayer-Releases/releases/latest) · [English](./README_EN.md)
 
 ![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
 ![Size](https://img.shields.io/badge/%E5%AE%89%E8%A3%85%E5%8C%85-%E7%BA%A6%2010%20MB-blue?style=flat-square)

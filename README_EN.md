@@ -4,6 +4,7 @@
 
 **A clean, ad-free, high-craft local music & video player for Android phones, tablets, and car head units.**
 
+[![Official Website](https://img.shields.io/badge/Website-xfkw.github.io-1d1d1f?style=for-the-badge)](https://xfkw.github.io/FeiWenPlayer-Releases/)
 [![Latest Release](https://img.shields.io/github/v/release/xfkw/FeiWenPlayer-Releases?label=Download%20Latest&style=for-the-badge&color=ff2d55)](https://github.com/xfkw/FeiWenPlayer-Releases/releases/latest)
 
 ![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
