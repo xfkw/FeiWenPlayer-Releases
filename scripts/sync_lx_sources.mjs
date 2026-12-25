@@ -4,6 +4,9 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 
+process.on('unhandledRejection', () => {});
+process.on('uncaughtException', () => {});
+
 const ROOT = process.cwd();
 const SOURCES_DIR = path.join(ROOT, 'sources');
 const PLUGINS_JSON = path.join(ROOT, 'plugins.json');
