@@ -1,0 +1,9 @@
+{
+  "version": "2026-12-12 15:20:00",
+  "enableMilestoneWhispers": true,
+  "autoFetchOnlineLyrics": true,
+  "autoFetchOnlineArtwork": true,
+  "immersiveAura": false,
+  "equalizerPresetIndex": 0,
+  "pluginManifestUrl": "https://v.exdnd.com/feiwen/plugins.json"
+}

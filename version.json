@@ -1,0 +1,11 @@
+{
+  "version": "v1.3.41",
+  "versionCode": 62,
+  "releaseDate": "2026-12-22",
+  "releaseNotes": "v1.3.41：新增基于 MusicFree / 落雪（LX）插件的多音质（SQ 无损 / HQ 高品 / 标准）在线搜歌分页、实时探测与高成功率下载入库（自动阶梯降级与跨源同名兜底、流魔数拦截、断点续传、离线封面与同步歌词自动绑定）；优化 JS 插件加密与异步注册兼容；重构封面模式「唱片流」为原生 HorizontalPager 底座彻底消除左右切换回弹；支持后台禁用设备后限制云端音源仅允许本地手工导入 .js。签名不变可覆盖升级。",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.41-android-release.apk",
+  "apkSizeBytes": 9734283,
+  "htmlUrl": "https://v.exdnd.com/feiwen/",
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.41",
+  "sha256": "a55e8a5b67e57e4743c314297e31029dab90bce6d116932931214b5b79b36b91"
+}
