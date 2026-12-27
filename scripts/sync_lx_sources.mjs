@@ -288,7 +288,23 @@ async function main() {
     if (aIsAllInOne !== bIsAllInOne) return aIsAllInOne ? -1 : 1;
     return b.score - a.score;
   });
-  const allInOne = tested.find(t => t.baseName === 'pdone_allinone.js' && t.score >= 1);
+  const allInOneCandidate = candidates.find(c => c.baseName === 'pdone_allinone.js');
+  const allInOneEntry = tested.find(t => t.baseName === 'pdone_allinone.js');
+  const allInOne = (allInOneEntry && allInOneEntry.score >= 1)
+    ? allInOneEntry
+    : (allInOneCandidate ? {
+        baseName: allInOneCandidate.baseName,
+        nameMeta: '仓库音源整合 (All in One)',
+        verMeta: (allInOneCandidate.code.match(/@version\s+([^\r\n]+)/) || [])[1]?.trim() || 'v1.0.0',
+        code: allInOneCandidate.code,
+        upstream: allInOneCandidate.upstream,
+        fileKey: 'pdone_allinone.js',
+        score: allInOneEntry?.score || 0,
+        kwFlac: true,
+        kw320: true,
+        wyFlac: false,
+        wy320: false
+      } : null);
   const others = tested.filter(t => t.baseName !== 'pdone_allinone.js' && t.score >= 2).slice(0, 5);
   const selected = [...(allInOne ? [allInOne] : []), ...others];
   if (selected.length === 0) {
