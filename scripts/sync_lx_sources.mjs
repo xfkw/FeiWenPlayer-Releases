@@ -132,9 +132,19 @@ async function testLxCode(fileName, code) {
       }
     }
   };
+  const safeSetTimeout = (fn, ms, ...args) => {
+    const t = setTimeout(fn, Math.min(Number(ms) || 0, 5000), ...args);
+    t.unref?.();
+    return t;
+  };
+  const safeSetInterval = (fn, ms, ...args) => {
+    const t = setInterval(fn, Math.max(Number(ms) || 1000, 1000), ...args);
+    t.unref?.();
+    return t;
+  };
   const sandbox = {
     globalThis: null, window: null, self: null, lx, console: { log() {}, warn() {}, error() {} },
-    setTimeout, clearTimeout, setInterval, clearInterval, Buffer, URL, URLSearchParams, TextEncoder, TextDecoder,
+    setTimeout: safeSetTimeout, clearTimeout, setInterval: safeSetInterval, clearInterval, Buffer, URL, URLSearchParams, TextEncoder, TextDecoder,
     atob: s => Buffer.from(s, 'base64').toString('binary'),
     btoa: s => Buffer.from(s, 'binary').toString('base64'),
   };
@@ -263,7 +273,10 @@ async function main() {
     const batch = await Promise.all(candidates.slice(i, i + 5).map(async (c, offset) => {
       const nameMeta = (c.code.match(/@name\s+([^\r\n]+)/) || [])[1]?.trim() || c.baseName.replace(/\.js$/i, '');
       const verMeta = (c.code.match(/@version\s+([^\r\n]+)/) || [])[1]?.trim() || '1.0.0';
-      const res = await testLxCode(c.baseName, c.code);
+      const res = await Promise.race([
+        testLxCode(c.baseName, c.code),
+        new Promise(r => setTimeout(() => r({ score: 0, kwFlac: false, kw320: false, wyFlac: false, wy320: false }), 15000))
+      ]);
       return { baseName: c.baseName, nameMeta, verMeta, code: c.code, upstream: c.upstream, fileKey: slugifySource(c.baseName, i + offset), ...res };
     }));
     tested.push(...batch);
@@ -325,7 +338,9 @@ async function main() {
   console.log(`Synced ${selected.length} verified sources from ${release.tag_name} + pdone(${pdoneSha.slice(0, 7)})`);
 }
 
-main().catch(err => {
-  console.error(err);
-  process.exit(1);
-});
+main()
+  .then(() => process.exit(0))
+  .catch(err => {
+    console.error(err);
+    process.exit(1);
+  });
