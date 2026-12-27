@@ -282,9 +282,15 @@ async function main() {
     tested.push(...batch);
   }
 
-  tested.sort((a, b) => b.score - a.score);
-  const winners = tested.filter(t => t.score >= 3).slice(0, 8);
-  const selected = winners.length > 0 ? winners : tested.filter(t => t.score >= 2).slice(0, 6);
+  tested.sort((a, b) => {
+    const aIsAllInOne = a.baseName === 'pdone_allinone.js' && a.score >= 1;
+    const bIsAllInOne = b.baseName === 'pdone_allinone.js' && b.score >= 1;
+    if (aIsAllInOne !== bIsAllInOne) return aIsAllInOne ? -1 : 1;
+    return b.score - a.score;
+  });
+  const allInOne = tested.find(t => t.baseName === 'pdone_allinone.js' && t.score >= 1);
+  const others = tested.filter(t => t.baseName !== 'pdone_allinone.js' && t.score >= 2).slice(0, 5);
+  const selected = [...(allInOne ? [allInOne] : []), ...others];
   if (selected.length === 0) {
     console.log('No working upstream sources passed probe; keeping existing plugins.json.');
     return;

@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '0 */12 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: '强制全量重新探活'
+        required: false
+        default: 'true'
+        type: string
 
 permissions:
   contents: write
@@ -23,6 +29,7 @@ jobs:
       - name: Fetch & probe latest LX sources
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_SYNC: ${{ github.event.inputs.force == 'true' && '1' || '0' }}
         run: node scripts/sync_lx_sources.mjs
 
       - name: Commit updated sources & plugins.json
