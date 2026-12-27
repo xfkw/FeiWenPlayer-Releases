@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27 09:25:20",
+  "updatedAt": "2026-12-27 09:29:30",
   "plugins": [
     {
       "id": "lx_auto_1",
@@ -24,6 +24,14 @@
       "author": "guoyue2010/lxmusic-",
       "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v5_859e0f.js",
       "version": "v5"
+    },
+    {
+      "id": "lx_auto_4",
+      "name": "三音源融合 (KW-FLAC)",
+      "enabled": true,
+      "author": "guoyue2010/lxmusic-",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v9_9_9_aca6df.js",
+      "version": "9.9.9"
     },
     {
       "id": "musicfree_sub",
