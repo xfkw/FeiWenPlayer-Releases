@@ -1,8 +1,16 @@
 {
-  "updatedAt": "2026-12-27 09:29:30",
+  "updatedAt": "2026-12-27 09:31:28",
   "plugins": [
     {
       "id": "lx_auto_1",
+      "name": "仓库音源整合 (All in One) (KW-FLAC)",
+      "enabled": true,
+      "author": "pdone/lx-music-source",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/pdone_allinone.js",
+      "version": "v1.0.0"
+    },
+    {
+      "id": "lx_auto_2",
       "name": "HYWmusic_公益版 (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
@@ -10,7 +18,7 @@
       "version": "v1.3.2"
     },
     {
-      "id": "lx_auto_2",
+      "id": "lx_auto_3",
       "name": "溯音音源 (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
@@ -18,20 +26,12 @@
       "version": "v1"
     },
     {
-      "id": "lx_auto_3",
+      "id": "lx_auto_4",
       "name": "非常刀 (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
       "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v5_859e0f.js",
       "version": "v5"
-    },
-    {
-      "id": "lx_auto_4",
-      "name": "三音源融合 (KW-FLAC)",
-      "enabled": true,
-      "author": "guoyue2010/lxmusic-",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v9_9_9_aca6df.js",
-      "version": "9.9.9"
     },
     {
       "id": "musicfree_sub",

@@ -1,10 +1,20 @@
 {
-  "updatedAt": "2026-12-27 09:29:30",
+  "updatedAt": "2026-12-27 09:31:28",
   "upstreamRelease": "V261226",
   "upstreamPublishedAt": "2026-12-26T10:55:01Z",
   "pdoneSha": "d078706ccc26956d9141044c6e5195ba8e833958",
   "testedTotal": 37,
   "selected": [
+    {
+      "name": "仓库音源整合 (All in One)",
+      "upstream": "pdone/lx-music-source",
+      "file": "pdone_allinone.js",
+      "score": 0,
+      "kwFlac": true,
+      "kw320": true,
+      "wyFlac": false,
+      "wy320": false
+    },
     {
       "name": "HYWmusic_公益版",
       "upstream": "guoyue2010/lxmusic-",
@@ -29,16 +39,6 @@
       "name": "非常刀",
       "upstream": "guoyue2010/lxmusic-",
       "file": "v5_859e0f.js",
-      "score": 2,
-      "kwFlac": true,
-      "kw320": true,
-      "wyFlac": false,
-      "wy320": false
-    },
-    {
-      "name": "三音源融合",
-      "upstream": "guoyue2010/lxmusic-",
-      "file": "v9_9_9_aca6df.js",
       "score": 2,
       "kwFlac": true,
       "kw320": true,
