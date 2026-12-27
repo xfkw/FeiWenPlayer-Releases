@@ -18,9 +18,9 @@ fs.mkdirSync(SOURCES_DIR, { recursive: true });
 fs.mkdirSync(path.dirname(STATUS_JSON), { recursive: true });
 
 async function fetchJson(url) {
-  const resp = await fetch(url, {
-    headers: { 'User-Agent': 'FeiWenPlayer-SourceSync/1.0', 'Accept': 'application/vnd.github+json' }
-  });
+  const headers = { 'User-Agent': 'FeiWenPlayer-SourceSync/1.0', 'Accept': 'application/vnd.github+json' };
+  if (process.env.GITHUB_TOKEN) headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
+  const resp = await fetch(url, { headers });
   if (!resp.ok) throw new Error(`HTTP ${resp.status} for ${url}`);
   return resp.json();
 }
@@ -186,6 +186,15 @@ function slugifySource(name, idx) {
 
 async function main() {
   const release = await fetchJson(`https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest`);
+  if (process.env.FORCE_SYNC !== '1' && fs.existsSync(STATUS_JSON)) {
+    try {
+      const prev = JSON.parse(fs.readFileSync(STATUS_JSON, 'utf8'));
+      if (prev.upstreamRelease === release.tag_name && prev.upstreamPublishedAt === release.published_at) {
+        console.log(`Upstream release ${release.tag_name} unchanged; skipping probe.`);
+        return;
+      }
+    } catch {}
+  }
   const zipAsset = (release.assets || []).find(a => a.name.toLowerCase().endsWith('.zip'));
   if (!zipAsset) throw new Error('No zip asset found in upstream release');
 
@@ -258,6 +267,7 @@ async function main() {
   fs.writeFileSync(STATUS_JSON, JSON.stringify({
     updatedAt: nowStr,
     upstreamRelease: release.tag_name,
+    upstreamPublishedAt: release.published_at,
     testedTotal: tested.length,
     selected: selected.map(s => ({
       name: s.nameMeta,

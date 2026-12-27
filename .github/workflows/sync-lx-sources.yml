@@ -2,7 +2,7 @@ name: Auto Sync & Probe LX Music Sources
 
 on:
   schedule:
-    - cron: '0 19 * * *'
+    - cron: '0 */12 * * *'
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,8 @@ jobs:
           node-version: '20'
 
       - name: Fetch & probe latest LX sources
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/sync_lx_sources.mjs
 
       - name: Commit updated sources & plugins.json
