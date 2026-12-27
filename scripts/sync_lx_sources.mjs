@@ -12,6 +12,7 @@ const SOURCES_DIR = path.join(ROOT, 'sources');
 const PLUGINS_JSON = path.join(ROOT, 'plugins.json');
 const STATUS_JSON = path.join(ROOT, 'web', 'sources_status.json');
 const UPSTREAM_REPO = 'guoyue2010/lxmusic-';
+const UPSTREAM_PDONE_REPO = 'pdone/lx-music-source';
 const RAW_PREFIX = 'https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/';
 
 fs.mkdirSync(SOURCES_DIR, { recursive: true });
@@ -185,52 +186,92 @@ function slugifySource(name, idx) {
 }
 
 async function main() {
-  const release = await fetchJson(`https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest`);
+  const [release, pdoneCommit] = await Promise.all([
+    fetchJson(`https://api.github.com/repos/${UPSTREAM_REPO}/releases/latest`),
+    fetchJson(`https://api.github.com/repos/${UPSTREAM_PDONE_REPO}/commits/main`)
+  ]);
+  const pdoneSha = pdoneCommit?.sha || '';
+
   if (process.env.FORCE_SYNC !== '1' && fs.existsSync(STATUS_JSON)) {
     try {
       const prev = JSON.parse(fs.readFileSync(STATUS_JSON, 'utf8'));
-      if (prev.upstreamRelease === release.tag_name && prev.upstreamPublishedAt === release.published_at) {
-        console.log(`Upstream release ${release.tag_name} unchanged; skipping probe.`);
+      if (
+        prev.upstreamRelease === release.tag_name &&
+        prev.upstreamPublishedAt === release.published_at &&
+        prev.pdoneSha === pdoneSha
+      ) {
+        console.log(`Upstream sources unchanged (${release.tag_name}, ${pdoneSha.slice(0, 7)}); skipping probe.`);
         return;
       }
     } catch {}
   }
-  const zipAsset = (release.assets || []).find(a => a.name.toLowerCase().endsWith('.zip'));
-  if (!zipAsset) throw new Error('No zip asset found in upstream release');
 
-  const tmpDir = '/tmp/lx_sync_' + Date.now();
-  fs.mkdirSync(tmpDir, { recursive: true });
-  const zipPath = path.join(tmpDir, 'upstream.zip');
-  const buf = Buffer.from(await (await fetch(zipAsset.browser_download_url)).arrayBuffer());
-  fs.writeFileSync(zipPath, buf);
-  execFileSync('unzip', ['-q', '-o', zipPath, '-d', tmpDir]);
-
-  const jsFiles = [];
-  const walk = (d) => {
-    for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
-      const full = path.join(d, ent.name);
-      if (ent.isDirectory()) walk(full);
-      else if (ent.name.endsWith('.js')) jsFiles.push(full);
-    }
+  const candidates = [];
+  const seenCodeHash = new Set();
+  const addCandidate = (baseName, code, upstream) => {
+    if (!code || code.length < 100) return;
+    const h = crypto.createHash('md5').update(code.trim()).digest('hex');
+    if (seenCodeHash.has(h)) return;
+    seenCodeHash.add(h);
+    candidates.push({ baseName, code, upstream });
   };
-  walk(tmpDir);
+
+  // 1) Fetch guoyue2010/lxmusic- latest release zip
+  const zipAsset = (release.assets || []).find(a => a.name.toLowerCase().endsWith('.zip'));
+  if (zipAsset) {
+    const tmpDir = '/tmp/lx_sync_' + Date.now();
+    fs.mkdirSync(tmpDir, { recursive: true });
+    const zipPath = path.join(tmpDir, 'upstream.zip');
+    const buf = Buffer.from(await (await fetch(zipAsset.browser_download_url)).arrayBuffer());
+    fs.writeFileSync(zipPath, buf);
+    execFileSync('unzip', ['-q', '-o', zipPath, '-d', tmpDir]);
+    const walk = (d) => {
+      for (const ent of fs.readdirSync(d, { withFileTypes: true })) {
+        const full = path.join(d, ent.name);
+        if (ent.isDirectory()) walk(full);
+        else if (ent.name.endsWith('.js')) addCandidate(ent.name, fs.readFileSync(full, 'utf8'), UPSTREAM_REPO);
+      }
+    };
+    walk(tmpDir);
+  }
+
+  // 2) Fetch pdone/lx-music-source (<name>/latest.js, excluding archive/ and site/)
+  try {
+    const pdoneTree = await fetchJson(`https://api.github.com/repos/${UPSTREAM_PDONE_REPO}/git/trees/main?recursive=1`);
+    const latestPaths = (pdoneTree.tree || [])
+      .map(n => n.path)
+      .filter(p => /^[^/]+\/latest\.js$/.test(p) && !p.startsWith('archive/') && !p.startsWith('site/'));
+    for (let i = 0; i < latestPaths.length; i += 6) {
+      await Promise.all(latestPaths.slice(i, i + 6).map(async (p) => {
+        try {
+          const resp = await fetch(`https://raw.githubusercontent.com/${UPSTREAM_PDONE_REPO}/main/${p}`, {
+            headers: { 'User-Agent': 'FeiWenPlayer-SourceSync/1.0' }
+          });
+          if (!resp.ok) return;
+          const code = await resp.text();
+          const folder = p.split('/')[0];
+          addCandidate(`pdone_${folder}.js`, code, UPSTREAM_PDONE_REPO);
+        } catch {}
+      }));
+    }
+  } catch (e) {
+    console.warn('pdone fetch warning:', e.message);
+  }
 
   const tested = [];
-  for (let i = 0; i < jsFiles.length; i += 5) {
-    const batch = await Promise.all(jsFiles.slice(i, i + 5).map(async (f, offset) => {
-      const code = fs.readFileSync(f, 'utf8');
-      const baseName = path.basename(f);
-      const nameMeta = (code.match(/@name\s+([^\r\n]+)/) || [])[1]?.trim() || baseName.replace(/\.js$/i, '');
-      const verMeta = (code.match(/@version\s+([^\r\n]+)/) || [])[1]?.trim() || '1.0.0';
-      const res = await testLxCode(baseName, code);
-      return { baseName, nameMeta, verMeta, code, fileKey: slugifySource(baseName, i + offset), ...res };
+  for (let i = 0; i < candidates.length; i += 5) {
+    const batch = await Promise.all(candidates.slice(i, i + 5).map(async (c, offset) => {
+      const nameMeta = (c.code.match(/@name\s+([^\r\n]+)/) || [])[1]?.trim() || c.baseName.replace(/\.js$/i, '');
+      const verMeta = (c.code.match(/@version\s+([^\r\n]+)/) || [])[1]?.trim() || '1.0.0';
+      const res = await testLxCode(c.baseName, c.code);
+      return { baseName: c.baseName, nameMeta, verMeta, code: c.code, upstream: c.upstream, fileKey: slugifySource(c.baseName, i + offset), ...res };
     }));
     tested.push(...batch);
   }
 
   tested.sort((a, b) => b.score - a.score);
-  const winners = tested.filter(t => t.score >= 3).slice(0, 5);
-  const selected = winners.length > 0 ? winners : tested.filter(t => t.score >= 2).slice(0, 4);
+  const winners = tested.filter(t => t.score >= 3).slice(0, 8);
+  const selected = winners.length > 0 ? winners : tested.filter(t => t.score >= 2).slice(0, 6);
   if (selected.length === 0) {
     console.log('No working upstream sources passed probe; keeping existing plugins.json.');
     return;
@@ -247,7 +288,7 @@ async function main() {
       id: `lx_auto_${idx + 1}`,
       name: `${s.nameMeta} (${tags || '可用'})`,
       enabled: true,
-      author: UPSTREAM_REPO,
+      author: s.upstream,
       url: `${RAW_PREFIX}${s.fileKey}`,
       version: s.verMeta
     };
@@ -268,9 +309,11 @@ async function main() {
     updatedAt: nowStr,
     upstreamRelease: release.tag_name,
     upstreamPublishedAt: release.published_at,
+    pdoneSha,
     testedTotal: tested.length,
     selected: selected.map(s => ({
       name: s.nameMeta,
+      upstream: s.upstream,
       file: s.fileKey,
       score: s.score,
       kwFlac: s.kwFlac,
@@ -279,7 +322,7 @@ async function main() {
       wy320: s.wy320
     }))
   }, null, 2) + '\n', 'utf8');
-  console.log(`Synced ${selected.length} verified sources from ${release.tag_name}`);
+  console.log(`Synced ${selected.length} verified sources from ${release.tag_name} + pdone(${pdoneSha.slice(0, 7)})`);
 }
 
 main().catch(err => {
