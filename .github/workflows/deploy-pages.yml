@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     paths:
       - 'web/**'
+      - 'sources/**'
       - 'plugins.json'
       - 'version.json'
       - 'settings.json'
@@ -35,6 +36,7 @@ jobs:
         run: |
           mkdir -p _site
           cp -r web/* _site/
+          cp -r sources _site/
           cp -f plugins.json version.json settings.json whispers.json _site/
 
       - name: Setup Pages
