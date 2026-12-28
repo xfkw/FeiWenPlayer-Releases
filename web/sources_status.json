@@ -1,7 +1,7 @@
 {
-  "updatedAt": "2026-12-27 09:31:28",
-  "upstreamRelease": "V261226",
-  "upstreamPublishedAt": "2026-12-26T10:55:01Z",
+  "updatedAt": "2026-12-28 08:36:01",
+  "upstreamRelease": "V261227",
+  "upstreamPublishedAt": "2026-12-27T15:02:27Z",
   "pdoneSha": "d078706ccc26956d9141044c6e5195ba8e833958",
   "testedTotal": 37,
   "selected": [
@@ -16,6 +16,26 @@
       "wy320": false
     },
     {
+      "name": "豆包定制[聚合音源]",
+      "upstream": "pdone/lx-music-source",
+      "file": "pdone_doubao_6285f9.js",
+      "score": 4,
+      "kwFlac": true,
+      "kw320": true,
+      "wyFlac": true,
+      "wy320": true
+    },
+    {
+      "name": "宇宙音源",
+      "upstream": "guoyue2010/lxmusic-",
+      "file": "v1_0_3_a35f78.js",
+      "score": 3,
+      "kwFlac": true,
+      "kw320": false,
+      "wyFlac": true,
+      "wy320": true
+    },
+    {
       "name": "HYWmusic_公益版",
       "upstream": "guoyue2010/lxmusic-",
       "file": "hywmusic_lx_v1_3_2_1da74a.js",
@@ -26,9 +46,9 @@
       "wy320": false
     },
     {
-      "name": "溯音音源",
+      "name": "拾光音源",
       "upstream": "guoyue2010/lxmusic-",
-      "file": "v1_399484.js",
+      "file": "lx_src_20_b28888.js",
       "score": 2,
       "kwFlac": true,
       "kw320": true,
@@ -36,9 +56,9 @@
       "wy320": false
     },
     {
-      "name": "非常刀",
-      "upstream": "guoyue2010/lxmusic-",
-      "file": "v5_859e0f.js",
+      "name": "全豆要[聚合音源]",
+      "upstream": "pdone/lx-music-source",
+      "file": "pdone_qdy_93b7c8.js",
       "score": 2,
       "kwFlac": true,
       "kw320": true,

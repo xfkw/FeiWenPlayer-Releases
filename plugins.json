@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-27 09:31:28",
+  "updatedAt": "2026-12-28 08:36:01",
   "plugins": [
     {
       "id": "lx_auto_1",
@@ -11,6 +11,22 @@
     },
     {
       "id": "lx_auto_2",
+      "name": "豆包定制[聚合音源] (KW-FLAC/WY-FLAC/WY-320K)",
+      "enabled": true,
+      "author": "pdone/lx-music-source",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/pdone_doubao_6285f9.js",
+      "version": "11.11 接口满编版"
+    },
+    {
+      "id": "lx_auto_3",
+      "name": "宇宙音源 (KW-FLAC/WY-FLAC/WY-320K)",
+      "enabled": true,
+      "author": "guoyue2010/lxmusic-",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v1_0_3_a35f78.js",
+      "version": "1.0.3"
+    },
+    {
+      "id": "lx_auto_4",
       "name": "HYWmusic_公益版 (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
@@ -18,20 +34,20 @@
       "version": "v1.3.2"
     },
     {
-      "id": "lx_auto_3",
-      "name": "溯音音源 (KW-FLAC)",
+      "id": "lx_auto_5",
+      "name": "拾光音源 (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v1_399484.js",
-      "version": "v1"
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/lx_src_20_b28888.js",
+      "version": "春·谷雨"
     },
     {
-      "id": "lx_auto_4",
-      "name": "非常刀 (KW-FLAC)",
+      "id": "lx_auto_6",
+      "name": "全豆要[聚合音源] (KW-FLAC)",
       "enabled": true,
-      "author": "guoyue2010/lxmusic-",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v5_859e0f.js",
-      "version": "v5"
+      "author": "pdone/lx-music-source",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/pdone_qdy_93b7c8.js",
+      "version": "9.7 修复优化版"
     },
     {
       "id": "musicfree_sub",
