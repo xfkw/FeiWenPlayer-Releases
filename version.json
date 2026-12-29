@@ -1,11 +1,11 @@
 {
-  "version": "v1.3.46",
-  "versionCode": 67,
+  "version": "v1.3.47",
+  "versionCode": 68,
   "releaseDate": "2026-12-29",
-  "releaseNotes": "v1.3.46：系统优化。",
-  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.46-android-release.apk",
-  "apkSizeBytes": 9808726,
+  "releaseNotes": "v1.3.47：系统优化。",
+  "apkUrl": "https://v.exdnd.com/feiwen/FeiWen-v1.3.47-android-release.apk",
+  "apkSizeBytes": 11093690,
   "htmlUrl": "https://xfkw.github.io/FeiWenPlayer-Releases/",
-  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.46",
-  "sha256": "d73d7c5709643e121e2e2600557524468a8098b529e64192c9e4e716fa8b5276"
+  "githubUrl": "https://github.com/xfkw/FeiWenPlayer-Releases/releases/tag/v1.3.47",
+  "sha256": "1223afe611a6eb62390b728dfb19f146ed8ba5c2a0f8cebfeb59c8f8023c7637"
 }
