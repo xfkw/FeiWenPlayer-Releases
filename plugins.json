@@ -1,12 +1,12 @@
 {
-  "updatedAt": "2026-12-28 08:36:01",
+  "updatedAt": "2026-12-29 09:03:14",
   "plugins": [
     {
       "id": "lx_auto_1",
-      "name": "仓库音源整合 (All in One) (KW-FLAC)",
+      "name": "仓库音源整合 (KW-FLAC)",
       "enabled": true,
       "author": "pdone/lx-music-source",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/pdone_allinone.js",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/pdone_allinone_6445cb.js",
       "version": "v1.0.0"
     },
     {
@@ -19,14 +19,6 @@
     },
     {
       "id": "lx_auto_3",
-      "name": "宇宙音源 (KW-FLAC/WY-FLAC/WY-320K)",
-      "enabled": true,
-      "author": "guoyue2010/lxmusic-",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v1_0_3_a35f78.js",
-      "version": "1.0.3"
-    },
-    {
-      "id": "lx_auto_4",
       "name": "HYWmusic_公益版 (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
@@ -34,20 +26,28 @@
       "version": "v1.3.2"
     },
     {
-      "id": "lx_auto_5",
-      "name": "拾光音源 (KW-FLAC)",
+      "id": "lx_auto_4",
+      "name": "非常刀 (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/lx_src_20_b28888.js",
-      "version": "春·谷雨"
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v5_859e0f.js",
+      "version": "v5"
+    },
+    {
+      "id": "lx_auto_5",
+      "name": "fish_music (WY-320K)",
+      "enabled": true,
+      "author": "guoyue2010/lxmusic-",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/fish_music_1_10_07_e5a2bb.js",
+      "version": "1.10.7"
     },
     {
       "id": "lx_auto_6",
-      "name": "全豆要[聚合音源] (KW-FLAC)",
+      "name": "三音源融合 (WY-320K)",
       "enabled": true,
-      "author": "pdone/lx-music-source",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/pdone_qdy_93b7c8.js",
-      "version": "9.7 修复优化版"
+      "author": "guoyue2010/lxmusic-",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v9_9_9_aca6df.js",
+      "version": "9.9.9"
     },
     {
       "id": "musicfree_sub",

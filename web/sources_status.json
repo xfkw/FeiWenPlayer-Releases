@@ -1,15 +1,15 @@
 {
-  "updatedAt": "2026-12-28 08:36:01",
-  "upstreamRelease": "V261227",
-  "upstreamPublishedAt": "2026-12-27T15:02:27Z",
+  "updatedAt": "2026-12-29 09:03:14",
+  "upstreamRelease": "V261228",
+  "upstreamPublishedAt": "2026-12-28T13:17:37Z",
   "pdoneSha": "d078706ccc26956d9141044c6e5195ba8e833958",
-  "testedTotal": 37,
+  "testedTotal": 38,
   "selected": [
     {
-      "name": "仓库音源整合 (All in One)",
+      "name": "仓库音源整合",
       "upstream": "pdone/lx-music-source",
-      "file": "pdone_allinone.js",
-      "score": 0,
+      "file": "pdone_allinone_6445cb.js",
+      "score": 2,
       "kwFlac": true,
       "kw320": true,
       "wyFlac": false,
@@ -26,16 +26,6 @@
       "wy320": true
     },
     {
-      "name": "宇宙音源",
-      "upstream": "guoyue2010/lxmusic-",
-      "file": "v1_0_3_a35f78.js",
-      "score": 3,
-      "kwFlac": true,
-      "kw320": false,
-      "wyFlac": true,
-      "wy320": true
-    },
-    {
       "name": "HYWmusic_公益版",
       "upstream": "guoyue2010/lxmusic-",
       "file": "hywmusic_lx_v1_3_2_1da74a.js",
@@ -46,9 +36,9 @@
       "wy320": false
     },
     {
-      "name": "拾光音源",
+      "name": "非常刀",
       "upstream": "guoyue2010/lxmusic-",
-      "file": "lx_src_20_b28888.js",
+      "file": "v5_859e0f.js",
       "score": 2,
       "kwFlac": true,
       "kw320": true,
@@ -56,14 +46,24 @@
       "wy320": false
     },
     {
-      "name": "全豆要[聚合音源]",
-      "upstream": "pdone/lx-music-source",
-      "file": "pdone_qdy_93b7c8.js",
+      "name": "fish_music",
+      "upstream": "guoyue2010/lxmusic-",
+      "file": "fish_music_1_10_07_e5a2bb.js",
       "score": 2,
-      "kwFlac": true,
+      "kwFlac": false,
       "kw320": true,
       "wyFlac": false,
-      "wy320": false
+      "wy320": true
+    },
+    {
+      "name": "三音源融合",
+      "upstream": "guoyue2010/lxmusic-",
+      "file": "v9_9_9_aca6df.js",
+      "score": 2,
+      "kwFlac": false,
+      "kw320": true,
+      "wyFlac": false,
+      "wy320": true
     }
   ]
 }
