@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-29 09:03:14",
+  "updatedAt": "2027-01-01 08:37:12",
   "plugins": [
     {
       "id": "lx_auto_1",
@@ -19,6 +19,14 @@
     },
     {
       "id": "lx_auto_3",
+      "name": "三音源融合 (KW-FLAC/WY-320K)",
+      "enabled": true,
+      "author": "guoyue2010/lxmusic-",
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v9_9_9_aca6df.js",
+      "version": "9.9.9"
+    },
+    {
+      "id": "lx_auto_4",
       "name": "HYWmusic_公益版 (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
@@ -26,28 +34,20 @@
       "version": "v1.3.2"
     },
     {
-      "id": "lx_auto_4",
-      "name": "非常刀 (KW-FLAC)",
-      "enabled": true,
-      "author": "guoyue2010/lxmusic-",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v5_859e0f.js",
-      "version": "v5"
-    },
-    {
       "id": "lx_auto_5",
-      "name": "fish_music (WY-320K)",
+      "name": "星澜聚合音源 (StellarWave) (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/fish_music_1_10_07_e5a2bb.js",
-      "version": "1.10.7"
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/stellarwave_v4_0_2_e46bc8.js",
+      "version": "v4.0.2"
     },
     {
       "id": "lx_auto_6",
-      "name": "三音源融合 (WY-320K)",
+      "name": "屿溪-终章（修复版） (KW-FLAC)",
       "enabled": true,
       "author": "guoyue2010/lxmusic-",
-      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v9_9_9_aca6df.js",
-      "version": "9.9.9"
+      "url": "https://gh-proxy.org/https://raw.githubusercontent.com/xfkw/FeiWenPlayer-Releases/main/sources/v1_9ab13d.js",
+      "version": "0.1.0"
     },
     {
       "id": "musicfree_sub",
