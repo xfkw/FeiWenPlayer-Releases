@@ -2,17 +2,18 @@
 
 # FeiWen (飞文)
 
-**A clean, ad-free, high-craft local music & video player for Android phones, tablets, and car head units.**
+**A clean, ad-free local & Home NAS music and video player for Android phones, tablets, and car head units.**
 
 [![Official Website](https://img.shields.io/badge/Website-xfkw.github.io-1d1d1f?style=for-the-badge)](https://xfkw.github.io/FeiWenPlayer-Releases/)
 [![Latest Release](https://img.shields.io/github/v/release/xfkw/FeiWenPlayer-Releases?label=Download%20Latest&style=for-the-badge&color=ff2d55)](https://github.com/xfkw/FeiWenPlayer-Releases/releases/latest)
 
-![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
-![Size](https://img.shields.io/badge/Size-~10%20MB-blue?style=flat-square)
-![No Ads](https://img.shields.io/badge/No%20Ads-No%20Login-orange?style=flat-square)
+![Android](https://img.shields.io/badge/Android-8.0%2B-3ddc84?style=flat-square&logo=android&logoColor=white)
+![Size](https://img.shields.io/badge/Size-~11%20MB-blue?style=flat-square)
+![No Ads](https://img.shields.io/badge/No%20Ads-Zero%20Preset%20Sources-orange?style=flat-square)
+![License](https://img.shields.io/badge/License-Freeware-orange?style=flat-square)
 ![Languages](https://img.shields.io/badge/ZH%20%7C%20EN%20%7C%20JA%20%7C%20KO-4%20Languages-purple?style=flat-square)
 
-[中文文档](./README.md) · [Privacy Policy](./PRIVACY_POLICY.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md)
+[中文文档](./README.md) · [Privacy Policy](./PRIVACY_POLICY.md) · [Third-Party Notices](./THIRD_PARTY_NOTICES.md) · [License](./LICENSE)
 
 </div>
 
@@ -20,25 +21,18 @@
 
 ## Highlights
 
-- **All-in-One Local Media**: Plays lossless audio (`FLAC`, `APE`, `ALAC`, `WAV`, `DSF`, `OPUS`, `WMA`, `M4A`, `MP3`) and videos (`MP4`, `MKV`, `MOV`, `WebM`, `AVI`, `RMVB`) powered by **AndroidX Media3 + Jellyfin FFmpeg Decoder**.
-- **Dedicated Automotive Cockpit Mode**: Auto-activates on car head units and large tablets (phones stay in mobile UI even in landscape). Includes **2 layouts** (*Aurora Split* & *Obsidian Night*), **6 color palettes**, spinning vinyl cover art, left/right swipe track switching, up/down swipe volume control, and a bottom FFT music-reactive visualizer.
-- **Zero Clutter**: No ads, no splash promos, no login required.
+- **All-in-One Local & LAN Media**: Plays lossless audio (`FLAC`, `APE`, `ALAC`, `WAV`, `DSF`, `OPUS`, `WMA`, `M4A`, `MP3`) and videos (`MP4`, `MKV`, `MOV`, `WebM`, `AVI`, `RMVB`) from local storage or **WebDAV / SMB2 / SMB3 Home NAS** (credentials encrypted via Android Keystore `AES-GCM`).
+- **Adaptive Landscape & Car UI**: Auto-adapting left navigation rail, dual-pane dashboard, and full-stage vinyl / 3D cover flow across phones, tablets, and automotive head units.
+- **Zero Clutter & Zero Preset Sources**: No ads, no splash promos, no user accounts, and no bundled or hosted third-party audio source manifests.
 - **4 Languages & 5 Themes**: Instant switching across **简体中文 / English / 日本語 / 한국어** and 5 handcrafted themes.
-- **Dual Distribution Channels**:
-  - `github` APK: Supports silent startup update checks (with "Skip This Version" memory) & certificate-verified in-app APK updates.
-  - `play` AAB: Google Play compliant bundle without `REQUEST_INSTALL_PACKAGES`.
 
-## Permissions & Open Source Compliance
+## Permissions, Privacy & Open-Source Compliance
 
-- `RECORD_AUDIO` is used solely to read the active playback session's FFT spectrum in Car Mode (`Visualizer(audioSessionId)`). No microphone audio is ever recorded. `SYSTEM_ALERT_WINDOW` is not requested or used in the current release.
-- Optional online capabilities (lyrics/artwork metadata matching, user-configured media addresses) are user-configurable and can be disabled or left unconfigured in **Settings**.
-- See [PRIVACY_POLICY.md](./PRIVACY_POLICY.md) and [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for full details on LGPL-2.1+ FFmpeg attribution and third-party components.
-
-## Copyright & Compliance
-
-FeiWen is a **local media playback and library management tool only**. It does not provide, host, distribute, or preload any music, video, lyrics, or cover art, and contains no built-in catalogue or content source. Media files stay on the user's device. Online capabilities access only user-configured, publicly accessible addresses or metadata services; the App is not affiliated with, authorized by, or partnered with any third-party content platform, and offers no way to bypass authorization or payment mechanisms.
-
-Track names, lyrics, and artwork shown on the product page are illustrative placeholders and do not correspond to real works. Third-party names and trademarks are used solely to describe compatibility and remain the property of their respective owners. Users are responsible for using only lawfully obtained content and complying with applicable laws and service terms. Rightsholders may request adjustments via [GitHub Issues](https://github.com/xfkw/FeiWenPlayer-Releases/issues).
+- **System Requirements**: Android 8.0+ (`minSdk 26`, `arm64-v8a` / `armeabi-v7a`).
+- **Zero Microphone Permission**: Audio FFT visuals are computed directly from decoded PCM inside the Media3 pipeline. **`RECORD_AUDIO` is never declared or requested.**
+- **Optional Permissions**: `SYSTEM_ALERT_WINDOW` is requested only when you enable the desktop floating playback capsule; `REQUEST_INSTALL_PACKAGES` (direct-APK flavor only) is used for signature-verified self-updates.
+- **Transparent Diagnostics**: Direct-APK builds enable anonymous heartbeat & crash diagnostics (`v.exdnd.com`) by default using a random, resettable app UUID (`dev_...` — **never** `ANDROID_ID`, IMEI, or ad IDs). You can turn off diagnostics or reset the anonymous ID at any time under **Settings → Privacy & Diagnostics**.
+- **License & LGPL-2.1+ Attribution**: FeiWen is proprietary freeware (see [LICENSE](./LICENSE)). Third-party libraries — including unmodified `org.jellyfin.media3:media3-ffmpeg-decoder` (`LGPL-2.1+`) and `jump3r` (`LGPL-2.0`) — remain under their respective open-source licenses; see [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) and [PRIVACY_POLICY.md](./PRIVACY_POLICY.md) for full disclosures and LGPL dynamic library replacement instructions.
 
 ## Official Signing Fingerprint (SHA-256)
 

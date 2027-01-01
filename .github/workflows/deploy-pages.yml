@@ -5,11 +5,10 @@ on:
     branches: [ main ]
     paths:
       - 'web/**'
-      - 'sources/**'
-      - 'plugins.json'
       - 'version.json'
       - 'settings.json'
       - 'whispers.json'
+      - 'song_stories.json'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
@@ -36,8 +35,7 @@ jobs:
         run: |
           mkdir -p _site
           cp -r web/* _site/
-          cp -r sources _site/
-          cp -f plugins.json version.json settings.json whispers.json _site/
+          cp -f version.json settings.json whispers.json song_stories.json _site/
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
